@@ -202,7 +202,7 @@ function mount(box,o){
 /* next class (before it starts): data comes from the plan row (plan-sync) and the student's next lesson */
 function todoOf(row,o,L,St){
  var d=row.data||{},me=d.me||{},ms=me.missed||[],up=(o&&o.upto)||0,done={lc:{},gr:{},wb:{}};
- ((o&&o.attempts)||[]).forEach(function(a){if(a.k==='check')done.lc[a.l]=1;else if(a.k==='ex'){if(/^wb/.test(String(a.e)))done.wb[a.l]=1;else done.gr[a.l]=1;}});
+ ((o&&o.attempts)||[]).forEach(function(a){if(a.k==='check')done.lc[a.l]=1;else if(a.k==='ex'&&!/^l\d+a\d/.test(String(a.e))){if(/^wb/.test(String(a.e)))done.wb[a.l]=1;else done.gr[a.l]=1;}});
  var so=function(n){return (window.Covers&&Covers.stageOf)?Covers.stageOf(n):St;},it=[],ex=[],seen={};
  if(L>1)it.push({k:'lc',n:L-1,d:done.lc[L-1],h:'check.html?stage='+so(L-1)+'&lesson='+(L-1)});
  it.push({k:'lc',n:L,d:done.lc[L],h:'check.html?stage='+so(L)+'&lesson='+L});

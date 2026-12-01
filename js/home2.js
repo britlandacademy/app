@@ -53,7 +53,7 @@ function data(ctx){
   build();if(!chips)return;
   var up=ctx.upto||0,A=ctx.attempts||[],set={},n=0,tot=0,lab='done';
   if(pg==='lessons'){n=up;tot=(window.BL_COURSE&&BL_COURSE.total)||(/\/espanol\//.test(location.pathname)?112:206);lab='released';}
-  else{A.forEach(function(a){if(pg==='check'){if(a.k==='check')set[a.l]=1;}else if(a.k==='ex'){var w=/^wb/.test(a.e);if((pg==='workbook')===w)set[a.e]=1;}});
+  else{A.forEach(function(a){if(pg==='check'){if(a.k==='check')set[a.l]=1;}else if(a.k==='ex'&&!/^l\d+a\d/.test(String(a.e))){var w=/^wb/.test(a.e);if((pg==='workbook')===w)set[a.e]=1;}});
     n=Object.keys(set).length;tot=pg==='exercises'?up*2:pg==='workbook'?up*4:up;}
   var left=Math.max(0,tot-n);
   chips.innerHTML='';[[n+' '+lab],[left+' to go']].forEach(function(t){var s=document.createElement('span');s.textContent=t[0];chips.appendChild(s);});

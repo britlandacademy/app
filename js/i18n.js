@@ -270,6 +270,7 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 ['Account not ready','Conta não está pronta','Cuenta no lista'],
 ['We could not read your account. Try again in a moment.','Não foi possível ler a sua conta. Tente de novo em instantes.','No pudimos leer tu cuenta. Inténtalo de nuevo en un momento.'],
 ['Try again','Tentar de novo','Intentar de nuevo'],
+['Slow audio','Áudio lento','Audio lento'],['Listen and choose','Ouça e escolha','Escucha y elige'],['Short dictation','Ditado curto','Dictado corto'],['Numbers and times','Números e horas','Números y horas'],
 ['Sign out','Sair','Cerrar sesión'],
 ['My Profile','Meu perfil','Mi perfil'],['Change picture','Trocar foto','Cambiar foto'],['Dark mode','Modo escuro','Modo oscuro'],['Game mode','Modo jogo','Modo juego'],['Help','Ajuda','Ayuda'],
 ['Waiting for approval','Aguardando aprovação','Esperando aprobación'],

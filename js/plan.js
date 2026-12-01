@@ -112,7 +112,7 @@ function mount(ctx,o){
     var L=row.lesson||up;if(!L||L<1)return;if(up>0&&L>up)L=up;
     var St=(window.Covers&&Covers.stageOf)?Covers.stageOf(L):(row.stage||1);
     var A=ctx.attempts||[],done={lc:{},gr:{},wb:{}};
-    A.forEach(function(a){if(a.k==='check')done.lc[a.l]=1;else if(a.k==='ex'){if(/^wb/.test(String(a.e)))done.wb[a.l]=1;else done.gr[a.l]=1;}});
+    A.forEach(function(a){if(a.k==='check')done.lc[a.l]=1;else if(a.k==='ex'&&!/^l\d+a\d/.test(String(a.e))){if(/^wb/.test(String(a.e)))done.wb[a.l]=1;else done.gr[a.l]=1;}});
     var items=[];
     if(L>1)items.push({t:L10.lc+(L-1),d:!!done.lc[L-1],h:'check.html?stage='+Covers.stageOf(L-1)+'&lesson='+(L-1)});
     items.push({t:L10.lc+L,d:!!done.lc[L],h:'check.html?stage='+St+'&lesson='+L});
