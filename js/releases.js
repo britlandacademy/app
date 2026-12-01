@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.160',d:['1 de dezembro','1 de diciembre'],t:['Exercícios de áudio nos Stages 1 e 2','Ejercicios de audio en los Stages 1 y 2'],p:['Cada lição dos Stages 1 e 2 ganhou um exercício para ouvir e responder. Toque na tartaruga para ouvir mais devagar. Vale o dobro de pontos no ranking.','Cada lección de los Stages 1 y 2 tiene un ejercicio para escuchar y responder. Toca la tortuga para escuchar más despacio. Vale el doble de puntos en el ranking.'],c:'en'},
 {v:'2.0.159',d:['1 de dezembro','1 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.156',d:['26 de novembro','26 de noviembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.154',d:['26 de novembro','26 de noviembre'],t:['Confirmação das aulas da semana','Confirmación de las clases de la semana'],p:['Toda semana você recebe no WhatsApp os dias e horários das aulas da semana seguinte, no seu fuso, para confirmar.','Cada semana recibes por WhatsApp los días y horarios de las clases de la semana siguiente, en tu huso horario, para confirmar.']},

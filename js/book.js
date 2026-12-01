@@ -60,7 +60,7 @@ function mount(o){
   function active(n){return KINDS.some(function(a){return st(a.kind,n).done>0;});}
   function skipped(n){return n<real&&!active(n)&&(!startSt||n<startSt);}
   function nextL(kind,n){if(o.nextL)return o.nextL(kind,n);if(!ST[n-1])return 0;var lo=ST[n-1][0],hi=Math.min(ST[n-1][1],upto),done={},i;
-    att.forEach(function(a){var k=a.k==='check'?'check':(/^wb/.test(a.e)?'wb':'ex');if(k===kind)done[a.l]=1;});
+    att.forEach(function(a){if(a.k==='ex'&&/^l\d+a\d/.test(String(a.e)))return;var k=a.k==='check'?'check':(/^wb/.test(a.e)?'wb':'ex');if(k===kind)done[a.l]=1;});
     for(i=lo;i<=hi;i++)if(!done[i])return i;return lo;}
   function href(a,n){var l=nextL(a.kind,n);return a.href+(a.href.indexOf('?')<0?'?':'&')+'lesson='+l;}
   function lt(n){if(!LT)return null;for(var i=0;i<LT.length;i++)if(LT[i].stage===n)return LT[i];return null;}
