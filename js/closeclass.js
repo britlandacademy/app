@@ -48,9 +48,9 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
   var sb=x.sb,uids=x.uids,group=uids.length>1,key=x.key,box=el('div','cc');host.appendChild(box);
   Promise.all([sb.from('class_log').select('*').in('user_id',uids).order('class_start',{ascending:false}).limit(200),
     sb.from('plan_links').select('user_id,sheet_name').in('user_id',uids)].map(function(q){return Promise.resolve(q).then(function(r){return r&&!r.error?r.data||[]:[];},function(){return [];});})).then(function(a){
-    var logs=a[0],mine={},maxN=0;logs.forEach(function(l){if(l.event_key===key)mine[l.user_id]=l;if(l.status==='given'&&l.class_number>maxN&&l.event_key!==key)maxN=l.class_number;});
+    var logs=a[0],mine={},mx={};logs.forEach(function(l){if(l.event_key===key)mine[l.user_id]=l;if(l.status==='given'&&l.event_key!==key&&l.class_number>(mx[l.stage]||0))mx[l.stage]=l.class_number;});
     var u0=uids[0],pr=(x.prog[u0]||{}),sm=a[1][0]&&/(?:stage|stg)\s*(\d+)/i.exec(a[1][0].sheet_name||'');
-    var stage=+((mine[u0]&&mine[u0].stage)||pr.stage||(sm?sm[1]:0))||0,num=(mine[u0]&&mine[u0].class_number)||Math.max(maxN,+pr.class_number||0)+1;
+    var stage=+((mine[u0]&&mine[u0].stage)||pr.stage||(sm?sm[1]:0))||0,num=(mine[u0]&&mine[u0].class_number)||+x.nextN||Math.max(mx[stage]||0,+pr.stage===stage?+pr.class_number||0:0)+1;   /* aula gravada > próxima aula da planilha > maior aula dada NO MESMO Stage + 1 (a contagem recomeça no 1 a cada Stage) */
     var sheet=(a[1][0]&&a[1][0].sheet_name)||'',ed=ES?'es':((mine[u0]&&mine[u0].edition)||(/2nd/i.test(sheet)?'e2':'e3'));
     var absent={},status='given',saved=!!mine[u0];function isAbs(u){var at=x.att&&x.att[u];return !!absent[u]||!!(at&&at.status==='ns');}uids.forEach(function(u){if(mine[u]&&mine[u].status!=='given')absent[u]=1;});
     if(!group&&mine[u0])status=mine[u0].status;
