@@ -3,7 +3,7 @@
 // (tabela autopay), cobra o cartao guardado. Tentativas: no vencimento, no dia seguinte e no 3o dia; depois a parcela fica em atraso
 // e o aluno paga manualmente, como antes. So cobra parcelas que vencem DEPOIS da autorizacao e que venceram nos ultimos 5 dias.
 // Aviso de falha: push + sino para o aluno (sempre em portugues, via student_msgs) e evento no painel do professor.
-// Deploy com verify_jwt = true. Corpo opcional: { dry_run: true } so lista o que seria cobrado; { force: true } ignora o horario; { user_id } limita a um aluno.
+// Deploy com verify_jwt = true. So aceita o cron (x-cron-secret, ver autopay_security.sql) ou a service role. Corpo opcional: { dry_run: true } so lista o que seria cobrado; { force: true } ignora o horario; { user_id } limita a um aluno.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -145,7 +145,26 @@ async function chargeOne(it: Item, today: string): Promise<"paid" | "pending" | 
   }
 }
 
+// so o cron (x-cron-secret, conferido no banco) e as outras funcoes (service role) podem cobrar; a chave anon e o login de aluno nao
+async function allowed(req: Request) {
+  if (req.headers.get("authorization") === `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) return true;
+  const secret = req.headers.get("x-cron-secret");
+  if (!secret) return false;
+  const { data } = await sb.rpc("autopay_cron_ok", { p: secret });
+  return data === true;
+}
+
+// reserva a parcela antes de cobrar: so uma execucao por vez passa (a reserva vale 10 min se a funcao cair)
+async function lockCharge(it: Item) {
+  const stale = new Date(Date.now() - 10 * 60e3).toISOString();
+  const { data, error } = await sb.from("charges").update({ auto_lock: new Date().toISOString() })
+    .eq("id", it.id).is("paid_on", null).eq("auto_tries", it.tries).or(`auto_lock.is.null,auto_lock.lt."${stale}"`).select("id");
+  if (error) throw error;
+  return !!data?.length;
+}
+
 Deno.serve(async (req) => {
+  if (!(await allowed(req))) return out({ error: "forbidden" }, 403);
   const body = await req.json().catch(() => ({}));
   const h = nowBR().getUTCHours();
   if (!body.force && !body.dry_run && (h < 9 || h >= 19)) return out({ skipped: "fora do horario" });
@@ -156,18 +175,20 @@ Deno.serve(async (req) => {
   let paid = 0, pending = 0, failed = 0;
   for (const it of items) {
     if ((it.currency === "EUR" && !STRIPE_KEY) || (it.currency === "BRL" && !ASAAS_KEY)) continue;
-    // nao cobra se o aluno esta pagando agora (checkout pendente nas ultimas 2h) ou se a parcela acabou de ser paga
-    const { data: busy } = await sb.from("checkouts").select("id").eq("charge_id", it.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 2 * 3600e3).toISOString()).limit(1);
-    if (busy?.length) continue;
-    // debito automatico do cartao ja enviado e ainda aguardando o Asaas confirmar: nao cobra de novo (ate 3 dias)
-    const { data: wait } = await sb.from("checkouts").select("id").eq("charge_id", it.id).eq("autopay", true).eq("status", "pending").gte("created_at", new Date(Date.now() - 72 * 3600e3).toISOString()).limit(1);
-    if (wait?.length) continue;
-    const { data: fresh } = await sb.from("charges").select("paid_on").eq("id", it.id).maybeSingle();
-    if (fresh?.paid_on) continue;
+    let locked = false;
     try {
+      locked = await lockCharge(it); // tambem pula parcela ja paga ou ja tentada por outra execucao
+      if (!locked) continue;
+      // nao cobra se o aluno esta pagando agora (checkout pendente nas ultimas 2h)
+      const { data: busy } = await sb.from("checkouts").select("id").eq("charge_id", it.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 2 * 3600e3).toISOString()).limit(1);
+      if (busy?.length) continue;
+      // debito automatico do cartao ja enviado e ainda aguardando o Asaas confirmar: nao cobra de novo (ate 3 dias)
+      const { data: wait } = await sb.from("checkouts").select("id").eq("charge_id", it.id).eq("autopay", true).eq("status", "pending").gte("created_at", new Date(Date.now() - 72 * 3600e3).toISOString()).limit(1);
+      if (wait?.length) continue;
       const r = await chargeOne(it, today);
       if (r === "paid") paid++; else if (r === "pending") pending++; else failed++;
     } catch (e) { console.error("autopay erro", it.id, e); failed++; }
+    finally { if (locked) await sb.from("charges").update({ auto_lock: null }).eq("id", it.id); }
   }
   return out({ today, due: items.length, paid, pending, failed });
 });

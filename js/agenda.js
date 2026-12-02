@@ -88,6 +88,7 @@ var S={
  eTaken:{en:'That time was just taken. Pick another one.',pt:'Esse horário acabou de ser ocupado. Escolha outro.',es:'Ese horario acaba de ocuparse. Elige otro.'},
  eLate:{en:'Less than 2 hours are left, so this lesson can no longer be rescheduled.',pt:'Faltam menos de 2 horas, então esta aula não pode mais ser remarcada.',es:'Faltan menos de 2 horas, así que esta clase ya no se puede reprogramar.'},
  ePend:{en:'This lesson already has a pending request.',pt:'Esta aula já tem um pedido aguardando resposta.',es:'Esta clase ya tiene un pedido pendiente.'},
+ eMax:{en:'You have reached the limit of booked classes. Take or cancel one first.',pt:'Você atingiu o limite de aulas marcadas. Faça ou cancele uma antes de marcar outra.',es:'Has alcanzado el límite de clases reservadas. Toma o cancela una antes de reservar otra.'},
  eMany:{en:'You already have 3 pending requests. Wait for an answer first.',pt:'Você já tem 3 pedidos aguardando resposta. Espere uma resposta antes.',es:'Ya tienes 3 pedidos pendientes. Espera una respuesta antes.'},
  eGroup:{en:'Group lessons are changed by your teacher only.',pt:'Aulas em turma só o professor altera.',es:'Las clases en grupo solo las cambia el profesor.'},
  gT:{en:'Groups',pt:'Turmas',es:'Grupos'},
@@ -138,7 +139,7 @@ function fmtDay(iso){try{var t=new Intl.DateTimeFormat(loc(),{weekday:'long',day
 function fmtS(iso){try{var w=new Intl.DateTimeFormat(loc(),{weekday:'short'}).format(new Date(iso)).replace('.','');w=w.charAt(0).toUpperCase()+w.slice(1);return w+', '+new Intl.DateTimeFormat(loc(),{day:'2-digit',month:'2-digit'}).format(new Date(iso))+' · '+fmtT(iso);}catch(e){return iso;}}
 function fmtFull(iso){return fmtDay(iso)+' · '+fmtT(iso);}
 function tzName(){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}return z.replace(/_/g,' ');}
-function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL')}[c]||T('fail');}
+function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),max_booked:T('eMax'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL')}[c]||T('fail');}
 function icsT(iso){return new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
 function icsE(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
 function icsOf(x){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Britland Academy//Aulas//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+String(x.id).replace(/[^A-Za-z0-9:_-]/g,'')+'@britlandacademy','DTSTAMP:'+icsT(new Date().toISOString()),'DTSTART:'+icsT(x.start_at),'DTEND:'+icsT(x.end_at),'SUMMARY:'+icsE(x.title||'Britland Academy'),'DESCRIPTION:'+icsE('Britland Academy'+(x.meet_url?'\n'+x.meet_url:'')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(x.title||'Aula'),'TRIGGER:-PT15M','END:VALARM'];

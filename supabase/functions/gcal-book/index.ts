@@ -18,6 +18,7 @@ const CHANGE_MIN = 120;    // aluno remarca / cancela com credito so com mais de
 const HORIZON_DAYS = 30;   // quantos dias a frente oferecer
 const HOLD_HOURS = 24;     // pedido pendente reserva o horario por 24 h
 const MAX_PENDING_NEW = 3; // pedidos de aula nova pendentes por aluno
+const MAX_FUTURE_SINGLE = 8; // aulas avulsas futuras marcadas por aluno (a confirmacao e automatica)
 const TZ_OFFSET = "-03:00"; // horario do professor (Brasilia, sem horario de verao)
 const ZOOM = "https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09"; // sala fixa do professor: toda aula marcada usa o Zoom
 
@@ -195,7 +196,9 @@ Deno.serve(async (req) => {
   if (!uid) return json({ error: "login" }, 401);
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "");
-  const { data: me } = await db.from("profiles").select("id,name,email,is_admin").eq("id", uid).maybeSingle();
+  const { data: me } = await db.from("profiles").select("id,name,email,is_admin,status").eq("id", uid).maybeSingle();
+  // ver horarios e marcar aula: so aluno aprovado (ou o professor)
+  if ((action === "slots" || action === "request") && !me?.is_admin && me?.status !== "approved") return json({ ok: false, error: "not_approved" });
   const { data: link } = await db.from("gcal_link").select("*").eq("id", 1).maybeSingle();
   if (!link?.refresh_token) return json({ ok: false, error: "not_connected" });
 
@@ -227,6 +230,11 @@ Deno.serve(async (req) => {
       } else {
         const { count } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").neq("kind", "reschedule").eq("user_id", uid);
         if ((count || 0) >= MAX_PENDING_NEW) return json({ ok: false, error: "too_many" });
+        if (!weekly && !me?.is_admin) { // instancias de aula fixa tem "_" no id e nao contam
+          const { data: fl, error: fe } = await db.from("lessons").select("id").eq("user_id", uid).eq("is_group", false).gt("start_at", new Date().toISOString()).limit(500);
+          if (fe) throw new Error("banco: " + fe.message);
+          if ((fl || []).filter((x: any) => !eventOf(x.id).includes("_")).length >= MAX_FUTURE_SINGLE) return json({ ok: false, error: "max_booked" });
+        }
         if (kind === "makeup") { // reposicao: precisa de credito livre (aulas a repor)
           const { count: cr } = await db.from("class_credits").select("id", { count: "exact", head: true }).eq("user_id", uid).is("made_up_at", null);
           const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").eq("kind", "makeup").eq("user_id", uid);
