@@ -7,21 +7,21 @@
 'use strict';
 var W=window,D=document,NS='http://www.w3.org/2000/svg',B=W.BL_BASE||'';
 var ES=!!W.BL_COURSE,KEY=(W.BL_COURSE&&W.BL_COURSE.langKey)||'callan-lang';
-function lang(){try{var l=localStorage.getItem(KEY);return l==='en'||l==='es'||l==='pt'?l:'pt';}catch(e){return 'pt';}}
+function lang(){try{var l=localStorage.getItem(KEY);return l==='en'||l==='es'||l==='pt'?l:(ES?'es':'en');}catch(e){return ES?'es':'en';}}
 
 /* ---------- text ---------- */
-var TX={en:{home:'Home',tro:'Trophies',quit:'Quit Game Mode',pro:'Profile',lesson:'Lesson',here:'YOU ARE HERE',stars:'stars',welcome:'Welcome to',next:'NEXT STOP',locked:'Complete the current lesson first',tap:'Tap the lesson to open it',
- open:'Open lesson',medals:'Medals',streak:'Streak',stages:'My stages',days:'days in a row',lessons:'lessons',stars:'stars',pay:'Grades and payments',grades:'My grades',avg:'average',all:'All done! Ask your teacher for the next lessons.',
+var TX={en:{home:'Home',tro:'Trophies',quit:'Quit Game Mode',pro:'Profile',set:'Settings',skip:'Skip',bday:'Happy birthday',lesson:'Lesson',here:'YOU ARE HERE',stars:'stars',welcome:'Welcome to',next:'NEXT STOP',locked:'Complete the current lesson first',tap:'Tap the lesson to open it',
+ open:'Open lesson',medals:'Medals',streak:'Streak',stages:'My stages',days:'days in a row',lessons:'lessons',pay:'Grades and payments',grades:'My grades',avg:'average',all:'All done! Ask your teacher for the next lessons.',
  m:['First lesson','3 lessons','10 lessons','7-day streak','Perfect score','30-day streak'],week:'SMTWTFS',stage:'Stage',gTitle:'next Stage is locked',review:'Review',rvGo:'Start Review',rvNeed:'Score 70% or more to open the next station.',photo:'Photo: Wikimedia Commons, public domain',pho:'Photo: ',idi:'Idiom',fct:'Fun fact',stdone:'STATION COMPLETE',rvPass:'Review passed: %',rvFail:'Not yet: %. You need 70%. Try the Review again.',rvGen:'Four lessons are behind you. A short quiz makes them stick.',rvGenPt:'Quatro lições ficaram para trás. Um quiz rápido ajuda a fixá-las.',rvPlate:'Time to review the last 4 lessons.',lessonsR:'Lessons'},
- pt:{home:'Início',tro:'Troféus',quit:'Sair do Modo Jogo',pro:'Perfil',lesson:'Lição',here:'VOCÊ ESTÁ AQUI',stars:'estrelas',welcome:'Bem-vindo a',next:'PRÓXIMA PARADA',locked:'Complete primeiro a lição atual',tap:'Toque na lição para abri-la',
- open:'Abrir lição',medals:'Medalhas',streak:'Sequência',stages:'Meus stages',days:'dias seguidos',lessons:'lições',pay:'Notas e pagamentos',grades:'Minhas notas',avg:'média',all:'Tudo pronto! Peça ao seu professor as próximas lições.',
- m:['Primeira lição','3 lições','10 lições','7 dias seguidos','Nota máxima','30 dias seguidos'],week:'DSTQQSS',stage:'Stage',gTitle:'o próximo Stage está bloqueado',review:'Revisão',rvGo:'Começar a revisão',rvNeed:'Tire 70% ou mais para abrir a próxima estação.',photo:'Foto: Wikimedia Commons, domínio público',pho:'Foto: ',idi:'Expressão',fct:'Curiosidade',stdone:'ESTAÇÃO CONCLUÍDA',rvPass:'Revisão aprovada: %',rvFail:'Ainda não: %. Você precisa de 70%. Tente a revisão de novo.',rvGen:'Quatro lições ficaram para trás. Um quiz rápido ajuda a fixá-las.',rvGenPt:'Quatro lições ficaram para trás. Um quiz rápido ajuda a fixá-las.',rvPlate:'Hora de revisar as últimas 4 lições.',lessonsR:'Lições'},
- es:{home:'Inicio',tro:'Trofeos',quit:'Salir del Modo Juego',pro:'Perfil',lesson:'Lección',here:'ESTÁS AQUÍ',stars:'estrellas',welcome:'Bienvenido a',next:'PRÓXIMA PARADA',locked:'Primero completa la lección actual',tap:'Toca la lección para abrirla',
- open:'Abrir lección',medals:'Medallas',streak:'Racha',stages:'Mis etapas',days:'días seguidos',lessons:'lecciones',stars:'estrellas',pay:'Notas y pagos',grades:'Mis notas',avg:'promedio',all:'¡Todo listo! Pide a tu profesor las próximas lecciones.',
+ pt:{home:'Início',tro:'Troféus',quit:'Sair do Modo Jogo',pro:'Perfil',set:'Configurações',skip:'Pular',bday:'Feliz aniversário',lesson:'Lição',here:'VOCÊ ESTÁ AQUI',stars:'estrelas',welcome:'Bem-vindo a',next:'PRÓXIMA PARADA',locked:'Complete primeiro a lição atual',tap:'Toque na lição para abri-la',
+ open:'Abrir lição',medals:'Medalhas',streak:'Sequência',stages:'Meus estágios',days:'dias seguidos',lessons:'lições',pay:'Notas e pagamentos',grades:'Minhas notas',avg:'média',all:'Tudo pronto! Peça ao seu professor as próximas lições.',
+ m:['Primeira lição','3 lições','10 lições','7 dias seguidos','Nota máxima','30 dias seguidos'],week:'DSTQQSS',stage:'Estágio',gTitle:'o próximo Estágio está bloqueado',review:'Revisão',rvGo:'Começar a revisão',rvNeed:'Tire 70% ou mais para abrir a próxima estação.',photo:'Foto: Wikimedia Commons, domínio público',pho:'Foto: ',idi:'Expressão',fct:'Curiosidade',stdone:'ESTAÇÃO CONCLUÍDA',rvPass:'Revisão aprovada: %',rvFail:'Ainda não: %. Você precisa de 70%. Tente a revisão de novo.',rvGen:'Quatro lições ficaram para trás. Um quiz rápido ajuda a fixá-las.',rvGenPt:'Quatro lições ficaram para trás. Um quiz rápido ajuda a fixá-las.',rvPlate:'Hora de revisar as últimas 4 lições.',lessonsR:'Lições'},
+ es:{home:'Inicio',tro:'Trofeos',quit:'Salir del Modo Juego',pro:'Perfil',set:'Configuración',skip:'Saltar',bday:'¡Feliz cumpleaños',lesson:'Lección',here:'ESTÁS AQUÍ',stars:'estrellas',welcome:'Bienvenido a',next:'PRÓXIMA PARADA',locked:'Primero completa la lección actual',tap:'Toca la lección para abrirla',
+ open:'Abrir lección',medals:'Medallas',streak:'Racha',stages:'Mis etapas',days:'días seguidos',lessons:'lecciones',pay:'Notas y pagos',grades:'Mis notas',avg:'promedio',all:'¡Todo listo! Pide a tu profesor las próximas lecciones.',
  m:['Primera lección','3 lecciones','10 lecciones','Racha de 7 días','Nota perfecta','Racha de 30 días'],week:'LMXJVSD',stage:'Etapa',gTitle:'la próxima Etapa está cerrada',review:'Repaso',rvGo:'Empezar el repaso',rvNeed:'Saca un 70 % o más para abrir la próxima estación.',photo:'Foto: Wikimedia Commons, dominio público',pho:'Foto: ',idi:'Expresión',fct:'Curiosidad',stdone:'ESTACIÓN COMPLETADA',rvPass:'Repaso aprobado: %',rvFail:'Todavía no: %. Necesitas un 70 %. Vuelve a intentar el repaso.',rvGen:'Cuatro lecciones quedan atrás. Un breve test ayuda a fijarlas.',rvGenPt:'',rvPlate:'Hora de repasar las últimas 4 lecciones.',lessonsR:'Lecciones'}};
 function ul(){try{var s=localStorage.getItem(KEY+'-ui');return(s==='en'||s==='pt'||s==='es')?s:null;}catch(e){return null;}}
-var LTX={en:{t:function(n){return 'Já domina o Stage '+n+'?';},s:'20 perguntas · acerte todas para pular',go:'Fazer teste',pass:function(p,n){return 'Você acertou tudo! Stage concluído'+(n?'. Próxima lição: '+n:'')+'.';},fail:function(p){return 'Você fez '+p+'%. É preciso acertar todas. Tente de novo em 7 dias.';}},
- pt:{t:function(n){return 'Já domina o Stage '+n+'?';},s:'20 perguntas · acerte todas para pular',go:'Fazer teste',pass:function(p,n){return 'Você acertou tudo! Stage concluído'+(n?'. Próxima lição: '+n:'')+'.';},fail:function(p){return 'Você fez '+p+'%. É preciso acertar todas. Tente de novo em 7 dias.';}},
+var LTX={en:{t:function(n){return 'Already master Stage '+n+'?';},s:'20 questions · get all right to skip ahead',go:'Take test',pass:function(p,n){return 'Perfect score! Stage completed'+(n?'. Next lesson: '+n:'')+'.';},fail:function(p){return 'You scored '+p+'%. You need 100% to pass. Try again in 7 days.';}},
+ pt:{t:function(n){return 'Já domina o Estágio '+n+'?';},s:'20 perguntas · acerte todas para avançar',go:'Fazer teste',pass:function(p,n){return 'Você acertou tudo! Estágio concluído'+(n?'. Próxima lição: '+n:'')+'.';},fail:function(p){return 'Você fez '+p+'%. É preciso acertar todas. Tente de novo em 7 dias.';}},
  es:{t:function(n){return '¿Ya dominas la Etapa '+n+'?';},s:'20 preguntas · acierta todas para saltar',go:'Hacer test',pass:function(p,n){return '¡Acertaste todo! Etapa completada'+(n?'. Próxima lección: '+n:'')+'.';},fail:function(p){return 'Sacaste '+p+' %. Hay que acertar todas. Inténtalo de nuevo en 7 días.';}}};
 function LT_T(){var l=ul();l=(l==='pt'||l==='en'||l==='es')?l:(ES?'es':'en');return LTX[l];}
 var TX2={en:{ti:['Passenger','Commuter','Conductor','Driver','Station Master','Line Chief','Metro Legend'],xpTo:'%n XP to %t',xpMax:'Top title reached',rkT:'Class ranking',rkS:'by days in a row',rkYou:'You',rkNone:'Study today to enter the ranking.',lnT:'Lines',lnSt:'%a of %b stations',lnOk:'Complete',latT:'Latest medals',earned:'%a of %b earned',seeAll:'See all medals',noMed:'Your first medal is waiting for you.'},
@@ -165,10 +165,11 @@ var CSS=
 '#bl-metro .sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,11,28,.6)}#bl-metro .sheet>div{width:min(100%,440px);background:var(--n0);border:2px solid var(--n2);border-bottom:0;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));animation:mt-up .3s cubic-bezier(.3,1.2,.5,1)}@keyframes mt-up{from{transform:translateY(100%)}to{transform:none}}'+
 '#bl-metro .gate{margin:8px 2px;padding:10px 12px;border:2px solid var(--go);border-radius:14px;background:var(--n1);font:600 12.5px/1.45 sans-serif;color:var(--ink)}#bl-metro .gate b{display:block;font:700 13px sans-serif;color:var(--go);margin-bottom:4px}#bl-metro .gate ul{margin:0;padding-left:18px}#bl-metro .gate li{margin:3px 0}#bl-metro .gate em{display:block;color:var(--mu);font-weight:500}#bl-metro .sheet .rvi{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:14px;margin:0 0 12px;background:var(--n1)}#bl-metro .sheet p.rvt{font:500 13px/1.5 sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);margin:6px 0 0}#bl-metro .sheet p.rvp{color:var(--mu);font-style:italic}#bl-metro .sheet p.rvn{color:var(--go);font-weight:700}#bl-metro .sheet p.rvc{font-size:10px;color:var(--mu);margin-top:8px}#bl-metro .sheet h4{margin:0 0 2px;font:700 18px sans-serif}#bl-metro .sheet p{margin:0 0 6px;font:600 11px sans-serif;letter-spacing:.1em;color:var(--go);text-transform:uppercase}'+
 
-':root[data-theme="light"] #bl-metro{--ink:#1d2a48;--card:#fffaf0;--line:#c9bd9c;--muted:#6b7590;--chip:#efe6cc;--surface:#fffaf0;--n0:#f1ead6;--n1:#fffaf0;--n2:#c9bd9c;--cr:#1d2a48;--mu:#6b7590;--go:#9a6f00;background-color:#f1ead6;background-image:linear-gradient(rgba(120,100,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,100,60,.07) 1px,transparent 1px),linear-gradient(100deg,transparent 0 80%,rgba(150,200,225,.42) 80% 100%);background-size:28px 28px,28px 28px,100% 100%;box-shadow:0 0 0 2px #c9bd9c}'+
+':root[data-theme="light"] #bl-metro{--ink:#1d2a48;--card:#fffaf0;--line:#c9bd9c;--muted:#4e5972;--chip:#efe6cc;--surface:#fffaf0;--n0:#f1ead6;--n1:#fffaf0;--n2:#c9bd9c;--cr:#1d2a48;--mu:#4e5972;--go:#7d5800;background-color:#f1ead6;background-image:linear-gradient(rgba(120,100,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,100,60,.07) 1px,transparent 1px),linear-gradient(100deg,transparent 0 80%,rgba(150,200,225,.42) 80% 100%);background-size:28px 28px,28px 28px,100% 100%;box-shadow:0 0 0 2px #c9bd9c}'+
 ':root[data-theme="light"]:root body.bl-mg{background:#f1ead6!important}'+
 ':root[data-theme="light"] #bl-metro .av{border-color:#e8b923}:root[data-theme="light"] #bl-metro .tabbar{background:#fffaf0;border-top-color:#c9bd9c}:root[data-theme="light"] #bl-metro .tab.q{border-color:#e0524c;color:#b03a32}:root[data-theme="light"] #bl-metro .tab[aria-selected=true]{color:#1d2a48;border-color:#2f8fd0}'+
-':root[data-theme="light"] #bl-metro .sheet>div{background:#f1ead6}:root[data-theme="light"] #bl-metro .sheet{background:rgba(29,42,72,.45)}:root[data-theme="light"] #bl-metro .sheet .ss .off{color:#d8d2bd}:root[data-theme="light"] #bl-metro .sheet .ss .on,:root[data-theme="light"] #bl-metro .sum b{color:#c28a00}:root[data-theme="light"] #bl-metro .md small{color:#6b7590}:root[data-theme="light"] #bl-metro .gc .s3{color:#1f8a4c}:root[data-theme="light"] #bl-metro .gc .s2{color:#a87a00}:root[data-theme="light"] #bl-metro .gc .s1{color:#c0392b}:root[data-theme="light"] #bl-metro .flag{box-shadow:0 0 0 2px #fff,0 3px 0 2px rgba(0,0,0,.18)}:root[data-theme="light"] #bl-metro a.mb.alt{color:#1d2a48;box-shadow:0 4px 0 #c9bd9c}:root[data-theme="light"] #bl-metro .act.on{background:#fffaf0}'+
+':root[data-theme="light"] #bl-metro .sheet>div{background:#f1ead6}:root[data-theme="light"] #bl-metro .sheet{background:rgba(29,42,72,.45)}:root[data-theme="light"] #bl-metro .sheet .ss .off{color:#b8b09c}:root[data-theme="light"] #bl-metro .sheet .ss .on,:root[data-theme="light"] #bl-metro .sum b{color:#7d5800}:root[data-theme="light"] #bl-metro .md small{color:#4e5972}:root[data-theme="light"] #bl-metro .gc .s3{color:#1f6e3c}:root[data-theme="light"] #bl-metro .gc .s2{color:#7d5800}:root[data-theme="light"] #bl-metro .gc .s1{color:#b3202a}:root[data-theme="light"] #bl-metro .flag{box-shadow:0 0 0 2px #fff,0 3px 0 2px rgba(0,0,0,.18)}:root[data-theme="light"] #bl-metro a.mb.alt{color:#1d2a48;box-shadow:0 4px 0 #c9bd9c}:root[data-theme="light"] #bl-metro .act.on{background:#fffaf0}'+
+'#bl-metro .tab b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px}#bl-metro .tab b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'+
 ':root[data-theme="light"] #bl-metro .wel{background:rgba(241,234,214,.96)}:root[data-theme="light"] #bl-metro .wel h2,:root[data-theme="light"] #bl-metro .wel .ln{color:#1d2a48}'+
 ':root[data-theme="light"] #bl-metro .gt{background:#e3dcc3}:root[data-theme="light"] #bl-metro .toast{box-shadow:0 4px 14px rgba(0,0,0,.2)}'+
 '#bl-metro .bl-night{display:none}'+
@@ -431,9 +432,10 @@ function mount(c,o){
       var X=function(txt,y,sz,w,col,ls){var t=el('text',{x:lx,y:y,'text-anchor':an,'font-size':sz,'font-weight':w,fill:col,'letter-spacing':ls||0},inn);t.textContent=txt;};
       if(isCur){var tw=ES?104:96,rx=right?lx:lx-tw;el('rect',{x:rx,y:-34,width:tw,height:16,rx:8,fill:'#e8b923'},inn);var tg=el('text',{x:rx+tw/2,y:-22.5,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);tg.textContent=tx.here;}
       if(cur&&l>cur&&l<=openN&&NW.indexOf(i)>=0){el('circle',{r:rr+6,fill:'none',stroke:'#e8b923','stroke-width':3,opacity:.85},inn);var tw2=ES?52:40,rx2=right?lx:lx-tw2;el('rect',{x:rx2,y:-34,width:tw2,height:16,rx:8,fill:'#e8b923'},inn);var t2=el('text',{x:rx2+tw2/2,y:-22.5,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);t2.textContent=ES?'NUEVA':'NEW';}
-      X(isR?tx.review.toUpperCase():tx.lesson+' '+sq.l,-6,13.5,700,dim?'#9aa2b5':(isR?'#c28a00':'#1d2a48'),isR?'.8':0);
+      var isLight=D.documentElement.getAttribute('data-theme')==='light';
+      X(isR?tx.review.toUpperCase():tx.lesson+' '+sq.l,-6,13.5,700,dim?(isLight?'#5a647a':'#9aa2b5'):(isR?(isLight?'#8a6300':'#f0c36a'):(isLight?'#1d2a48':'#f4f1e8')),isR?'.8':0);
       if(l>openN){var sg=el('g',{transform:'translate('+(right?-(rr+20):(rr+20))+' -2)','class':'obra'},inn);el('rect',{x:-12,y:-9,width:24,height:18,rx:3,fill:'#f7c41f',stroke:'#1a1a1a','stroke-width':1.6},sg);el('path',{d:'M-12 -9L-4 -9L-12 -1ZM0 -9L8 -9L-12 9L-12 8ZM12 -9L12 -5L-4 9L-8 9Z',fill:'#1a1a1a',opacity:.85},sg);}
-      X(nm.toUpperCase(),12,9,700,dim?'#9aa2b5':C.color,'.4');
+      X(nm.toUpperCase(),12,9,700,dim?(isLight?'#5a647a':'#9aa2b5'):C.color,'.4');
       g.addEventListener('click',function(e){tap(+e.currentTarget.getAttribute('data-i'));});
       g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(+e.currentTarget.getAttribute('data-i'));}});
     }
@@ -484,7 +486,8 @@ function mount(c,o){
   function ltMsg(){var m=null;try{m=JSON.parse(sessionStorage.getItem('bl-lt-msg')||'null');sessionStorage.removeItem('bl-lt-msg');}catch(e){}
     if(m){var L=LT_T();say(m.pass?L.pass(m.pct,m.next):L.fail(m.pct));if(m.pass&&W.BLFX&&BLFX.celebrate){try{BLFX.celebrate(1);}catch(e){}}}}
   function fillTo(idx,ms){fillEl.style.transition='stroke-dashoffset '+ms+'ms cubic-bezier(.45,.05,.4,1)';fillEl.style.strokeDashoffset=Ltot-lens[Math.max(0,Math.min(N-1,idx))];}
-  function switchAct(i){if(busy||i===ai)return;ctx();tick();useAct(i);lessonsDone=A.doneCount||o.doneCount||0;quick=true;view();}
+  var cancelTour=null;
+  function switchAct(i){if(cancelTour)cancelTour();if(busy||i===ai)return;ctx();tick();useAct(i);lessonsDone=A.doneCount||o.doneCount||0;quick=true;view();}
 
   /* ----- views ----- */
   /* the map fills the screen height under the header and scrolls inside itself, so the page never scrolls */
@@ -536,8 +539,8 @@ function mount(c,o){
       var a=lens[0],b=lens[ci],TAB=[],T0=0,NN=600;
       for(k=0;k<=NN;k++){var d0=a+(b-a)*k/NN,sp=1;pick.forEach(function(s){var dd=Math.abs(d0-lens[s]);if(dd<120)sp=Math.min(sp,.14+.86*dd/120);});sp*=Math.min(1,.25+Math.min(d0-a,b-d0)/70);TAB.push([T0,d0]);T0+=((b-a)/NN)/sp;}
       var dur=Math.min(16000,10000+ci*70),cards={},lit=0,over=false,raf=0,cur0=-1;
-      var sk=h('button');sk.type='button';sk.textContent=(ES?'Saltar':'Pular')+' ⏭';
-      sk.style.cssText='position:fixed;z-index:9999;font:800 12px system-ui,sans-serif;background:rgba(255,250,240,.95);color:#1d2a48;border:2px solid #c9bd9c;border-radius:14px;padding:5px 12px;cursor:pointer';
+      var sk=h('button');sk.type='button';sk.textContent=tx.skip||'Skip';
+      sk.style.cssText='position:fixed;z-index:9999;font:800 12px system-ui,sans-serif;background:rgba(255,250,240,.95);color:#1d2a48;border:2px solid #c9bd9c;border-radius:14px;padding:6px 14px;cursor:pointer';
       function place(){var r=scEl.getBoundingClientRect();sk.style.top=(r.top+8)+'px';sk.style.right='12px';}
       place();document.body.appendChild(sk);
       pick.forEach(function(s){var sd=C0[stn(SEQ[s].l-1)],c=h('div');
@@ -545,9 +548,10 @@ function mount(c,o){
         var im=h('div');im.style.cssText='height:68px;background:#e6dcc0 center/cover no-repeat';im.style.backgroundImage='url("'+B+'img/st/'+sd[0]+'.jpg")';
         var t=h('div');t.style.cssText='padding:5px 8px 6px';var b1=h('b');b1.style.cssText='display:block;font-size:12px';b1.textContent=stn(SEQ[s].l-1);var i1=h('i');i1.style.cssText='font-size:10px;color:#6b7590;font-style:italic';i1.textContent=sd[2]||'';
         t.append(b1,i1);c.append(im,t);document.body.appendChild(c);cards[s]=c;});
-      function cleanup(){over=true;cancelAnimationFrame(raf);sk.remove();Object.keys(cards).forEach(function(s){cards[s].remove();});}
+      function cleanup(){over=true;cancelAnimationFrame(raf);sk.remove();Object.keys(cards).forEach(function(s){cards[s].remove();});cancelTour=null;}
       function finish(){if(over)return;cleanup();setProg(b);camY(pt(b).y,true);for(var i=0;i<=ci;i++){var g=mapEl.querySelector('[data-i="'+i+'"] .in');if(g)g.style.filter='drop-shadow(0 0 7px #e8b923)';}
         arriveFx();setTimeout(function(){trainEl.setAttribute('opacity',0);},900);setTimeout(function(){plateLater(ci,false);},250);busy=false;}
+      cancelTour=finish;
       busy=true;trainEl.setAttribute('opacity',1);camY(pt(a).y,false);rumble(dur/1000);
       try{localStorage.setItem(tourK,tourD);}catch(e){}
       var t0=null;
@@ -627,7 +631,7 @@ function mount(c,o){
       if(nxt){var e=xpAt(nxt);sp.textContent=fmt(e-x,tx.xpTo).replace('%t',tx.ti[k+1]);bar.style.width=Math.max(3,Math.min(100,Math.round((x-a)/(e-a)*100)))+'%';}else{sp.textContent=tx.xpMax;bar.style.width='100%';}}
     var x0=xpLocal();setXP(x0);sub.after(xpb);
     try{if(W.Profile&&W.Profile.paint)W.Profile.paint(big,profile.avatar,profile.id);}catch(e){}
-    var stars=0;for(var k in best){var r=best[k];stars+=r>=.9?3:r>=.7?2:1;}
+    var stars=0;for(var k in best){var r=best[k];stars+=r>=.9?3:r>=.6?2:(r>0?1:0);}
     var sts=h('div','stats','<div><b>'+streak.cur+'</b><small>'+tx.days+'</small></div><div><b>'+lessonsDone+'</b><small>'+tx.lessons+'</small></div><div><b>'+stars+'</b><small>'+tx.stars+'</small></div>');box.append(sts);
     /* class ranking (by days in a row) */
     var rh=h('h3');rh.textContent=tx.rkT;var rkBox=h('div');box.append(rh,rkBox);
@@ -680,8 +684,9 @@ function mount(c,o){
   var vw=h('div');vw.id='mt-view';
   signEl=h('div','sign');toastEl=h('div','toast');toastEl.setAttribute('role','status');
   var bar=h('nav','tabbar');bar.setAttribute('role','tablist');
-  [['home','🏠',tx.home],['quit','🚪',tx.quit],['pro','👤',tx.pro]].forEach(function(x){var b=h('button','tab'+(x[0]==='quit'?' q':''),'<b>'+x[1]+'</b>'+x[2]);b.type='button';b.setAttribute('role',x[0]==='quit'?'button':'tab');b.setAttribute('data-t',x[0]);b.addEventListener('click',function(){if(busy)return;if(x[0]==='quit'){ctx();if(W.Gate&&Gate.gameConfirm)Gate.gameConfirm(false);else{try{localStorage.setItem('bl-game','0');}catch(e){}location.reload();}return;}ctx();tick();tab=x[0];view();});bar.append(b);});
-  if(W.Gate&&Gate.birthdayToday&&Gate.birthdayToday()){var bb=h('div','bdb');bb.textContent='\uD83C\uDF89 \uD83C\uDF82 Feliz aniversário'+(profile.name?', '+profile.name.split(' ')[0]:'')+'! \uD83C\uDF82 \uD83C\uDF89';top.after?top.after(bb):0;root.append(top,bb,vw,signEl,toastEl,bar);}else
+  var TIC={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',quit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>',pro:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>'};
+  [['home',TIC.home,tx.home],['quit',TIC.quit,tx.quit],['pro',TIC.pro,tx.pro]].forEach(function(x){var b=h('button','tab'+(x[0]==='quit'?' q':''),'<b>'+x[1]+'</b>'+x[2]);b.type='button';b.setAttribute('role',x[0]==='quit'?'button':'tab');b.setAttribute('data-t',x[0]);b.addEventListener('click',function(){if(cancelTour)cancelTour();if(busy)return;if(x[0]==='quit'){ctx();if(W.Gate&&Gate.gameConfirm)Gate.gameConfirm(false);else{try{localStorage.setItem('bl-game','0');}catch(e){}location.reload();}return;}ctx();tick();tab=x[0];view();});bar.append(b);});
+  if(W.Gate&&Gate.birthdayToday&&Gate.birthdayToday()){var bb=h('div','bdb');bb.textContent=tx.bday+(profile.name?', '+profile.name.split(' ')[0]:'')+'!';top.after?top.after(bb):0;root.append(top,bb,vw,signEl,toastEl,bar);}else
   root.append(top,vw,signEl,toastEl,bar);
   view();
   /* streak numbers (days in a row) */
@@ -699,7 +704,7 @@ function mount(c,o){
     for(x=-92;x<Wd+100;x+=18)bg+='<rect x="'+x+'" y="499" width="10" height="5" rx="1.5" fill="#c9a13b" opacity=".8"/>';bg+='</g>';
     for(k=0;k<3;k++)lp+=car(338*k,false);
     ui+='<g transform="translate(0 '+dy+')"><g id="fxu1"><rect x="14" y="22" width="268" height="84" rx="18" fill="#fffaf0" stroke="#c9bd9c" stroke-width="2"/><rect x="14" y="22" width="9" height="84" rx="4" fill="'+col+'"/><g transform="translate(54 64)"><circle r="22" fill="#fff" stroke="#c9bd9c"/><circle r="15" fill="none" stroke="'+col+'" stroke-width="8"/><text y="4.5" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="11" fill="#10224a">BL</text></g><text x="88" y="52" font-family="sans-serif" font-weight="700" font-size="10" letter-spacing="2" fill="#9a6f00">'+esc(tx.next)+'</text><text x="88" y="82" font-family="Georgia,serif" font-weight="700" font-size="'+fs+'" fill="#1d2a48">'+nm+'</text></g>';
-    ui+='<g id="fxu2" opacity="0"><rect x="30" y="505" width="330" height="100" rx="20" fill="#fffaf0" stroke="#c9bd9c" stroke-width="2"/><rect x="30" y="505" width="330" height="9" rx="4" fill="'+col+'"/><text x="195" y="552" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="30" letter-spacing="3" fill="#1d2a48">'+(ES?'CUIDADO CON EL HUECO':'MIND THE GAP')+'</text><text x="195" y="583" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="17" fill="#9a6f00">Cuidado com o vão</text></g></g>';
+    ui+='<g id="fxu2" opacity="0"><rect x="30" y="505" width="330" height="100" rx="20" fill="#fffaf0" stroke="#c9bd9c" stroke-width="2"/><rect x="30" y="505" width="330" height="9" rx="4" fill="'+col+'"/><text x="195" y="552" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="30" letter-spacing="3" fill="#1d2a48">'+(ES?'CUIDADO CON EL HUECO':'MIND THE GAP')+'</text>'+(ES?'':'<text x="195" y="583" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="17" fill="#9a6f00">Cuidado com o vão</text>')+'</g></g>';
     var lay=function(id,vb,w,inner,extra){return '<svg id="'+id+'" viewBox="'+vb+'" style="position:absolute;left:0;top:0;height:100%;width:'+w+'%;display:block;overflow:visible;'+(extra||'')+'">'+inner+'</svg>';};
     return '<div id="fxs" style="position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform">'+lay('fxbg','0 0 '+Wd+' '+vbh,100,bg)+
       lay('fxlp','0 0 1014 '+vbh,1014/Wd*100,'<g transform="translate(0 '+dy+')">'+lp+'</g>','will-change:transform;')+
@@ -907,10 +912,8 @@ function mount(c,o){
 }
 var fxExit=null;
 W.Metro={mount:mount,exitFx:function(cb){if(fxExit)fxExit(cb);else cb();},gameOn:function(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}},
-  /* station, line and flag of a lesson in a city's metro (same order as the map, with the Review stations counted) */
-  info:function(city,l,stages){var ci=cityIdx(city);if(ci<0)return null;var c=CITIES[ci],idx=0,found=-1;
-    (stages&&stages.length?stages:[[1,206]]).forEach(function(r){var a=r[0],b=r[1];for(var x=a;x<=b&&found<0;x++){if(x===l){found=idx;break;}idx++;if((x-a+1)%4===0&&x<b)idx++;}});
-    if(found<0)found=Math.max(0,l-1);
+  /* station, line and flag of a lesson in a city's metro (matches map stn(sq.l-1) indexing, ignoring Review nodes) */
+  info:function(city,l){var ci=cityIdx(city);if(ci<0)return null;var c=CITIES[ci],found=Math.max(0,(parseInt(l,10)||1)-1);
     return {city:c.city,line:c.line,color:c.color,ink:c.ink,flagHTML:flagHTML(c),station:c.stn[found%c.stn.length]};}};
 
 })();

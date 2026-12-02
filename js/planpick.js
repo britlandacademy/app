@@ -188,6 +188,7 @@ function css(){
     'border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:400;min-height:0}',
   '.pp-row[aria-pressed=true]{border-color:var(--accent)}',
   '.pp-row .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pp-row .p{font-weight:700;white-space:nowrap}',
+  '.pp-pl:focus-visible,.pp-per button:focus-visible,.pp-feat:focus-visible,.pp-row:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:2px}',
   '.pp-msg{font-weight:700;min-height:1.3em;color:var(--bad);margin:6px 0 0}'
   ].join('');document.head.append(s);
 }
@@ -195,16 +196,16 @@ function css(){
 function mount(box,o){
   o=o||{};css();
   var sb=o.sb,L=(window.I18N&&window.I18N.lang==='es')||o.es?'es':'en';
-  var wrap=el('div',{class:'pp'});box.append(wrap);
-  wrap.append(el('p',{class:'hint'},'...'));
+  var wrap=el('div',{class:'pp','aria-busy':'true'});box.append(wrap);
+  wrap.append(el('span',{class:'bl-sk',style:'height:78px;margin:0 0 10px'}),el('span',{class:'bl-sk',style:'height:78px;margin:0 0 10px'}),el('span',{class:'bl-sk',style:'height:78px'}));
 
   sb.from('pricing').select('data').eq('id',1).maybeSingle().then(function(x){if(x&&x.data&&x.data.data){var d=x.data.data;PR={disc:d.disc||PR.disc,promo:d.promo||PR.promo,plans:d.plans||{}};}},function(){})
   .then(function(){return sb.from('billing_plans').select('slug,nome,moeda,valor_centavos,checkout_url,ativo');})
     .then(function(r){
       var rows=(r&&r.data)||[];
-      if(r&&r.error||!rows.length){wrap.textContent='';wrap.append(el('p',{class:'hint'},tx('nop',L)));return;}
-      duplaCheck(sb).then(function(ok){o.duplaOk=ok;draw(wrap,rows,sb,L,o);});
-    },function(){wrap.textContent='';wrap.append(el('p',{class:'hint'},tx('nop',L)));});
+      if(r&&r.error||!rows.length){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));return;}
+      duplaCheck(sb).then(function(ok){wrap.removeAttribute('aria-busy');o.duplaOk=ok;draw(wrap,rows,sb,L,o);});
+    },function(){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));});
 }
 
 /* a dupla so vale para quem o professor ligou em Pagamentos ("estuda junto com"); a tabela fica no schema public (vale para o app ES) */

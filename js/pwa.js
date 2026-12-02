@@ -73,7 +73,7 @@ function banner(){
 }
 /* ---- atualização automática: recarrega sozinho quando há versão nova, sem interromper o aluno ---- */
 var upd=false;
-function safeNow(){try{if(document.getElementById('bl-duo'))return false;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value)return false;return !/\/(exercises|check|workbook|exam|dele)\.html$/.test(location.pathname);}catch(e){return false;}}
+function safeNow(){try{if(document.getElementById('bl-duo'))return false;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value)return false;return !/\/(exercises|check|workbook|exam|dele|gramatica|placement)\.html$/.test(location.pathname);}catch(e){return false;}}
 function applyUpdate(v){
   if(upd||!had)return;upd=true;
   try{var k='bl-upd';if(sessionStorage.getItem(k)===String(v||'x')){banner();return;}if(v)sessionStorage.setItem(k,String(v));}catch(e){}

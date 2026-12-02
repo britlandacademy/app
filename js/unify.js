@@ -31,6 +31,7 @@ function wrap(sb){
   function client(c){return c==='es'?es:sb;}
   function ready(){return loaded||(loaded=Promise.resolve(sb.from('profiles').select('id,course')).then(function(r){((r&&r.data)||[]).forEach(function(x){CRS[x.id]=x.course==='es'?'es':'en';});return CRS;}).catch(function(){loaded=null;return CRS;}));}
   function courseOf(u){return CRS[u]==='es'?'es':'en';}
+  function setCourse(u,c){if(u)CRS[u]=c==='es'?'es':'en';}
   function replay(c,table,ops){var b=client(c).from(table);ops.forEach(function(o){b=b[o[0]].apply(b,o[1]);});return b;}
   function from(t){
     if(!PER_USER[t])return sb.from(t);
@@ -64,7 +65,7 @@ function wrap(sb){
     if(!u)return sb.rpc(name,args,opt);
     return ready().then(function(){return client(courseOf(u)).rpc(name,args,opt);});
   }
-  var api={__unified:true,from:from,rpc:rpc,ready:ready,courseOf:courseOf,course:client};
+  var api={__unified:true,from:from,rpc:rpc,ready:ready,courseOf:courseOf,setCourse:setCourse,course:client};
   return new Proxy(sb,{get:function(t,k){
     if(k in api)return api[k];
     var v=t[k];return typeof v==='function'?v.bind(t):v;

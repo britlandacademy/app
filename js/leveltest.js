@@ -15,9 +15,14 @@
     if(!N){back(null);return true;}
     groups.forEach(function(g){g.save=function(r,t){R+=r;T+=t;done++;if(done<N)return Promise.resolve();
       return W.Gate.sb.rpc('level_test_submit',{p_stage:S,p_score:R,p_total:T}).then(function(x){if(x.error)throw x.error;res=x.data;});};});
-    var inf=null;try{if(W.Metro&&Metro.info){inf=Metro.info('London',1)||Metro.info('Madrid',1);if(inf)inf.station='Test';}}catch(e){}
+    var lg=(W.I18N&&W.I18N.lang)||(W.BL_COURSE&&W.BL_COURSE.id==='es'?'es':'en');
+    var stNm={en:'Level Test',pt:'Teste de nível',es:'Prueba de nivel'}[lg]||'Level Test';
+    var inf=null;try{if(W.Metro&&Metro.info){inf=Metro.info('London',1)||Metro.info('Madrid',1);if(inf)inf.station=stNm;}}catch(e){}
     Duo.start({groups:groups,nolives:true,next:null,station:inf,passMin:1,
-      verdict:function(r,t){return t&&r===t?'Acertou todas: você passou neste Stage! / ¡Acertaste todas: pasaste esta Etapa!':'Você precisa acertar todas para passar. / Necesitas acertar todas para pasar.';},
+      verdict:function(r,t){var ok=t&&r===t;
+        if(lg==='es')return ok?'¡Acertaste todas! Pasaste esta Etapa.':'Necesitas acertar todas las preguntas para pasar esta Etapa.';
+        if(lg==='en')return ok?'All correct! You passed this Stage.':'You need to answer every question correctly to pass this Stage.';
+        return ok?'Você acertou todas e passou neste Estágio!':'Você precisa acertar todas as perguntas para passar neste Estágio.';},
       onDone:function(){if(res&&res.ok)back({pass:!!res.passed,pct:res.pct,next:res.next,stage:S});else back(null);}});
     return true;
   }

@@ -355,18 +355,23 @@ function buildItem(it,id,ex){
   }
   if(it.ctx)nodes.unshift(el('p',{class:'ctx',html:it.ctx}));
   if(it.img)nodes.unshift(el('img',{class:'gimg2',src:it.img,alt:it.alt||'Ilustración',loading:'lazy'}));
-  if(it.example){
-    const w=it.exv||it.ans[0].split(' ');
-    inputs.forEach((inp,i)=>{inp.value=(it.tpl&&inputs.length>1)?(w[i]||''):it.ans[0];inp.disabled=true;});
+  if(it.perBlank){
+    const exp=Array.isArray(it.ansB)?it.ansB:(it.ans[0].indexOf('|')>=0?it.ans[0].split('|'):it.ans[0].split(' '));
+    if(it.example)inputs.forEach((inp,i)=>{inp.value=exp[i]||'';inp.disabled=true;});
+    else if(exN)inputs.forEach((inp,i)=>{if(i<exN){inp.value=exp[i]||'';inp.disabled=true;}});
+  }else{
+    if(it.example){
+      const w=it.exv||it.ans[0].split(' ');
+      inputs.forEach((inp,i)=>{inp.value=(it.tpl&&inputs.length>1)?(w[i]||''):it.ans[0];inp.disabled=true;});
+    }
+    if(exN){const w=it.exv||it.ans[0].split(' ');inputs.forEach((inp,i)=>{if(i<exN){inp.value=w[i]||'';inp.disabled=true;}});}
   }
-  const exN=it.exN||0;
-  if(exN){const w=it.ans[0].split(' ');inputs.forEach((inp,i)=>{if(i<exN){inp.value=w[i]||'';inp.disabled=true;}});}
   function model(){return it.ans.join(' / ');}   /* sólo la respuesta del gabarito (con variantes separadas por /) */
   return {nodes:nodes,example:!!it.example,
     value:()=>inputs.map(i=>i.value.trim()).join(' ').trim(),
     get:()=>{
       if(it.perBlank){
-        const w=it.ans[0].split(' ');let pts=0;
+        const w=Array.isArray(it.ansB)?it.ansB:(it.ans[0].indexOf('|')>=0?it.ans[0].split('|'):it.ans[0].split(' '));let pts=0;
         inputs.forEach((inp,i)=>{const ok=norm(inp.value)===norm(w[i]||'');inp.classList.toggle('okb',ok);inp.classList.toggle('badb',!ok);if(ok)pts++;});
         return {ok:pts===inputs.length,pts:pts,msg:pts===inputs.length?'':'Revisa las casillas marcadas en rojo.',model:w.join(' · ')};
       }

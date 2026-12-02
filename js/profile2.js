@@ -167,7 +167,7 @@ function tidy(){
   var md=g.querySelector('.medals');
   if(md&&!md.getAttribute('data-p2')){md.setAttribute('data-p2','1');
     var d=el('details','p2how');d.appendChild(el('summary','','How to earn medals'));
-    HOW.forEach(function(h){var p=el('p','hint');var b=el('b','',h[0]);p.appendChild(b);p.appendChild(document.createTextNode(' — '));p.appendChild(el('span','',h[1]));d.appendChild(p);});
+    HOW.filter(function(h){return !(ES&&h[0]==='Workbook');}).forEach(function(h){var p=el('p','hint');var b=el('b','',h[0]);p.appendChild(b);p.appendChild(document.createTextNode(' — '));p.appendChild(el('span','',h[1]));d.appendChild(p);});
     md.parentNode.insertBefore(d,md.nextSibling);
   }
 }
@@ -189,6 +189,7 @@ function wordPhrase(n){
 /* ---------- journey ---------- */
 async function journey(){
   var box=$('j');if(box.getAttribute('data-done'))return;box.setAttribute('data-done','1');
+  box.textContent='';box.appendChild(el('span','bl-sk'));box.lastChild.style.cssText='height:84px;margin:0 0 12px';box.appendChild(el('span','bl-sk'));box.lastChild.style.cssText='height:120px';
   var all=await loadAll(),st=stats(all),up=(S.ctx&&S.ctx.upto)||0;
   box.textContent='';box.appendChild(el('h2','','My Journey'));box.appendChild(el('p','hint','Your Stages, one by one.'));
   var certs={};try{var r=await S.sb.from('certificates').select('id,student_name,stage,hours,exam_pct,distinction,completed_on').order('stage');((r&&r.data)||[]).forEach(function(x){certs[x.stage]=x;});}catch(e){}
@@ -217,7 +218,7 @@ async function journey(){
     if(full||certs[i+1]){var bt=el('button','p2dl');bt.type='button';bt.innerHTML=IC.dl;
       bt.setAttribute('aria-label',c?'Download certificate':'Certificate not available yet');
       if(!c||!window.Certificate){bt.disabled=true;bt.title='Available after your teacher approves it';}
-      else bt.onclick=async function(){bt.disabled=true;try{await Certificate.download({cert:c,lang:ES?'es':'en',base:''});}catch(e){}bt.disabled=false;};
+      else bt.onclick=async function(){bt.disabled=true;try{await Certificate.download({cert:c,lang:ES?'es':'en',base:ES?'../':''});}catch(e){}bt.disabled=false;};
       li.appendChild(bt);}
     ol.appendChild(li);});
   box.appendChild(ol);
@@ -235,7 +236,7 @@ async function journey(){
   /* exercise history: reached from here, not from the Stage screens */
   try{box.appendChild(el('h3','sec','My history'));
     var hl=el('p','hint');
-    (ES?[['check.html?tab=h','Lesson Checks']]:[['exercises.html?tab=h','Grammar Exercises'],['check.html?tab=h','Lesson Checks'],['workbook.html?tab=h','Workbook']]).forEach(function(l,i){
+    (ES?[['check.html?tab=h','Ejercicios de repaso'],['gramatica.html','Gramática'],['dele.html','DELE']]:[['exercises.html?tab=h','Grammar Exercises'],['check.html?tab=h','Lesson Checks'],['workbook.html?tab=h','Workbook']]).forEach(function(l,i){
       if(i)hl.appendChild(document.createTextNode(' \u00b7 '));var a=el('a','',l[1]);a.href=l[0];hl.appendChild(a);});
     box.appendChild(hl);}catch(e){}
 }
@@ -243,17 +244,21 @@ async function journey(){
 async function mistakes(){
   var box=$('m');if(box.getAttribute('data-done'))return;box.setAttribute('data-done','1');
   box.textContent='';box.appendChild(el('h2','','Where you miss most'));
+  var sk=el('span','bl-sk');sk.style.cssText='height:96px;margin:10px 0';box.appendChild(sk);
   var r;try{r=await S.sb.from('attempt_errors').select('kind,lesson,ex,item,given,expected,created_at').order('created_at',{ascending:false}).limit(400);}catch(e){r=null;}
+  sk.remove();
   var rows=(r&&r.data)||[];
-  if(!rows.length){box.appendChild(el('p','hint','No mistakes saved yet. Keep practising!'));return;}
-  var by={};rows.forEach(function(x){var k=x.kind+'|'+x.lesson;(by[k]||(by[k]={kind:x.kind,lesson:x.lesson,n:0}));by[k].n++;});
+  if(!rows.length){box.appendChild(el('p','bl-empty','No mistakes saved yet. Keep practising!'));return;}
+  var by={};rows.forEach(function(x){var k=x.kind+'|'+x.lesson+'|'+(ES?(/^dele:/.test(String(x.ex))?'dele':/^gram:/.test(String(x.ex))?'gram':'check'):'');(by[k]||(by[k]={kind:x.kind,lesson:x.lesson,ex:x.ex||'',n:0}));by[k].n++;});
   var top=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.n-a.n;}).slice(0,6),mx=top[0].n;
   top.forEach(function(t){
-    var row=el('div','sp'),nm=t.kind==='check'?'Lesson Check':'Exercises';
+    var exS=String(t.ex||''),isDele=ES&&/^dele:/.test(exS),isGram=ES&&/^gram:/.test(exS);
+    var row=el('div','sp'),nm=isDele?'DELE':isGram?'Gramática':(t.kind==='check'?(ES?'Repaso':'Lesson Check'):'Exercises');
     var lab=el('span','',nm);row.appendChild(lab);
     var bar=el('div','bar');bar.appendChild(el('i'));bar.firstChild.style.width=Math.round(t.n/mx*100)+'%';row.appendChild(bar);
-    row.appendChild(el('span','','L'+(t.lesson>1000?t.lesson-1000:t.lesson)));
-    var a=el('a','btn p2redo','Redo');a.href=(t.kind==='check'?'check.html':'exercises.html')+'?lesson='+t.lesson;row.appendChild(a);box.appendChild(row);});
+    row.appendChild(el('span','',(isDele?'N':isGram?'U':'L')+(t.lesson>1000?t.lesson-1000:t.lesson)));
+    var href=ES?(isDele?'dele.html':isGram?'gramatica.html?u='+t.lesson:'check.html?lesson='+t.lesson):((t.kind==='check'?'check.html':'exercises.html')+'?lesson='+t.lesson);
+    var a=el('a','btn p2redo','Redo');a.href=href;row.appendChild(a);box.appendChild(row);});
   /* drill */
   var seen={},pool=[];rows.forEach(function(x){var k=norm(x.item)+'|'+norm(x.expected);if(x.item&&x.expected&&!seen[k]){seen[k]=1;pool.push(x);}});pool=pool.slice(0,10);
   if(pool.length){var go=el('button','p2drill','Redo only these ('+pool.length+')');go.type='button';box.appendChild(go);

@@ -1,7 +1,7 @@
 /* Painel do professor · "Fechar a aula": registra no app (sem planilha) o que foi dado, onde parou e a presença. */
 (function(W){
 'use strict';
-var D=document,ES0=/\/espanol\//.test(location.pathname),ES=ES0,SN=ES?6:12,SL=ES?'Etapa ':'Stage ';   /* Spanish course: 6 etapas, single edition, no word index */
+var D=document,ES0=/\/espanol\//.test(location.pathname),ES=ES0,SN=ES?6:12,SL=ES?'Etapa ':'Estágio ';   /* Spanish course: 6 etapas, single edition, no word index */
 function el(t,c,x){var e=D.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function note(msg,title,auto){if(!window.BL_DLG){try{alert(msg);}catch(e){}return;}BL_DLG.alert(msg,{title:title||'Aviso'});var o=D.querySelectorAll('.bld-ov'),l=o[o.length-1];if(auto)setTimeout(function(){var b=l&&l.parentNode&&l.querySelector('.bld-a button');if(b)b.click();},auto);}
 function css(){if(D.getElementById('cc-css'))return;var s=el('style');s.id='cc-css';s.textContent=
@@ -44,7 +44,7 @@ function buildMsg(kind,lang,c){var en=lang==='en',n=c.name,dt=wdm(c.iso,c.tz,lan
 function pushMsg(kind,c){var n=c.name,dt=wdm(c.iso,c.tz,'pt');
   if(kind==='repo')return n+', sua aula de '+dt+' foi remarcada e você tem 1 aula a repor. Abra a Agenda no app e marque o melhor horário.';
   return 'Oi, '+n+'! '+(c.past?'Se puder, faça os exercícios do app antes da nossa próxima aula, assim aproveitamos melhor o tempo.':'Nossa próxima aula é '+dt+'. Se puder, faça os exercícios do app antes dela, assim aproveitamos melhor o tempo.');}
-function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa ':'Stage ';css();
+function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa ':'Estágio ';css();
   var sb=x.sb,uids=x.uids,group=uids.length>1,key=x.key,box=el('div','cc');host.appendChild(box);
   Promise.all([sb.from('class_log').select('*').in('user_id',uids).order('class_start',{ascending:false}).limit(200),
     sb.from('plan_links').select('user_id,sheet_name').in('user_id',uids)].map(function(q){return Promise.resolve(q).then(function(r){return r&&!r.error?r.data||[]:[];},function(){return [];});})).then(function(a){
@@ -56,15 +56,15 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     if(!group&&mine[u0])status=mine[u0].status;
     box.appendChild(el('div','cc-k','Fechar a aula'+(saved?' · salva ✓':'')));
     var fal=uids.filter(function(u){var r=logs.filter(function(l){return l.user_id===u&&l.event_key!==key&&(l.status==='given'||l.status==='missed');}).sort(function(a,b){return (b.class_number||0)-(a.class_number||0);}).slice(0,2);return r.length===2&&r[0].status==='missed'&&r[1].status==='missed';});
-    if(fal.length){var al=el('div','cc-m','⚠ '+fal.map(x.name).join(', ')+' faltou às duas últimas aulas dadas: vale entrar em contato.');al.style.color='var(--warn)';al.style.fontWeight='700';box.appendChild(al);try{var kk='cc-fal-'+fal.join(',')+'-'+new Date().toISOString().slice(0,10);if(!localStorage.getItem(kk)){localStorage.setItem(kk,'1');setTimeout(function(){note(fal.map(x.name).join(', ')+' faltou às duas últimas aulas dadas.\n\nVale entrar em contato.','Atenção');},400);}}catch(e){}}
-    var top=el('div','cc-act'),stSel=D.createElement('select');for(var s=1;s<=SN;s++){var o=D.createElement('option');o.value=s;o.textContent=SL+s;stSel.appendChild(o);}stSel.value=stage||(ES?1:6);stSel.setAttribute('aria-label','Stage');var edSel=D.createElement('select');(ES?[['es','Tercera edición']]:[['e3','3ª edição'],['e2','2ª edição']]).forEach(function(e){var o2=D.createElement('option');o2.value=e[0];o2.textContent=e[1];edSel.appendChild(o2);});edSel.value=ed;edSel.setAttribute('aria-label','Edição');
+    if(fal.length){var al=el('div','cc-m','Atenção: '+fal.map(x.name).join(', ')+' faltou às duas últimas aulas dadas — vale entrar em contato.');al.style.color='var(--warn)';al.style.fontWeight='700';box.appendChild(al);try{var kk='cc-fal-'+fal.join(',')+'-'+new Date().toISOString().slice(0,10);if(!localStorage.getItem(kk)){localStorage.setItem(kk,'1');setTimeout(function(){note(fal.map(x.name).join(', ')+' faltou às duas últimas aulas dadas.\n\nVale entrar em contato.','Atenção');},400);}}catch(e){}}
+    var top=el('div','cc-act'),stSel=D.createElement('select');for(var s=1;s<=SN;s++){var o=D.createElement('option');o.value=s;o.textContent=SL+s;stSel.appendChild(o);}stSel.value=stage||(ES?1:6);stSel.setAttribute('aria-label','Estágio');var edSel=D.createElement('select');(ES?[['es','3ª edição (Espanhol)']]:[['e3','3ª edição'],['e2','2ª edição']]).forEach(function(e){var o2=D.createElement('option');o2.value=e[0];o2.textContent=e[1];edSel.appendChild(o2);});edSel.value=ed;edSel.setAttribute('aria-label','Edição');
     var nIn=D.createElement('input');nIn.type='number';nIn.min=1;nIn.value=num;nIn.style.width='80px';nIn.setAttribute('aria-label','Número da aula');
     var cont=x.slot||box;if(x.slot){x.slot.classList.add('cc','cc-in');}
     var selRow=el('div','cc-sel');selRow.appendChild(stSel);if(!ES)selRow.appendChild(edSel);selRow.appendChild(el('span','cc-m','aula nº'));selRow.appendChild(nIn);cont.appendChild(selRow);
     var sumT=el('div','cc-sumt'),sumS=el('div','cc-sums'),sumG=el('div','cc-sumg');cont.appendChild(sumT);cont.appendChild(sumS);cont.appendChild(sumG);
     var edBox=x.slot?el('div','cc-ed'):box;if(x.slot){edBox.hidden=true;}
     var hint=el('div','cc-m');edBox.appendChild(hint);
-    function setHint(){var t=plan(stSel.value,+nIn.value);hint.textContent=t?'Plano da '+(ES?'etapa ':'Stage ')+stSel.value+' · aula '+nIn.value+': '+t:'';}var fillTasks=function(){};stSel.onchange=nIn.onchange=function(){setHint();fillTasks();planFill(false);refreshSum();};setHint();
+    function setHint(){var t=plan(stSel.value,+nIn.value);hint.textContent=t?'Plano d'+(ES?'a Etapa ':'o Estágio ')+stSel.value+' · aula '+nIn.value+': '+t:'';}var fillTasks=function(){};stSel.onchange=nIn.onchange=function(){setHint();fillTasks();planFill(false);refreshSum();};setHint();
     var ctl=el('div','cc-seg'),btns={};
     function paint(){
       if(group){var ab=uids.filter(isAbs);msg.textContent=ab.length?ab.map(x.name).join(', ')+' vai ficar com a aula '+nIn.value+' em perdidas para revisar (presença marcada no card)':'';return;}
@@ -79,16 +79,16 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     if(!group)box.appendChild(ctl);box.appendChild(msg);box.appendChild(top);
     var g=el('div','cc-g'),L=mine[u0]||{};
     function fld(lab,val,ph){var l=el('label',null,lab),i=D.createElement('input');i.type='text';i.value=val||'';if(ph)i.placeholder=ph;l.appendChild(i);g.appendChild(l);return i;}
-    var iL=fld('Lesson',L.lesson,''),iP=fld('Parágrafo',L.paragraph,''),iW=fld('Última palavra',L.last_word,'');edBox.appendChild(g);
+    var iL=fld('Lição',L.lesson,''),iP=fld('Parágrafo',L.paragraph,''),iW=fld('Última palavra',L.last_word,'');edBox.appendChild(g);
     var chips=el('div','cc-seg');edBox.appendChild(chips);
     function suggest(){chips.textContent='';if(ES)return;var v=nrm(iW.value);if(!v||!+stSel.value)return;loadIdx(function(X){var m=X&&X[edSel.value]&&X[edSel.value][String(stSel.value)];if(!m)return;var c=m[v];if(!c){var k=Object.keys(m).filter(function(w){return w.indexOf(v)===0||(' '+w).indexOf(' '+v)>=0;}).slice(0,3);if(k.length===1)c=m[k[0]];}
-      if(!c||!c.length){chips.appendChild(el('span','cc-m','Palavra não achada no índice do Stage '+stSel.value+' ('+(edSel.value==='e3'?'3ª':'2ª')+' edição): digite o parágrafo.'));return;}
+      if(!c||!c.length){chips.appendChild(el('span','cc-m','Palavra não encontrada no índice do Estágio '+stSel.value+' ('+(edSel.value==='e3'?'3ª':'2ª')+' edição): digite o parágrafo.'));return;}
       var tg=+iP.value||0,best=c.slice().sort(function(a,b){return Math.abs(a-tg)-Math.abs(b-tg);})[0];if(!iP.dataset.manual)iP.value=best;
       if(c.length>1){chips.appendChild(el('span','cc-m','Parágrafo provável:'));c.slice(0,5).forEach(function(n){var b=el('button',String(n)===iP.value?'on':'',String(n));b.type='button';b.onclick=function(){iP.value=n;delete iP.dataset.manual;suggest();};chips.appendChild(b);});}});}
     var tmr=null;iW.addEventListener('input',function(){clearTimeout(tmr);tmr=setTimeout(suggest,250);});iP.addEventListener('input',function(){iP.dataset.manual=1;});edSel.onchange=suggest;
     var tk=el('div','cc-tk'),tg2=el('div','cc-g');tk.appendChild(el('div','cc-k','Tarefas da aula'));
     function tf(lab,val){var l=el('label',null,lab),i=D.createElement('input');i.type='text';i.value=val||'';l.appendChild(i);tg2.appendChild(l);return i;}
-    var iR=tf('Leitura nº',L.reading),iD=tf('Ditado nº',L.dictation),iC=tf('Lesson Check',L.lesson_check);tk.appendChild(tg2);tk.appendChild(el('div','cc-m','Preenchido pelo plano; apague o que não foi dado (volta na próxima aula).'));edBox.appendChild(tk);
+    var iR=tf('Leitura nº',L.reading),iD=tf('Ditado nº',L.dictation),iC=tf('Verificação de lição',L.lesson_check);tk.appendChild(tg2);tk.appendChild(el('div','cc-m','Preenchido pelo plano; apague o que não foi dado (volta na próxima aula).'));edBox.appendChild(tk);
     fillTasks=function(){var r=prow(stSel.value,+nIn.value);if(!r)return;
       /* leitura/ditado de aula anterior que nao foi dado (numero ainda na planilha, sem Done): entra no lugar do da aula, nunca pulado */
       var pn=x.pend&&x.plan&&+nIn.value===+x.plan.n?x.pend:{};
@@ -106,7 +106,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     iL.addEventListener('input',function(){delete iL.dataset.auto;});
     var FL=[iL,iP,iW,iR,iD,iC],snap=null,edBtn=el('button','cc-edit');edBtn.type='button';edBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';edBtn.appendChild(D.createTextNode(' Editar'));
     function refreshSum(){if(!x.slot)return;sumT.textContent=ctOf()||'Sem conteúdo indicado pelo plano';var pr=[];
-      if(iP.value.trim())pr.push('par. '+iP.value.trim());if(iW.value.trim())pr.push('última palavra: '+iW.value.trim());if(iL.value.trim())pr.push('Lesson '+iL.value.trim());if(iR.value.trim())pr.push('Leitura '+iR.value.trim());if(iD.value.trim())pr.push('Ditado '+iD.value.trim());if(iC.value.trim())pr.push('Lesson Check '+iC.value.trim());
+      if(iP.value.trim())pr.push('par. '+iP.value.trim());if(iW.value.trim())pr.push('última palavra: '+iW.value.trim());if(iL.value.trim())pr.push('Lição '+iL.value.trim());if(iR.value.trim())pr.push('Leitura '+iR.value.trim());if(iD.value.trim())pr.push('Ditado '+iD.value.trim());if(iC.value.trim())pr.push('Verificação '+iC.value.trim());
       sumS.textContent=pr.join(' · ')||'Nada indicado pelo plano';var pl=FL.some(function(i){return i.dataset.plan;});sumS.classList.toggle('pl',pl);
       sumG.textContent=pl?'Do plano. Clique em Editar para ajustar o que foi dado.':(saved?'Aula já registrada. Clique em Editar para ajustar.':'Editado por você.');}
     function openEd(o){edBox.hidden=!o;edBtn.hidden=o;if(o)snap=FL.map(function(i){return [i.value,i.dataset.plan?1:0,i.dataset.t?1:0];});refreshSum();}
@@ -134,10 +134,10 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     var thm=D.createElement('input');thm.type='text';thm.placeholder='Tema da conversação';thm.style.display='none';
     function ctOf(){var nx=((x.prog[u0]||{}).data||{}).nextClass;return nx&&+nx.classNumber===+nIn.value?String(nx.contents||''):plan(stSel.value,+nIn.value);}
     var lRev=null;
-    if(sheet){ckx('ins','Não deu tempo de terminar (adicionar nova linha)',false);ckx('conv','Aula de conversação (conta como dada)',false);lRev=ckx('rev','Terminei a revisão do Stage (liberar a prova)',false);ex.appendChild(thm);
+    if(sheet){ckx('ins','Não deu tempo de terminar (adicionar nova linha)',false);ckx('conv','Aula de conversação (conta como dada)',false);lRev=ckx('rev','Terminei a revisão do Estágio (liberar a prova)',false);ex.appendChild(thm);
       xc.conv.onchange=function(){thm.style.display=xc.conv.checked?'':'none';};
       var tgl=function(){lRev.hidden=!/FULL\s*REVISION|REVIS/i.test(ctOf())||/OFFICIAL.*EXAM|MOCK\s*EXAM/i.test(ctOf());};tgl();var f0=fillTasks;fillTasks=function(){f0();tgl();};
-      top.appendChild(ex);box.appendChild(el('div','cc-m','Ao salvar, os dados também vão para a aba "'+sheet+'" (parágrafo, última palavra, leitura, ditado, presença e data; o Completed e a % de presença a planilha calcula pela data). O Lesson Check fica só no app.'));}
+      top.appendChild(ex);box.appendChild(el('div','cc-m','Ao salvar, os dados também vão para a aba "'+sheet+'" (parágrafo, última palavra, leitura, ditado, presença e data; o status Concluída e a % de presença a planilha calcula pela data). A Verificação de lição fica só no app.'));}
     var act=el('div','cc-act'),later=el('button','cc-b','Depois'),go=el('button','cc-b go','Salvar aula'),st=el('span','cc-m');later.type=go.type='button';
     later.onclick=function(){box.style.display='none';};
     /* Faltou/Remarcada: nada do que veio do plano e gravado; "Aula incompleta" tambem nao grava par./palavra se ainda sao os do plano */
@@ -181,9 +181,9 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
         if(q&&q.ok){st.textContent='';var ex=[];
           var sum=function(){var L=['Aula '+n+' salva no app e na planilha ✓'],pc=[];if(pl.paragraph)pc.push('par. '+pl.paragraph);if(pl.lastWord)pc.push('última palavra: '+pl.lastWord);if(pc.length)L.push(pc.join(' · '));
             var ab=Object.keys(a).filter(function(k){return !a[k];}),pr=Object.keys(a).filter(function(k){return a[k];});if(pr.length)L.push('Presente: '+pr.join(', '));if(ab.length)L.push('Faltou: '+ab.join(', '));
-            if(pl.lessonCheck&&pl.lessonCheck!=='—')L.push('Lesson Check: '+pl.lessonCheck);if(q.inserted)L.push('Nova linha adicionada na planilha');return L.concat(ex).join('\n');};
+            if(pl.lessonCheck&&pl.lessonCheck!=='—')L.push('Verificação de lição: '+pl.lessonCheck);if(q.inserted)L.push('Nova linha adicionada na planilha');return L.concat(ex).join('\n');};
           var gv=uids.filter(function(u){return group?!isAbs(u):status==='given';});
-          if(+stSel.value&&gv.length&&(isMock||(isRev&&xc.rev&&xc.rev.checked))){return sb.from('exam_release').upsert(gv.map(function(u){return {user_id:u,stage:+stSel.value};}),{onConflict:'user_id,stage',ignoreDuplicates:true}).then(function(z){ex.push(z&&z.error?'Não consegui liberar a prova':'Prova do Stage '+stSel.value+' liberada');note(sum(),'Aula salva',3500);});}
+          if(+stSel.value&&gv.length&&(isMock||(isRev&&xc.rev&&xc.rev.checked))){return sb.from('exam_release').upsert(gv.map(function(u){return {user_id:u,stage:+stSel.value};}),{onConflict:'user_id,stage',ignoreDuplicates:true}).then(function(z){ex.push(z&&z.error?'Não consegui liberar a prova':'Prova do Estágio '+stSel.value+' liberada');note(sum(),'Aula salva',3500);});}
           note(sum(),'Aula salva',3500);return;}
         var e=q&&q.error,m={aba_nao_encontrada:'a aba não foi encontrada na planilha',licao_nao_encontrada:'a aula não foi achada na coluna Lesson',forbidden:'senha do script não confere',not_configured:'planilha não configurada'};
         st.textContent='';note('A aula foi salva no app, mas não foi para a planilha'+(e?' ('+(m[e]||e)+')':'')+'.\n\nToque em Salvar aula para tentar outra vez.','Planilha não atualizada');},function(){st.textContent='';note('A aula foi salva no app, mas sem conexão com a planilha.\n\nToque em Salvar aula para tentar outra vez.','Sem conexão');});}
@@ -204,7 +204,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       if(!W.BL_DLG){note('A janela de confirmação não carregou. Recarregue a página.','Aguarde');return;}
       var node=el('div'),ta=el('textarea','cc-mt'),hn=el('p','cc-hn'),lg=el('div','cc-lg'),bs={};
       function regen(){ta.value=vip?buildMsg(kind,lang,c):pushMsg(kind,c);}
-      if(vip&&!ES){lg.appendChild(el('span',null,'Idioma'));[['pt','Português'],['en','English']].forEach(function(k){var b=el('button',lang===k[0]?'on':'',k[1]);b.type='button';b.onclick=function(){lang=k[0];Object.keys(bs).forEach(function(z){bs[z].classList.toggle('on',z===lang);});regen();};bs[k[0]]=b;lg.appendChild(b);});lg.appendChild(el('span','cc-m',stg>=3?'(Stage 3 ou mais: padrão inglês)':'(Stage 1 e 2: padrão português)'));node.appendChild(lg);}
+      if(vip&&!ES){lg.appendChild(el('span',null,'Idioma'));[['pt','Português'],['en','Inglês']].forEach(function(k){var b=el('button',lang===k[0]?'on':'',k[1]);b.type='button';b.onclick=function(){lang=k[0];Object.keys(bs).forEach(function(z){bs[z].classList.toggle('on',z===lang);});regen();};bs[k[0]]=b;lg.appendChild(b);});lg.appendChild(el('span','cc-m',stg>=3?'(Estágio 3 ou mais: padrão inglês)':'(Estágios 1 e 2: padrão português)'));node.appendChild(lg);}
       node.appendChild(ta);node.appendChild(hn);
       var hSP=+new Intl.DateTimeFormat('en-GB',{timeZone:SP,hour:'2-digit',hourCycle:'h23'}).format(new Date()),late=hSP<9||hSP>=19;
       hn.textContent=vip?('Será enviada ao grupo de WhatsApp "'+pf.wa_group+'"'+(late?'. Agora está fora do horário de 9h às 19h: ela sai a partir das 9h.':'.')):'Aluno não VIP: só o push do app é enviado (em português).';

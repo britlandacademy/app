@@ -27,9 +27,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 select{padding-right:34px}
 textarea,textarea.rep,.dic{border-radius:20px!important;padding:14px 20px}
 input:not([type=checkbox]):not([type=radio]):hover,select:hover,textarea:hover{border-color:var(--ui-gold)}
-input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus,.inp:focus,.dic:focus{outline:none!important;border-color:var(--ui-gold)!important;box-shadow:0 0 0 4px rgba(201,161,59,.3)!important}
+input:not([type=checkbox]):not([type=radio]):focus-visible,select:focus-visible,textarea:focus-visible,.inp:focus-visible,.dic:focus-visible{outline:3px solid var(--focus,#e4c06a)!important;outline-offset:2px;border-color:var(--focus,var(--ui-gold))!important;box-shadow:0 0 0 4px rgba(201,161,59,.22)!important}
 /* ---- floating header ---- */
-.g-bar:not(.gp){position:sticky;top:10px;z-index:60;max-width:calc(100% - 24px)!important;margin:10px auto 12px!important;padding:6px 10px!important;border-radius:999px;background:rgba(11,23,51,.93);border:1px solid #27407a;box-shadow:0 8px 24px rgba(0,0,0,.35);justify-content:space-between!important;color:#d6def0!important}
+.g-bar:not(.gp){position:sticky;top:10px;z-index:60;max-width:calc(100% - 24px)!important;margin:10px auto 12px!important;padding:6px 10px!important;border-radius:999px;background:var(--nav-bg,rgba(11,23,51,.93));border:1px solid var(--nav-line,#27407a);box-shadow:0 8px 24px rgba(0,0,0,.35);justify-content:space-between!important;color:#d6def0!important}
 .g-bar:not(.gp) b,.g-bar:not(.gp) .g-name{color:#fff!important}
 .g-bar:not(.gp) a{color:#e4c06a!important}
 .g-bar:not(.gp) .g-mn a.g-mi,.g-bar:not(.gp) .g-mn b{color:var(--ink)!important}.g-bar:not(.gp) .g-mn .g-mn-h small{color:var(--muted)!important}
@@ -82,7 +82,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{m
 /* header with the notification bell: the shield stays in the middle, clear of the bell */
 @media(max-width:560px){.g-top .g-bar:has(.n-bell) .g-logoc{left:46%!important;right:auto!important;transform:translate(-50%,-50%)!important}}
 /* focus on fields: stronger ring in light mode and in high-contrast mode */
-:root[data-theme="light"]:root input:not([type=checkbox]):not([type=radio]):focus,:root[data-theme="light"]:root select:focus,:root[data-theme="light"]:root textarea:focus{border-color:var(--focus,#8a6a14)!important}
+:root[data-theme="light"]:root input:not([type=checkbox]):not([type=radio]):focus-visible,:root[data-theme="light"]:root select:focus-visible,:root[data-theme="light"]:root textarea:focus-visible{border-color:var(--focus,#8a6a14)!important;outline-color:var(--focus,#8a6a14)!important}
 @media(forced-colors:active){:root:root input:focus,:root:root select:focus,:root:root textarea:focus{outline:2px solid Highlight!important}}
 /* phones: 16px fields, so iOS does not zoom the page */
 @media(max-width:560px){.g-bar.g-bar:not(.gp) select{font-size:16px!important}}

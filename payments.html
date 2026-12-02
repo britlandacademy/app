@@ -284,7 +284,7 @@ function renderTableOld(){
 }
 function renderLate(){
   const L=CH.filter(c=>!c.paid_on&&c.due_date<today()),box=$('late');box.textContent='';
-  if(!L.length){box.append(el('p',{class:'hint'},'Ninguém em atraso. 🎉'));return;}
+  if(!L.length){box.append(el('p',{class:'bl-empty'},'Ninguém em atraso no momento.'));return;}
   const tot={};L.forEach(c=>tot[c.currency]=(tot[c.currency]||0)+ +c.amount);
   {const sb2=L.reduce((n,c)=>n+(toBRL(c)||0),0);box.append(el('p',{},'Total em atraso: '+fmBRL(sb2)));}
   const t=el('table');t.append(th(['Aluno','Vencimento','Valor','Dias de atraso']));const b=el('tbody');
@@ -340,6 +340,7 @@ function renderSubs(){
     b.append(el('tr',{},el('td',{class:'nm'},flgS(s),s.student_name+(s.user_id?'':' (sem conta)')),el('td',{},s.plan),
       el('td',{},el('div',{class:'mny'},el('span',{},SYM[s.currency]),am)),el('td',{},dd),el('td',{},pm),el('td',{},ob),el('td',{class:'c'},s.start_month.slice(5,7)+'/'+s.start_month.slice(0,4)),
       el('td',{class:'c'},el('span',{class:'dot'+(s.active?'':' off')}),s.active?'Sim':'Não'),el('td',{},el('div',{class:'ab'},sv,ac,del))));});
+  if(!pend.length&&!SUBS.length)b.append(el('tr',{},el('td',{colspan:'9'},el('p',{class:'bl-empty',style:'margin:6px 0'},'Nenhuma assinatura cadastrada ainda. Use o formulário acima para adicionar um aluno.'))));
   t.append(b);
 }
 function upd(id,patch){sb.from('charges').update(patch).eq('id',id).then(r=>{if(r.error)msg('tmsg',r.error.message,'bad');else loadAll();});}
@@ -438,9 +439,13 @@ function renderTable(){
   const m0=$('mes').value,L=monthCh(m0).concat(CH.filter(c=>!c.paid_on&&c.due_date<m0+'-01')).sort((x,y)=>x.due_date<y.due_date?-1:1),td=today();
   const G=[['late','Atrasados',L.filter(c=>!c.paid_on&&c.due_date<td)],['soon','A vencer',L.filter(c=>!c.paid_on&&c.due_date>=td)],['done','Pagos',L.filter(c=>c.paid_on)]];
   const b=el('tbody');
-  G.forEach(g=>{if(!g[2].length)return;
-    b.append(el('tr',{class:'gh '+g[0]},el('td',{colspan:'6'},el('b',{},g[1]),el('span',{class:'gn'},String(g[2].length)))));
-    g[2].forEach(c=>b.append(rowFor(c)));});
+  if(!L.length){
+    b.append(el('tr',{},el('td',{colspan:'6'},el('p',{class:'bl-empty',style:'margin:6px 0'},'Nenhuma mensalidade neste mês. Clique em "Gerar" acima ou adicione uma cobrança avulsa.'))));
+  }else{
+    G.forEach(g=>{if(!g[2].length)return;
+      b.append(el('tr',{class:'gh '+g[0]},el('td',{colspan:'6'},el('b',{},g[1]),el('span',{class:'gn'},String(g[2].length)))));
+      g[2].forEach(c=>b.append(rowFor(c)));});
+  }
   t.append(b);
 }
 (function(){

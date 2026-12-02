@@ -69,7 +69,7 @@ html:not([data-theme="light"]) .p2k{color:var(--p2G)}
 @media(max-width:560px){.p2cal .p2c.p2bub{--cs:40px}}
 
 /* Journey: capitulos com a capa do livro, fita de nota e palavras */
-.p2jh{background:#0f1f3d;color:#fff;border:1px solid #c9a23a;border-radius:18px;padding:16px 18px;margin:10px 0 14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.p2jh{background:linear-gradient(135deg,var(--p2A),var(--p2B));color:#fff;border:1px solid #c9a23a;border-radius:18px;padding:16px 18px;margin:10px 0 14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .p2jh .k{font:700 11px system-ui,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9a23a}
 .p2jh .big{font:700 34px/1.1 var(--serif,Georgia,serif);color:#e4c06a;display:block}.p2jh small{display:block;color:#b9c4e0}
 .p2jh .tx{flex:1;min-width:220px}.p2jh .ph{font-size:1.05rem;line-height:1.35;margin:0 0 6px}.p2jh .bar{height:8px;background:#ffffff26;border-radius:6px;overflow:hidden;margin-top:8px}.p2jh .bar i{display:block;height:100%;background:#d9b44f}
@@ -81,7 +81,7 @@ html:not([data-theme="light"]) .p2k{color:var(--p2G)}
 .p2ch .tg{font:700 11px system-ui,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9a23a}
 .p2ch h3{font:700 19px var(--serif,Georgia,serif);margin:2px 0 6px}.p2ch small{color:var(--muted);display:block}
 .p2ch .p2b{flex:1;min-width:0}.p2ch .bar{height:8px;margin:6px 0}
-.p2ch.done{background:#0f1f3d;color:#fff;border-color:#c9a23a}.p2ch.done small{color:#b9c4e0}.p2ch.done .tg{color:#e4c06a}
+.p2ch.done{background:linear-gradient(135deg,var(--p2A),var(--p2B));color:#fff;border-color:#c9a23a}.p2ch.done small{color:#b9c4e0}.p2ch.done .tg{color:#e4c06a}
 .p2ch.cur{border:2px solid #c9a23a;box-shadow:0 0 0 4px #c9a23a33}.p2ch.lock{opacity:.55}.p2ch.lock .bk{filter:grayscale(1)}
 .p2ch .p2dl{margin-left:auto}.p2ch.done .p2dl{background:#c9a23a;color:#111;border-color:#c9a23a}
 .p2ch .go{display:inline-block;margin-top:6px;background:#c9a23a;color:#111;border-radius:99px;padding:3px 12px;font-weight:700;font-size:.8rem}
@@ -95,7 +95,7 @@ html:not([data-theme="light"]) .p2k{color:var(--p2G)}
 
 @media(min-width:900px){.p2ln{width:128px;top:-14px;right:70px}.hero.p2h .hi>.p2k,.hero.p2h .hi>h2,.hero.p2h .hi>.p2since{padding-right:210px}.hero.p2h .p2btns{padding-right:210px}}
 @media(min-width:561px) and (max-width:899px){.hero.p2h .hi>.p2k,.hero.p2h .hi>h2,.hero.p2h .hi>.p2since{padding-right:150px}}
-@media(min-width:561px) and (max-width:899px){.p2btns .btn{min-width:0;padding-left:0;padding-right:0;flex:0 0 58px;width:58px}.p2btns .btn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media(min-width:561px) and (max-width:899px){.p2btns .btn{min-width:0;padding:8px 14px}}
 /* light mode: gold labels readable; long tab names wrap inside their tab */
 :root[data-theme="light"] .p2mn,:root[data-theme="light"] .p2ch:not(.done) .tg{color:var(--gold-ink,#6f5209)}
 .tabs button{min-width:0;overflow-wrap:anywhere}
