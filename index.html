@@ -235,4 +235,5 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var ek=document.getElementById('examCard');if(ek){Gate.sb.from('exam_release').select('stage').then(function(r){var d=r&&r.data;if(d&&d.length){var k=ek.querySelector('.hk');if(k)k.textContent='STAGE '+d[0].stage;}});}
   })();}catch(e){}
 });
-</script></body></html>
+</script><script src="js/track.js" defer></script>
+</body></html>

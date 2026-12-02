@@ -1,5 +1,5 @@
 // contract-send: gera o PDF do contrato e envia ao Autentique (aluno + escola assinam).
-// Chamada pelo painel (admin logado). Segredos: AUTENTIQUE_TOKEN, SCHOOL_EMAIL, SCHOOL_NAME, AUTENTIQUE_SANDBOX (opcional "1"),
+// Chamada pelo painel (admin logado) ou pela funcao offer-2027 (chave de servico). Segredos: AUTENTIQUE_TOKEN, SCHOOL_EMAIL, SCHOOL_NAME, AUTENTIQUE_SANDBOX (opcional "1"),
 // SMTP_USER, SMTP_PASS (Gmail da escola). O aluno entra no Autentique so por link (DELIVERY_METHOD_LINK) e o convite
 // sai da escola, de contact@ (modelo A "Boas-vindas"); MAIL_FROM_CONTACT troca o remetente, se precisar.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -9,7 +9,7 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
-// Tabela de preços mensais (centavos nao: valor inteiro) por plano e moeda. Fonte: claude/planos-e-precos.md
+// Tabela de preços mensais (centavos nao: valor inteiro) por plano e moeda. Os planos atuais vem da tabela pricing.
 const PRICE: Record<string, Record<string, number>> = {
   Essential: { BRL: 260, EUR: 55 },
   "Fluency Club": { BRL: 790, EUR: 180 },
@@ -22,6 +22,7 @@ const PERIODO: Record<string, { label: string; months: number }> = {
   cartao6: { label: "Plano 6 meses no cartão, cobrança mensal, com fidelidade de 6 meses", months: 6 },
   avista3: { label: "Plano trimestral, 3 meses pagos de forma antecipada, em pagamento único", months: 3 },
   avista6: { label: "Plano semestral, 6 meses pagos de forma antecipada, em pagamento único", months: 6 },
+  fid6: { label: "Fidelidade de 6 meses com pagamento automático e valor da mensalidade mantido (condição de 2027 para alunos atuais)", months: 6 },
 };
 function money(cur: string, v: number) {
   const s = v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -89,10 +90,15 @@ Deno.serve(async (req) => {
   try {
     // 1) só admin logado
     const auth = req.headers.get("Authorization") || "";
-    const { data: u } = await db.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
+    const tok = auth.replace(/^Bearer\s+/i, "");
+    // chamada interna (funcao offer-2027, com a chave de servico) ou professor logado
+    const svc = !!tok && tok === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const { data: u } = svc ? { data: { user: { id: "service", email: "" } } } : await db.auth.getUser(tok);
     if (!u?.user) return json({ ok: false, error: "not_signed_in" }, 401);
-    const { data: me } = await db.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle();
-    if (!me?.is_admin) return json({ ok: false, error: "forbidden" }, 403);
+    if (!svc) {
+      const { data: me } = await db.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle();
+      if (!me?.is_admin) return json({ ok: false, error: "forbidden" }, 403);
+    }
 
     const body = await req.json().catch(() => ({}));
     // teste: manda o convite (PT e ES) so para o e-mail do proprio admin, sem criar documento no Autentique
@@ -148,16 +154,29 @@ Deno.serve(async (req) => {
       PRICE[q.nome] = { ...(PRICE[q.nome] || {}), BRL: q.BRL, EUR: q.EUR };
       XDISC[q.EUR] = q.xfer;
     }
-    const full = PRICE[c.plan]?.[c.currency];
+    /* valores da tabela para o texto do contrato (clausula 2.10 e Anexo I): {{preco_essential_brl}}, {{transf_vip_eur}}, {{desc_avista6}} etc. */
+    const PD = (pr?.data || {}) as { plans?: Record<string, { BRL: number; EUR: number; xfer: number }>; disc?: Record<string, number> };
+    const tv: Record<string, string> = {};
+    for (const [k, q] of Object.entries(PD.plans || {})) {
+      const id = k.replace("fluency-club", "fluency").replace("vip-intensive", "vip");
+      tv[`preco_${id}_brl`] = money("BRL", Number(q.BRL));
+      tv[`preco_${id}_eur`] = money("EUR", Number(q.EUR));
+      tv[`transf_${id}_eur`] = money("EUR", Number(q.xfer));
+    }
+    for (const [k, v] of Object.entries(PD.disc || {})) tv[`desc_${k.toLowerCase()}`] = String(v).replace(".", ",") + "%";
+    /* valor mantido (oferta 2027 para alunos atuais): a mensalidade e a do aluno, sem tabela nem desconto */
+    const fixo = c.valor_fixo != null ? Number(c.valor_fixo) : null;
+    const full = fixo ?? PRICE[c.plan]?.[c.currency];
     if (full == null) return json({ ok: false, error: "no_price_for_plan_currency" });
     const per = PERIODO[c.periodo || "mensal"] || PERIODO.mensal;
-    const off = Math.max(0, Math.min(50, Number(c.desconto) || 0));
+    const off = fixo != null ? 0 : Math.max(0, Math.min(50, Number(c.desconto) || 0));
     /* EUR: a tabela e o preco do cartao; Wise, Revolut e IBAN tem o desconto por transferencia (clausula 2.10) */
-    const base = c.currency === "EUR" && c.pay_method !== "Cartão" ? full - (XDISC[full] ?? 0) : full;
+    const base = fixo == null && c.currency === "EUR" && c.pay_method !== "Cartão" ? full - (XDISC[full] ?? 0) : full;
     const net = Math.round(base * (100 - off)) / 100;
     const text = fill(tpl.body, {
+      ...tv,
       nome, email, pais: c.country, curso: c.course, plano: c.plan, valor: money(c.currency, net),
-      valor_tabela: money(c.currency, full), desconto: off ? off + "%" : "sem desconto",
+      valor_tabela: money(c.currency, full), desconto: fixo != null ? "valor atual mantido (sem reajuste durante a fidelidade)" : off ? off + "%" : "sem desconto",
       periodo: per.label, total_periodo: (c.periodo || "mensal") === "mensal" ? "não se aplica (cobrança mensal)" : money(c.currency, Math.round(net * per.months * 100) / 100),
       moeda: c.currency, pagamento: c.pay_method, vencimento: String(c.due_day), inicio: ini, data: hoje,
     });
