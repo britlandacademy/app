@@ -9,8 +9,11 @@
    - Status e % Attendance continuam sendo fórmula: copiadas do modelo; se a célula do modelo não tiver fórmula, usa a fórmula padrão.
    - A resposta de newStudent traz "avisos" com o que não foi encontrado no cabeçalho do modelo. */
 
-const SEGREDO = 'COLE_AQUI_O_SEGREDO';   // o mesmo valor do script antigo (não versionar o segredo real)
+// Propriedades do script (Configurações do projeto): SEGREDO = o mesmo valor do script antigo. Sem ela, tudo é recusado.
+const SEGREDO = PropertiesService.getScriptProperties().getProperty('SEGREDO');
 const AMARELO = '#fff2cc';
+/* Texto vindo de fora nunca vira fórmula: o que começa com = + - @ tab ou enter é gravado como texto. */
+function txt_(v) { return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
 const TPL_EN = 'Template - Inglês';
 const TPL_ES = 'Template - Espanhol';
 
@@ -71,7 +74,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
-    if (d.token !== SEGREDO) return out({ok:false, error:'forbidden'});
+    if (!SEGREDO || d.token !== SEGREDO) return out({ok:false, error:'forbidden'});
     if (d.action === 'newStudent') return out(newStudent(d));
     const sh = SpreadsheetApp.getActive().getSheetByName(d.sheetName);
     if (!sh) return out({ok:false, error:'aba_nao_encontrada'});
@@ -120,12 +123,12 @@ function doPost(e) {
       const th = String(d.theme || '').trim();
       if (th && c.cont) {
         const cc = sh.getRange(row, c.cont), old = String(cc.getValue());
-        cc.setValue((L.es ? 'Conversación "' : 'Conversation "') + th + '"' + (old ? ' · ' + old : ''));
+        cc.setValue(txt_((L.es ? 'Conversación "' : 'Conversation "') + th + '"' + (old ? ' · ' + old : '')));
       }
     }
     if (d.date && c.date) sh.getRange(row, c.date).setNumberFormat('dd/mm/yyyy').setValue(new Date(d.date + 'T12:00:00'));
-    if (d.paragraph != null && c.para) sh.getRange(row, c.para).setNumberFormat('@').setValue(String(d.paragraph));
-    if (d.lastWord != null && c.last)  sh.getRange(row, c.last).setValue(d.lastWord);
+    if (d.paragraph != null && c.para) sh.getRange(row, c.para).setNumberFormat('@').setValue(txt_(String(d.paragraph)));
+    if (d.lastWord != null && c.last)  sh.getRange(row, c.last).setValue(txt_(d.lastWord));
     // leitura/ditado: numero na celula = ainda nao dado. Dado hoje -> '—'; Done so marca quando nao sobra numero na linha.
     const temNum = v => { v = String(v == null ? '' : v).trim(); return v !== '' && !/^[—–-]+$/.test(v); };
     // pendente de aula anterior dado hoje (resolveRead/resolveDict = numero da linha da planilha de origem)
@@ -142,16 +145,16 @@ function doPost(e) {
       if (rOk && dOk) sh.getRange(row, c.done).setValue(true);
       else { if (d.readingGiven && rP) rv.setValue('—'); if (d.dictationGiven && dP) dv.setValue('—'); }
     }
-    if (d.lessonCheck != null && c.lc) sh.getRange(row, c.lc).setValue(isNaN(Number(d.lessonCheck)) ? String(d.lessonCheck) : Number(d.lessonCheck));
+    if (d.lessonCheck != null && c.lc) sh.getRange(row, c.lc).setValue(isNaN(Number(d.lessonCheck)) ? txt_(String(d.lessonCheck)) : Number(d.lessonCheck));
     // sugestões da aula (Song / Video / Film / Activity): acrescenta nas notas sem apagar o que já existe
     if (d.notes && c.notes) {
       const nc = sh.getRange(row, c.notes), old = String(nc.getValue() || '').trim();
       const novos = String(d.notes).split(' | ').map(x => x.trim()).filter(x => x && old.indexOf(x) < 0);
-      if (novos.length) nc.setValue((old ? old + ' | ' : '') + novos.join(' | '));
+      if (novos.length) nc.setValue(txt_((old ? old + ' | ' : '') + novos.join(' | ')));
     }
     if (d.status && c.status) {                                  // só grava Status se a célula NÃO for fórmula
       const sc = sh.getRange(row, c.status);
-      if (!sc.getFormula()) sc.setValue(d.status);
+      if (!sc.getFormula()) sc.setValue(txt_(d.status));
     }
 
     // 3) presença (TRUE/FALSE); atraso vira nota + fundo amarelo
@@ -214,21 +217,21 @@ function newStudent(d) {
   const first = String(d.firstName || '').trim();
   const mine = stuCols.length ? stuCols[0] : 0;                 // 1ª coluna de aluno = o aluno novo
   // o cabeçalho do aluno pode ser fórmula (nome vem da tabela lateral): só escreve texto se NÃO for fórmula
-  if (mine && first && !sh.getRange(CAB, mine).getFormula()) sh.getRange(CAB, mine).setValue(first);
+  if (mine && first && !sh.getRange(CAB, mine).getFormula()) sh.getRange(CAB, mine).setValue(txt_(first));
   for (let i = 0; i < need; i++) {
     const r = CAB + 1 + i, p = d.plan[i];
     sh.getRange(r, c.lesson).setValue(i + 1);
     if (c.date) sh.getRange(r, c.date).clearContent();
-    sh.getRange(r, c.cont).setValue(p.c || '');
+    sh.getRange(r, c.cont).setValue(txt_(p.c || ''));
     if (c.para) sh.getRange(r, c.para).clearContent();
     if (c.last) sh.getRange(r, c.last).clearContent();
-    if (c.read) sh.getRange(r, c.read).setValue(p.read || '—');
-    if (c.dict) sh.getRange(r, c.dict).setValue(p.dict || '—');
-    if (c.lc)   sh.getRange(r, c.lc).setValue(p.lc == null ? '—' : p.lc);
+    if (c.read) sh.getRange(r, c.read).setValue(txt_(p.read || '—'));
+    if (c.dict) sh.getRange(r, c.dict).setValue(txt_(p.dict || '—'));
+    if (c.lc)   sh.getRange(r, c.lc).setValue(p.lc == null ? '—' : txt_(p.lc));
     if (c.done) sh.getRange(r, c.done).setValue(false);
     stuCols.forEach(k => { const g = sh.getRange(r, k); g.setValue(false); g.clearNote(); g.setBackground(null); });
     garantirFormulas(sh, L, r, stuCols);
-    if (c.notes) sh.getRange(r, c.notes).setValue(p.notes || '');
+    if (c.notes) sh.getRange(r, c.notes).setValue(txt_(p.notes || ''));
   }
   // 1ª aula com data e hora do TN (horário de Brasília)
   if (d.start && c.date) {
@@ -239,7 +242,7 @@ function newStudent(d) {
   const top = sh.getRange(1, 1, CAB - 1, nCols).getValues();
   const put = (re, fn, nome) => {
     for (let r = 0; r < top.length; r++) for (let k = 0; k < top[r].length; k++)
-      if (typeof top[r][k] === 'string' && re.test(top[r][k])) { sh.getRange(r + 1, k + 1).setValue(fn(top[r][k])); return true; }
+      if (typeof top[r][k] === 'string' && re.test(top[r][k])) { sh.getRange(r + 1, k + 1).setValue(txt_(fn(top[r][k]))); return true; }
     avisos.push('não achei: ' + nome); return false;
   };
   put(/\((Lessons?|Lecci[oó]n(es)?) \d+ (to|a) \d+\)/i, () => d.tabName + (d.lessonsText ? ' (' + d.lessonsText + ')' : ''), 'título (Lessons/Lecciones N a M)');
@@ -250,7 +253,7 @@ function newStudent(d) {
   // tabela de presença lateral: aluno novo na 1ª linha
   const hdrRow = (() => { for (let r = 0; r < top.length; r++) for (let k = 0; k < top[r].length; k++) if (/^(student|alumno)$/i.test(String(top[r][k]).trim())) return [r + 1, k + 1]; return null; })();
   if (hdrRow && first) {
-    sh.getRange(hdrRow[0] + 1, hdrRow[1]).setValue(first);
+    sh.getRange(hdrRow[0] + 1, hdrRow[1]).setValue(txt_(first));
     sh.getRange(hdrRow[0] + 1, hdrRow[1] + 1).setValue(d.vip ? 'VIP' : 'Individual');
   } else if (!hdrRow) avisos.push('não achei: tabela lateral Student/Alumno');
   SpreadsheetApp.flush();

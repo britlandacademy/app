@@ -62,10 +62,13 @@ async function tts(key: string, seg: Part[], va: string, style: string): Promise
   if (!d) return { err: "sem audio " + JSON.stringify(jj).slice(0, 200) };
   return { pcm: Uint8Array.from(atob(d), (ch) => ch.charCodeAt(0)) };
 }
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const srv = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, cs = req.headers.get("x-cron-secret");
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, srv, { auth: { persistSession: false } });
+  const allowed = req.headers.get("authorization") === "Bearer " + srv || (!!cs && (await sb.rpc("cron_ok", { p: cs })).data === true);
+  if (!allowed) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: H });
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return new Response(JSON.stringify({ error: "no-key" }), { headers: H });
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: rows } = await sb.from("reading_audio").select("lesson,sec,accent,voice_a,voice_b,quote_voices,path").in("status", ["pending", "error"]).order("status", { ascending: false }).order("prio").order("lesson").limit(1);
   if (!rows || !rows.length) return new Response(JSON.stringify({ left: 0 }), { headers: H });
   const j = rows[0];
@@ -100,5 +103,5 @@ Deno.serve(async () => {
   } catch (e) { err = String((e as Error).message || e).slice(0, 300); }
   await sb.from("reading_audio").update({ status: quota ? "pending" : "error", err, updated_at: new Date().toISOString() }).eq("lesson", j.lesson).eq("sec", j.sec);
   await log({ err, quota });
-  return new Response(JSON.stringify({ p: j.path, err, quota }), { headers: H });
+  return new Response(JSON.stringify({ err: "falhou (ver reading_log)", quota }), { headers: H });
 });

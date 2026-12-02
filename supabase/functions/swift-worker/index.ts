@@ -92,7 +92,19 @@ async function sendBirthdayEmails() {
   return { due: rows.length, sent };
 }
 
+// so o agendamento (cabecalho x-cron-secret, guardado no Vault) ou a service role podem chamar
+async function cronOk(req: Request) {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (key && req.headers.get("authorization") === "Bearer " + key) return true;
+  const s = req.headers.get("x-cron-secret");
+  if (!s) return false;
+  const { data } = await sb.rpc("cron_ok", { p: s });
+  return data === true;
+}
+const deny = () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
+
 Deno.serve(async (req) => {
+  if (!(await cronOk(req))) return deny();
   const body = await req.json().catch(() => ({}));
 
   if (body.mode === "teacher") {
