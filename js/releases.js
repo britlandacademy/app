@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.167',d:['2 de dezembro','2 de diciembre'],t:['Telas mais fáceis de usar no celular','Pantallas más fáciles de usar en el móvil'],p:['O topo, os botões e as tabelas ficaram mais organizados e fáceis de ler, principalmente no celular.','La parte superior, los botones y las tablas quedaron más ordenados y fáciles de leer, sobre todo en el móvil.']},
 {v:'2.0.166',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.165',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.164',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
