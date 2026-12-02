@@ -1,4 +1,5 @@
 -- "Em análise": comprovante do aluno (OCR) cruzado com o e-mail de recebimento (Wise/XP). Rodar em CADA projeto (inglês e espanhol).
+-- ATENCAO: depois de rodar este arquivo, rodar pay_claims_hardening.sql (policy e baixa automatica mais restritas).
 alter table public.pay_claims
   add column if not exists ocr_amount numeric(12,2),
   add column if not exists ocr_currency text,

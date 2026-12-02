@@ -1,4 +1,5 @@
 -- "Já paguei": o aluno avisa que pagou e anexa o comprovante; o professor confere em Pagamentos.
+-- ATENCAO: depois de rodar este arquivo, rodar pay_claims_hardening.sql (policy e baixa automatica mais restritas).
 create table if not exists public.pay_claims (
   id bigint generated always as identity primary key,
   charge_id bigint not null references public.charges(id) on delete cascade,
