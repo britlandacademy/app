@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.165',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.164',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.163',d:['2 de dezembro','2 de diciembre'],t:['Código de convite no pagamento','Código de invitación en el pago'],p:['Quem chega por um convite de um Ambassador da Britland ganha 10% de desconto na 1ª mensalidade: o código já vem preenchido na tela de planos.','Quien llega con una invitación de un Ambassador de Britland tiene 10% de descuento en la 1.ª mensualidad: el código ya viene completado en la pantalla de planes.']},
 {v:'2.0.162',d:['2 de dezembro','2 de diciembre'],t:['Melhorias no painel do professor','Mejoras en el panel del profesor'],p:['',''],c:'en'},
