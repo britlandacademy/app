@@ -377,7 +377,7 @@ const LIS_ICO={
 };
 function lisIco(n,sz){const w=document.createElement('span');w.className='lis-ico';
   w.innerHTML='<svg viewBox="0 0 24 24" width="'+(sz||22)+'" height="'+(sz||22)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+LIS_ICO[n]+'</svg>';return w;}
-const LIS={slow:false,players:[]};
+const LIS={players:[]};
 function lisT(x){return window.I18N&&I18N.t?I18N.t(x):x;}
 function lisStopAll(){LIS.players.forEach(p=>p.stop());}
 function lisPlayer(path){
@@ -386,26 +386,27 @@ function lisPlayer(path){
   const icoBox=el('span',{class:'lis-ico-box'},lisIco('play'));
   const play=el('button',{type:'button',class:'lis-play','aria-pressed':'false'},icoBox,el('span',{},'Listen'));
   const slow=el('button',{type:'button',class:'lis-slow','aria-pressed':'false','aria-label':lisT('Slow audio'),title:lisT('Slow audio')},lisIco('turtle',26));
-  let urlP=null;
+  let urlP=null,mode=0;
   const api={node:el('div',{class:'lis-bar'},play,slow),note:note,
-    stop:()=>{try{a.pause();a.currentTime=0;}catch(e){}setPlaying(false);},
-    sync:()=>{slow.setAttribute('aria-pressed',LIS.slow?'true':'false');a.defaultPlaybackRate=LIS.slow?0.75:1;a.playbackRate=LIS.slow?0.75:1;}};
-  function setPlaying(on){play.setAttribute('aria-pressed',on?'true':'false');icoBox.replaceChildren(lisIco(on?'stop':'play'));}
-  a.addEventListener('ended',()=>setPlaying(false));
-  a.addEventListener('error',()=>{if(!a.getAttribute('src'))return;urlP=null;setPlaying(false);note.textContent='Este áudio não está disponível agora. Toque em Listen para tentar de novo.';});
-  play.addEventListener('click',()=>{
-    if(!a.paused){api.stop();return;}
+    stop:()=>{try{a.pause();a.currentTime=0;}catch(e){}setPlaying(0);}};
+  function setPlaying(m){mode=m;play.setAttribute('aria-pressed',m===1?'true':'false');slow.setAttribute('aria-pressed',m===2?'true':'false');icoBox.replaceChildren(lisIco(m===1?'stop':'play'));}
+  a.addEventListener('ended',()=>setPlaying(0));
+  a.addEventListener('error',()=>{if(!a.getAttribute('src'))return;urlP=null;setPlaying(0);note.textContent='Este áudio não está disponível agora. Toque em Listen para tentar de novo.';});
+  function start(m){
     LIS.players.forEach(p=>{if(p!==api)p.stop();});
+    try{a.pause();}catch(e){}
     note.textContent='';
     if(!urlP)urlP=Gate.audioUrl(path);
-    setPlaying(true);
+    setPlaying(m);
+    const rate=m===2?0.75:1;
     urlP.then(u=>{
       if(a.getAttribute('data-u')!==u){a.src=u;a.setAttribute('data-u',u);}
-      api.sync();a.currentTime=0;return a.play();
-    }).catch(()=>{urlP=null;setPlaying(false);note.textContent='Este áudio ainda não está disponível.';});
-  });
-  slow.addEventListener('click',()=>{LIS.slow=!LIS.slow;LIS.players.forEach(p=>p.sync());});
-  api.sync();LIS.players.push(api);
+      a.defaultPlaybackRate=rate;a.playbackRate=rate;a.currentTime=0;return a.play();
+    }).catch(()=>{urlP=null;setPlaying(0);note.textContent='Este áudio ainda não está disponível.';});
+  }
+  play.addEventListener('click',()=>{if(mode===1){api.stop();return;}start(1);});
+  slow.addEventListener('click',()=>start(2));
+  LIS.players.push(api);
   return api;
 }
 function lisMc(it,id,q){
