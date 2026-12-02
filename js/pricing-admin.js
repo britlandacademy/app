@@ -68,7 +68,46 @@
         el('p', { class: 'hint' }, 'Vale até o fim do dia escolhido, no horário de Brasília. Deixe a data em branco para não ter promoção.'),
         el('div', { class: 'pr-g2' }, [lab('Última data', fp.until), lab('Cartão 6 meses, Brasil (%)', fp.c6b), lab('6 meses à vista (%)', fp.a6)]),
         el('div', { class: 'row' }, [save]));
+      if (o.after) o.after();
     }
   }
-  window.PricingAdmin = { mount: mount };
+  /* condicao de 2027 para alunos atuais: lista, status e envio do e-mail (funcao offer-2027) */
+  function offer(box, sb, el) {
+    var sec = el('div', {}); box.append(el('h3', { class: 'pr-sub' }, 'Preço garantido 2027 (alunos atuais)'), sec);
+    var msg = el('p', { class: 'msg', 'aria-live': 'polite' });
+    var ST = { pending: 'Aguardando', accepted: 'Garantiu o preço', declined: 'Recusou', expired: 'Reajustado' };
+    function money(c, v) { return (c === 'BRL' ? 'R$ ' : '€') + Number(v).toLocaleString('pt-BR'); }
+    function load() {
+      sec.textContent = '';
+      sb.from('price_offer_2027').select('*').order('currency').order('current_amount').then(function (r) {
+        var L = (r && r.data) || [];
+        if (!L.length) { sec.append(el('p', { class: 'hint' }, 'Nenhum aluno na oferta.')); return; }
+        var t = el('div', { class: 'pr-g2', style: 'grid-template-columns:1fr' });
+        L.forEach(function (x) {
+          t.append(el('div', { style: 'display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0' }, [
+            el('span', {}, [el('b', {}, x.student_name), ' · ' + money(x.currency, x.current_amount) + ' → ' + money(x.currency, x.new_amount)]),
+            el('span', { class: 'pr-x' }, (ST[x.status] || x.status) + (x.mailed_at ? ' · e-mail enviado' : '') + (x.note ? ' · ' + x.note : ''))]));
+        });
+        var test = el('button', { type: 'button', class: 'ghost' }, 'Enviar e-mail de teste para mim');
+        var all = el('button', { type: 'button' }, 'Enviar e-mail para quem ainda não recebeu');
+        function send(isTest, btn) {
+          btn.disabled = true; msg.textContent = 'Enviando...'; msg.className = 'msg';
+          sb.functions.invoke('offer-2027', { body: { action: 'mail', test: isTest } }).then(function (r) {
+            btn.disabled = false; var d = r && r.data;
+            if (!d || !d.ok) { msg.textContent = 'Não foi possível enviar.'; msg.className = 'msg bad'; return; }
+            msg.textContent = (isTest ? 'Teste enviado para o seu e-mail.' : d.sent + ' e-mail(s) enviado(s).') + (d.errs && d.errs.length ? ' Falhas: ' + d.errs.join('; ') : '');
+            msg.className = d.errs && d.errs.length ? 'msg bad' : 'msg ok'; if (!isTest) load();
+          }, function () { btn.disabled = false; msg.textContent = 'Não foi possível enviar.'; msg.className = 'msg bad'; });
+        }
+        test.addEventListener('click', function () { send(true, test); });
+        all.addEventListener('click', function () {
+          var go = function () { send(false, all); };
+          if (window.BL_DLG && BL_DLG.confirm) BL_DLG.confirm('Enviar o e-mail da oferta de 2027 para os alunos que ainda não receberam?').then(function (y) { if (y) go(); }); else go();
+        });
+        sec.append(t, el('div', { class: 'row', style: 'margin-top:10px' }, [test, all]), msg);
+      });
+    }
+    load();
+  }
+  window.PricingAdmin = { mount: function (box, o) { o.after = function () { offer(box, o.sb, o.el); }; mount(box, o); } };
 })();

@@ -132,7 +132,8 @@ Deno.serve(async (req) => {
   const wantAuto = b.autopay === true && !!b.charge_id && metodo === "card";
   /* "job": o que vai ser cobrado. Ou um plano novo (slug + periodo), ou uma mensalidade ja lancada (charge_id). */
   let slug: string, per: string, cur: string, months: number, mensal: number, total: number, ref: string, desc: string,
-    plano: string, via: string | null = null, chargeId: number | null = null, once = false;
+    plano: string, via: string | null = null, chargeId: number | null = null, once = false,
+    refCents = 0, refCode: string | null = null, refAmb: string | null = null;
   if (b.charge_id) {
     /* mensalidade: o valor vem da parcela (charges), nunca do navegador */
     const cid = Number(b.charge_id);
@@ -169,6 +170,25 @@ Deno.serve(async (req) => {
     const baseCents = cur === "EUR" && (per === "mensal" || per === "cartao6") ? cardCents(slug, plan.valor_centavos) : plan.valor_centavos;
     mensal = Math.round(baseCents * (1 - off / 100));
     total = mensal * months;
+    /* convite (Ambassador): 10% na 1a mensalidade de quem e novo (sem pagamento nem matricula) e nao e o proprio indicador.
+       Nao acumula: se o desconto do periodo ja for igual ou maior, o convite nao se aplica. */
+    const rcode = String(b.codigo || "").trim().toUpperCase().slice(0, 20);
+    if (rcode) {
+      try {
+        const { data: amb } = await admin.from("ambassadors").select("id,user_id").eq("code", rcode).eq("active", true).maybeSingle();
+        const { data: rp } = await admin.from("pricing").select("data").eq("id", 1).maybeSingle();
+        const rdisc = Number(rp?.data?.ref?.disc ?? 10);
+        if (amb && amb.user_id !== user.id && rdisc > off) {
+          const [pc, sc] = await Promise.all([
+            admin.from("checkouts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "paid"),
+            admin.from("subs").select("id", { count: "exact", head: true }).eq("user_id", user.id)]);
+          if (!pc.count && !sc.count) {
+            refCents = Math.round(baseCents * (rdisc - off) / 100);
+            if (refCents > 0 && refCents < mensal) { refCode = rcode; refAmb = amb.id; via = (via ? via + "+" : "") + "ref-" + rdisc; total -= refCents; } else refCents = 0;
+          }
+        }
+      } catch (_) { refCents = 0; refCode = null; refAmb = null; }
+    }
     ref = `${user.id}|${slug}|${per}`;
     desc = `Britland Academy · ${plan.nome}` + (months > 1 ? ` · ${months} meses` : "");
     once = per === "avista3" || per === "avista6";
@@ -193,6 +213,13 @@ Deno.serve(async (req) => {
   }).select("id").single();
   if (e0) return out({ error: "db" }, 500);
   const upd = (o: Record<string, unknown>) => admin.from("checkouts").update(o).eq("id", ck.id);
+  if (refCode && refAmb) await admin.from("referrals").insert({ ambassador_id: refAmb, referred_name: name, source: "code", status: "pending", note: `código ${refCode} · checkout #${ck.id}` });
+  /* assinatura Asaas criada com o valor da 1a cobranca (com desconto do convite); volta ao valor cheio so para as proximas */
+  const restoreSub = async (id: string) => {
+    if (!refCents) return;
+    try { await asaas(`/subscriptions/${id}`, { method: "PUT", body: { value: mensal / 100, updatePendingPayments: false } }); }
+    catch (e) { console.error("ref-restore", ck.id, e); await upd({ erro: `ATENCAO: devolver a assinatura ${id} ao valor cheio` }); }
+  };
 
   try {
     /* ================= Asaas (BRL) ================= */
@@ -213,10 +240,11 @@ Deno.serve(async (req) => {
       if (metodo === "pix") {
         let payId: string;
         if (!once && per === "mensal") {
-          const s = await asaas("/subscriptions", { method: "POST", body: { customer, billingType: "PIX", value: mensal / 100, nextDueDate: todayBR(), cycle: "MONTHLY", description: desc, externalReference: ref } });
+          const s = await asaas("/subscriptions", { method: "POST", body: { customer, billingType: "PIX", value: (mensal - refCents) / 100, nextDueDate: todayBR(), cycle: "MONTHLY", description: desc, externalReference: ref } });
           await upd({ gateway_ref: s.id });
           const ps = await asaas(`/subscriptions/${s.id}/payments`);
           payId = ps?.data?.[0]?.id;
+          await restoreSub(s.id);
           if (!payId) throw Object.assign(new Error("Cobrança ainda não gerada. Tente de novo em instantes."), { user: true });
         } else {
           const p = await asaas("/payments", { method: "POST", body: { customer, billingType: "PIX", value: total / 100, dueDate: todayBR(), description: desc, externalReference: ref } });
@@ -246,7 +274,7 @@ Deno.serve(async (req) => {
         const s = await asaas("/subscriptions", {
           method: "POST",
           body: {
-            customer, billingType: "CREDIT_CARD", value: mensal / 100, nextDueDate: todayBR(), cycle: "MONTHLY",
+            customer, billingType: "CREDIT_CARD", value: (mensal - refCents) / 100, nextDueDate: todayBR(), cycle: "MONTHLY",
             description: desc + (per === "cartao6" ? " · fidelidade 6 meses" : ""), externalReference: ref, ...cardInfo,
           },
         });
@@ -254,6 +282,7 @@ Deno.serve(async (req) => {
         // a primeira cobranca e feita na hora; o webhook confirma, mas ja respondemos com o que o Asaas diz
         const ps = await asaas(`/subscriptions/${s.id}/payments`).catch(() => null);
         st = ps?.data?.[0]?.status as string | undefined;
+        await restoreSub(s.id);
       }
       const paid = st === "CONFIRMED" || st === "RECEIVED";
       if (paid) {
@@ -274,13 +303,14 @@ Deno.serve(async (req) => {
 
     if (!once && (per === "mensal" || per === "cartao6")) {
       const price = await stripe("/prices", { currency: "eur", unit_amount: mensal, recurring: { interval: "month" }, product_data: { name: plano } });
+      const cp = refCents ? await stripe("/coupons", { amount_off: refCents, currency: "eur", duration: "once", name: "Convite Britland" }) : null;
       const sub = await stripe("/subscriptions", {
-        customer, items: [{ price: price.id }], payment_behavior: "default_incomplete",
+        customer, items: [{ price: price.id }], ...(cp ? { discounts: [{ coupon: cp.id }] } : {}), payment_behavior: "default_incomplete",
         payment_settings: { save_default_payment_method: "on_subscription" },
         expand: ["latest_invoice.payment_intent"], metadata: meta, description: desc,
       });
       await upd({ gateway_ref: sub.id });
-      return out({ id: ck.id, kind: "stripe", clientSecret: sub.latest_invoice?.payment_intent?.client_secret, pk: STRIPE_PK, total: mensal });
+      return out({ id: ck.id, kind: "stripe", clientSecret: sub.latest_invoice?.payment_intent?.client_secret, pk: STRIPE_PK, total: mensal - refCents });
     }
     const pi = await stripe("/payment_intents", { amount: total, currency: "eur", customer, description: desc, metadata: meta, setup_future_usage: wantAuto ? "off_session" : undefined, "automatic_payment_methods": { enabled: "true", allow_redirects: "never" } });
     await upd({ gateway_ref: pi.id });

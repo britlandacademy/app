@@ -221,7 +221,8 @@ function draw(wrap,rows,sb,L,o){
 
   var curFam=o.current?fam(o.current):null;
   var i=0;plans.forEach(function(p,k){if(fam(p.slug)===(curFam||'fluency-club'))i=k;});
-  var sel=i,per='mensal',dupla=false,code='',open=false,busy=false;
+  var sel=i,per='mensal',dupla=false,code='',open=false,busy=false,refMsg='';
+  try{if(!code)code=(localStorage.getItem('bl_ref')||'').slice(0,20);}catch(e){}
 
   var body=el('div',{});
   var h3=el('h3',{class:'sec'},tx(o.current?'change':'pick',L));
@@ -297,8 +298,14 @@ function draw(wrap,rows,sb,L,o){
         :'Estudo com uma dupla (10% para cada um enquanto os dois estiverem ativos)')));
       pc.append(lb);}
     var inp=el('input',{type:'text',class:'pp-in',placeholder:tx('code',L),'aria-label':tx('code',L),value:code});
-    inp.addEventListener('change',function(){code=inp.value;});
-    pc.append(inp);
+    var rm=el('div',{style:'font-size:.9rem;margin-top:6px;color:#1f7a3a'},refMsg);
+    function chk(){var c=String(code||'').trim().toUpperCase();
+      if(!c){refMsg='';rm.textContent='';return;}
+      sb.rpc('ref_check',{p_code:c}).then(function(x){var d=x&&x.data;
+        refMsg=d&&d.ok?(L==='es'?'Invitación de '+d.who+': '+d.disc+'% en la 1.ª mensualidad (si eres alumno nuevo).':'Convite de '+d.who+': '+d.disc+'% na 1ª mensalidade (para novos alunos).'):'';
+        rm.textContent=refMsg;},function(){});}
+    inp.addEventListener('change',function(){code=inp.value;chk();});
+    pc.append(inp,rm);if(code&&!refMsg)chk();
     body.append(hc);
 
     /* resumo */
