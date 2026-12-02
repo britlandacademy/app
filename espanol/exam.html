@@ -120,6 +120,17 @@ main{flex:1;width:100%;max-width:860px;margin:0 auto;padding:18px max(14px,env(s
 a.btnl{display:inline-flex;align-items:center;min-height:46px;padding:8px 20px;border-radius:10px;background:var(--gold);color:var(--navy);font-weight:700;text-decoration:none;border:2px solid var(--gold)}
 .msg-bad{color:var(--bad);font-weight:700}
 @media (max-width:640px){.who,.sv{display:none}.timer{min-width:96px;padding:2px 10px}.timer b{font-size:1.4rem}.opts,.inwrap,.clr,.src{margin-left:0}.brand img{height:34px}.xnext{padding:10px 14px}.chips .lab{display:none}}
+
+/* phones and keyboard: 44px targets, visible borders and focus */
+:root{--line2:#8a8271}
+.fs button,.chip{min-width:44px;min-height:44px}
+.clr{min-height:44px}
+.q.yn .top{flex-wrap:wrap}
+.stem,.src{overflow-wrap:anywhere}
+.mb table{display:block;overflow-x:auto;max-width:100%}
+:is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #8a6a14!important;outline-offset:2px}
+.xh :focus-visible{outline-color:#e4c06a!important}
+@media(max-width:700px){.endb{min-height:44px}}
 </style>
 </head>
 <body>

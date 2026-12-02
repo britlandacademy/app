@@ -62,3 +62,27 @@ a.card:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.4)}
 #prev:active,#next:active,#prev2:active,#next2:active{transform:translateY(4px)}
 
 .g-bar:not(.gp) .g-name{display:none!important}
+
+/* ===== App shell: header, controls, feedback ===== */
+/* header: the shield stays inside the bar and no longer covers "Home" on phones */
+.g-top>.g-bar.g-bar:not(.gp){position:relative!important;top:auto!important}
+@media(max-width:560px){.g-top .g-logoc span{display:none}}
+@media(max-width:430px){.g-top .g-bar .g-home{font-size:0;gap:0;min-width:44px;justify-content:center}.g-top .g-logoc img{height:30px}}
+/* controls never wider than their box */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{max-width:100%;box-sizing:border-box}
+.btn,a.btn,.g-btn{max-width:100%;box-sizing:border-box;text-align:center}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:430px){.btnrow>.btn{flex:1 1 100%;justify-content:center}}
+/* wide tables scroll inside their own box */
+.tblwrap,.tw{max-width:100%;-webkit-overflow-scrolling:touch}
+/* loading state */
+[aria-busy="true"]{cursor:progress}
+/* dialogs fit small screens */
+.dlg{max-height:calc(100vh - 32px);overflow:auto}
+/* header with the notification bell: the shield stays in the middle, clear of the bell */
+@media(max-width:560px){.g-top .g-bar:has(.n-bell) .g-logoc{left:46%!important;right:auto!important;transform:translate(-50%,-50%)!important}}
+/* focus on fields: stronger ring in light mode and in high-contrast mode */
+:root[data-theme="light"]:root input:not([type=checkbox]):not([type=radio]):focus,:root[data-theme="light"]:root select:focus,:root[data-theme="light"]:root textarea:focus{border-color:var(--focus,#8a6a14)!important}
+@media(forced-colors:active){:root:root input:focus,:root:root select:focus,:root:root textarea:focus{outline:2px solid Highlight!important}}
+/* phones: 16px fields, so iOS does not zoom the page */
+@media(max-width:560px){.g-bar.g-bar:not(.gp) select{font-size:16px!important}}

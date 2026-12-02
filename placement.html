@@ -284,6 +284,9 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 @keyframes rscg{0%{left:0%;opacity:.9}90%{opacity:.9}100%{left:var(--tx);opacity:0}}
 @media(prefers-reduced-motion:reduce){.rs-fx *{animation:none!important}}
 @keyframes rsspin2{to{rotate:360deg}}
+
+:root[data-theme="light"] .pl :is(.nt .tg,.nt .n3,#r-cefr,.rs-lv,.rs-lb.c,.rs-pin){color:var(--gold-ink,#6f5209)}
+@media(max-width:480px){main.pl{padding-left:0;padding-right:0}}
 </style>
 <div class="topbar" id="top"></div>
 <main class="pl" id="main">
@@ -600,7 +603,7 @@ function paint(fx){var k;
     rl+='<i class="rs-ring" style="left:'+rx(i)+'%;top:42px;width:22px;height:22px;margin:-11px 0 0 -11px;border-width:3px;border-color:#ffe48a;animation:rsring .9s ease-out '+TA+'s both"></i>';
     rl+='<i class="rs-star rs-cm" style="--tx:'+rx(i)+'%;left:0;'+A('rscm '+TD+'s linear '+TR+'s forwards,rsspin2 1s linear infinite')+'">'+STAR+'</i>';
   }
-  rl+='<div class="rs-pin" style="left:calc('+rx(i)+'% - 65px);'+(on?'opacity:0;'+A('rsfade .4s forwards '+(TA+.2)+'s'):'')+'"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>'+T('You are here')+'</div></div>';
+  rl+='<div class="rs-pin" style="left:clamp(0px,calc('+rx(i)+'% - 65px),calc(100% - 130px));'+(on?'opacity:0;'+A('rsfade .4s forwards '+(TA+.2)+'s'):'')+'"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>'+T('You are here')+'</div></div>';
   var wa='https://wa.me/5511914881274?text='+encodeURIComponent(T('Hello! My name is {0}. I took the placement test and my level is {1}. I would like to build my study plan.').replace('{0}',S.name||'').replace('{1}',cef));
   var nx='<div class="rs-nx'+(on?' e4':'')+'"'+(on?' style="opacity:0;'+A('rsup .55s ease-out '+(TA+.9)+'s both')+'"':'')+'><p class="ey"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'+T('Next step')+'</p><p class="t">'+T('Build your study plan, the right way for your level.')+'</p><a class="btn primary" href="'+wa+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>'+T('Talk to the school')+'</a></div>';
   box.className='rs'+(on?' rs-fx':'');

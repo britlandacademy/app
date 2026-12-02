@@ -180,7 +180,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var pc=tot?Math.min(100,Math.round(n/tot*100)):0;p.hidden=false;if(tot<0)p.querySelector('.bar').hidden=true;else p.querySelector('.bar div').style.width=pc+'%';p.querySelector('small').textContent=txt;}
   prog(0,upto,-1,upto===1?upto+' lección disponible':upto+' lecciones disponibles');
   prog(1,done,avail.length,done+' de '+avail.length+' ejercicios de repaso');
-  prog(2,Object.keys(deleSet).length,24,Object.keys(deleSet).length+' de 24 pruebas');
+  prog(3,Object.keys(deleSet).length,24,Object.keys(deleSet).length+' de 24 pruebas');
   try{(function(){var l=0;for(var i=0;i<avail.length;i++){if(best[avail[i]]===undefined){l=avail[i];break;}}l=l||upto||1;var stg=1,r0=STAGES[0];STAGES.forEach(function(r,k){if(l>=r[0]&&l<=r[1]){stg=k+1;r0=r;}});
     var av=avail.filter(function(x){return x>=r0[0]&&x<=r0[1];}),dn=av.filter(function(x){return best[x]!==undefined;}).length;
     Home2.profile(document.querySelector('a.card.hp'),{name:(ctx.profile&&ctx.profile.name)||'',avatar:ctx.profile&&ctx.profile.avatar,uid:(ctx.profile&&ctx.profile.id)||(ctx.user&&ctx.user.id)||'',line:'Callan Espa\u00f1ol \u00b7 Stage '+stg+' \u00b7 '+(av.length?Math.round(dn/av.length*100):0)+'%'});})();}catch(e){}

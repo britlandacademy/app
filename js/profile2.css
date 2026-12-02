@@ -96,3 +96,8 @@ html:not([data-theme="light"]) .p2k{color:var(--p2G)}
 @media(min-width:900px){.p2ln{width:128px;top:-14px;right:70px}.hero.p2h .hi>.p2k,.hero.p2h .hi>h2,.hero.p2h .hi>.p2since{padding-right:210px}.hero.p2h .p2btns{padding-right:210px}}
 @media(min-width:561px) and (max-width:899px){.hero.p2h .hi>.p2k,.hero.p2h .hi>h2,.hero.p2h .hi>.p2since{padding-right:150px}}
 @media(min-width:561px) and (max-width:899px){.p2btns .btn{min-width:0;padding-left:0;padding-right:0;flex:0 0 58px;width:58px}.p2btns .btn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+/* light mode: gold labels readable; long tab names wrap inside their tab */
+:root[data-theme="light"] .p2mn,:root[data-theme="light"] .p2ch:not(.done) .tg{color:var(--gold-ink,#6f5209)}
+.tabs button{min-width:0;overflow-wrap:anywhere}
+.p2btns .btn{min-width:0!important;white-space:normal!important}
+@media(max-width:380px){.tabs button{font-size:.68rem!important;padding-left:2px!important;padding-right:2px!important}}
