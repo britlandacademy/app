@@ -11,17 +11,17 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 
 // Tabela de preços mensais (centavos nao: valor inteiro) por plano e moeda. Fonte: claude/planos-e-precos.md
 const PRICE: Record<string, Record<string, number>> = {
-  Essential: { BRL: 260, EUR: 50 },
-  "Fluency Club": { BRL: 790, EUR: 168 },
-  "VIP Intensive": { BRL: 1800, EUR: 360 },
+  Essential: { BRL: 260, EUR: 55 },
+  "Fluency Club": { BRL: 790, EUR: 180 },
+  "VIP Intensive": { BRL: 1800, EUR: 390 },
   Business: { BRL: 1200, EUR: 200, USD: 225 },
   VIP: { EUR: 120, BRL: 700, USD: 134 }, Turma: { EUR: 80, BRL: 480, USD: 90 }, Intensivo: { EUR: 200, BRL: 1200, USD: 225 },
 };
 const PERIODO: Record<string, { label: string; months: number }> = {
-  mensal: { label: "Mensal, sem permanência mínima", months: 1 },
-  cartao6: { label: "Cartão, cobrança mensal, com fidelidade de 6 meses", months: 6 },
-  avista3: { label: "3 meses pagos de forma antecipada", months: 3 },
-  avista6: { label: "6 meses pagos de forma antecipada", months: 6 },
+  mensal: { label: "Mês a mês, sem permanência mínima", months: 1 },
+  cartao6: { label: "Plano 6 meses no cartão, cobrança mensal, com fidelidade de 6 meses", months: 6 },
+  avista3: { label: "Plano trimestral, 3 meses pagos de forma antecipada, em pagamento único", months: 3 },
+  avista6: { label: "Plano semestral, 6 meses pagos de forma antecipada, em pagamento único", months: 6 },
 };
 function money(cur: string, v: number) {
   const s = v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -115,7 +115,20 @@ Deno.serve(async (req) => {
     // 3) dados
     const { data: c } = await db.from("contracts").select("*").eq("user_id", uid).maybeSingle();
     if (!c) return json({ ok: false, error: "no_terms" });
-    if (c.status === "sent" || c.status === "signed") return json({ ok: false, error: "already_" + c.status });
+    if (c.status === "signed") return json({ ok: false, error: "already_signed" });
+    if (c.status === "sent") {
+      // substituir: apaga o documento antigo no Autentique (so o professor pede, so enquanto nao foi assinado) e envia um novo
+      if (!body.replace || !c.doc_id) return json({ ok: false, error: "already_sent" });
+      const tk = Deno.env.get("AUTENTIQUE_TOKEN");
+      if (!tk) return json({ ok: false, error: "no_autentique_token" });
+      const rd = await fetch("https://api.autentique.com.br/v2/graphql", {
+        method: "POST", headers: { Authorization: `Bearer ${tk}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "mutation($id: UUID!) { deleteDocument(id: $id) }", variables: { id: c.doc_id } }),
+      });
+      const jd = await rd.json().catch(() => ({}));
+      if (!jd?.data?.deleteDocument) return json({ ok: false, error: "autentique_delete", detail: JSON.stringify(jd?.errors || jd).slice(0, 300) });
+      await db.from("contracts").update({ status: "draft", doc_id: null, sign_link: null, error: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
+    }
     const miss = ["country", "course", "plan", "currency", "pay_method", "due_day", "start_date"].filter((k) => !c[k]);
     if (miss.length) return json({ ok: false, error: "missing_fields", fields: miss });
     const { data: p } = await db.from("profiles").select("*").eq("id", uid).maybeSingle();
@@ -127,11 +140,21 @@ Deno.serve(async (req) => {
     // 4) texto + PDF
     const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
     const ini = new Date(c.start_date + "T12:00:00").toLocaleDateString("pt-BR");
+    /* precos atuais da tabela pricing (aba Precos do painel); os planos antigos ficam na tabela fixa acima */
+    const { data: pr } = await db.from("pricing").select("data").eq("id", 1).maybeSingle();
+    const XDISC: Record<number, number> = { 55: 5, 180: 12, 390: 30 };
+    for (const q of Object.values((pr?.data?.plans || {}) as Record<string, { nome: string; BRL: number; EUR: number; xfer: number }>)) {
+      if (!q?.nome) continue;
+      PRICE[q.nome] = { ...(PRICE[q.nome] || {}), BRL: q.BRL, EUR: q.EUR };
+      XDISC[q.EUR] = q.xfer;
+    }
     const full = PRICE[c.plan]?.[c.currency];
     if (full == null) return json({ ok: false, error: "no_price_for_plan_currency" });
     const per = PERIODO[c.periodo || "mensal"] || PERIODO.mensal;
     const off = Math.max(0, Math.min(50, Number(c.desconto) || 0));
-    const net = Math.round(full * (100 - off)) / 100;
+    /* EUR: a tabela e o preco do cartao; Wise, Revolut e IBAN tem o desconto por transferencia (clausula 2.10) */
+    const base = c.currency === "EUR" && c.pay_method !== "Cartão" ? full - (XDISC[full] ?? 0) : full;
+    const net = Math.round(base * (100 - off)) / 100;
     const text = fill(tpl.body, {
       nome, email, pais: c.country, curso: c.course, plano: c.plan, valor: money(c.currency, net),
       valor_tabela: money(c.currency, full), desconto: off ? off + "%" : "sem desconto",

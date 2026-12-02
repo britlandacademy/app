@@ -22,28 +22,36 @@ const ASAAS_URL = (Deno.env.get("ASAAS_ENV") || "production") === "sandbox" ? "h
 const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") || "";
 const STRIPE_PK = Deno.env.get("STRIPE_PUBLISHABLE_KEY") || "";
 
-/* ---------- regras de preco (espelho de js/planpick.js) ---------- */
-const PROMO_END = Date.UTC(2026, 11, 1, 3, 0, 0); // 30/11/2026 fim do dia em Brasilia
-const promo = () => Date.now() < PROMO_END;
+/* ---------- regras de preco: lidas da tabela public.pricing (aba Precos do painel); espelho de js/planpick.js ---------- */
 const fam = (slug: string) => slug.replace(/-(brl|eur)$/, "");
+type Pricing = { plans: Record<string, { BRL: number; EUR: number; xfer: number }>; disc: Record<string, number>; promo: { until?: string; cartao6_BRL?: number; avista6?: number } };
+let PRICING: Pricing = { plans: {}, disc: { cartao6_BRL: 5, cartao6_EUR: 10, avista3: 5, avista6: 10 }, promo: {} };
+async function loadPricing() {
+  const { data } = await admin.from("pricing").select("data").eq("id", 1).maybeSingle();
+  if (data?.data) PRICING = data.data as Pricing;
+}
+const promo = () => !!PRICING.promo?.until && Date.now() < Date.parse(PRICING.promo.until);
 function periodOf(k: string, cur: string) {
+  const d = PRICING.disc, p = PRICING.promo;
   switch (k) {
     case "mensal": return { off: 0, months: 1 };
-    case "cartao6": return { off: cur === "BRL" ? (promo() ? 20 : 5) : 10, months: 1 };
-    case "avista3": return { off: 5, months: 3 };
-    case "avista6": return { off: promo() ? 30 : 10, months: 6 };
+    case "cartao6": return { off: cur === "BRL" ? (promo() ? p.cartao6_BRL ?? d.cartao6_BRL : d.cartao6_BRL) : d.cartao6_EUR, months: 1 };
+    case "avista3": return { off: d.avista3, months: 3 };
+    case "avista6": return { off: promo() ? p.avista6 ?? d.avista6 : d.avista6, months: 6 };
   }
   return null;
 }
-/* formas aceitas por moeda e periodo */
+/* formas aceitas por moeda e periodo: cartao so no mes a mes e no plano 6 meses no cartao */
 function allowed(cur: string, per: string, metodo: string) {
-  if (cur === "BRL") {
-    if (metodo === "pix") return per === "mensal" || per === "avista3" || per === "avista6";
-    if (metodo === "card") return per === "mensal" || per === "cartao6";
-  } else {
-    if (metodo === "card") return true;
-  }
+  if (metodo === "card") return per === "mensal" || per === "cartao6";
+  if (cur === "BRL" && metodo === "pix") return per === "mensal" || per === "avista3" || per === "avista6";
   return false;
+}
+/* EUR: billing_plans guarda o preco por transferencia; o cartao usa o preco cheio da tabela pricing */
+function cardCents(slug: string, xferCents: number) {
+  const q = PRICING.plans[fam(slug)];
+  if (q && Math.round((q.EUR - q.xfer) * 100) === xferCents) return Math.round(q.EUR * 100);
+  return Math.ceil((xferCents / 100 + 0.25) / 0.9485) * 100;
 }
 
 /* ---------- utilidades ---------- */
@@ -54,6 +62,16 @@ function cpfOk(c: string) {
   return dv(9) === +c[9] && dv(10) === +c[10];
 }
 const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+
+/* debito automatico: guarda o cartao (Stripe: payment method; Asaas: creditCardToken) com a autorizacao do aluno */
+async function saveAutopay(gateway: string, uid: string, customer: string, ref: string, brand: unknown, last4: unknown, ip: string | undefined, ckId: number) {
+  const { error } = await admin.from("autopay").upsert({
+    user_id: uid, gateway, customer_id: customer, method_ref: ref, brand: brand ? String(brand).slice(0, 30) : null,
+    last4: last4 ? String(last4).replace(/\D/g, "").slice(-4) : null, remote_ip: ip || null, active: true,
+    consent_at: new Date().toISOString(), from_checkout: ckId, canceled_at: null,
+  }, { onConflict: "user_id,gateway" });
+  if (error) console.error("autopay", gateway, error.message);
+}
 
 async function asaas(path: string, init: { method?: string; body?: unknown } = {}) {
   const r = await fetch(ASAAS_URL + path, {
@@ -92,6 +110,7 @@ async function stripe(path: string, body?: Record<string, unknown>) {
 
 /* ---------- handler ---------- */
 Deno.serve(async (req) => {
+  try { await loadPricing(); } catch (_) { /* fica com o padrao */ }
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return out({ error: "method" }, 405);
 
@@ -109,6 +128,8 @@ Deno.serve(async (req) => {
   if (b.action !== "start") return out({ error: "action" }, 400);
 
   const metodo = String(b.metodo || "");
+  /* "autopay": o aluno deixou marcada a caixa de debito automatico; so vale para mensalidade paga no cartao */
+  const wantAuto = b.autopay === true && !!b.charge_id && metodo === "card";
   /* "job": o que vai ser cobrado. Ou um plano novo (slug + periodo), ou uma mensalidade ja lancada (charge_id). */
   let slug: string, per: string, cur: string, months: number, mensal: number, total: number, ref: string, desc: string,
     plano: string, via: string | null = null, chargeId: number | null = null, once = false;
@@ -123,7 +144,10 @@ Deno.serve(async (req) => {
     cur = chg.currency === "EUR" ? "EUR" : "BRL";
     if (!(cur === "BRL" ? (metodo === "pix" || metodo === "card") : metodo === "card")) return out({ error: "forma" }, 400);
     chargeId = chg.id; once = true; slug = "mensalidade"; per = "mensalidade"; months = 1;
-    mensal = total = Math.round(Number(chg.amount) * 100);
+    /* multa, juros (atraso > 5 dias) e cashback (>= 7 dias antes) vem do banco (charge_quote), nunca do navegador */
+    const { data: qt } = await admin.rpc("charge_quote", { p_charge: chg.id });
+    mensal = Math.round(Number(chg.amount) * 100);
+    total = Math.round(Number(qt && qt.total != null ? qt.total : chg.amount) * 100);
     if (!(total > 0)) return out({ error: "valor" }, 400);
     plano = String(sub.plan || "Mensalidade");
     const ttl = chg.title || String(chg.due_date || "").split("-").reverse().join("/");
@@ -142,7 +166,8 @@ Deno.serve(async (req) => {
     const off = Math.max(P.off, dupla);
     via = dupla > P.off ? "dupla-10" : (P.off ? `${per}-${P.off}` : null);
     months = P.months; plano = plan.nome;
-    mensal = Math.round(plan.valor_centavos * (1 - off / 100));
+    const baseCents = cur === "EUR" && (per === "mensal" || per === "cartao6") ? cardCents(slug, plan.valor_centavos) : plan.valor_centavos;
+    mensal = Math.round(baseCents * (1 - off / 100));
     total = mensal * months;
     ref = `${user.id}|${slug}|${per}`;
     desc = `Britland Academy · ${plan.nome}` + (months > 1 ? ` · ${months} meses` : "");
@@ -164,7 +189,7 @@ Deno.serve(async (req) => {
   const { data: ck, error: e0 } = await admin.from("checkouts").insert({
     user_id: user.id, slug, plano, periodo: per, moeda: cur, meses: months, charge_id: chargeId,
     valor_centavos: mensal, total_centavos: total, desconto: via, codigo: b.codigo ? String(b.codigo).slice(0, 40) : null,
-    metodo, gateway: cur === "BRL" ? "asaas" : "stripe",
+    metodo, gateway: cur === "BRL" ? "asaas" : "stripe", autopay: wantAuto,
   }).select("id").single();
   if (e0) return out({ error: "db" }, 500);
   const upd = (o: Record<string, unknown>) => admin.from("checkouts").update(o).eq("id", ck.id);
@@ -216,6 +241,7 @@ Deno.serve(async (req) => {
         const p = await asaas("/payments", { method: "POST", body: { customer, billingType: "CREDIT_CARD", value: total / 100, dueDate: todayBR(), description: desc, externalReference: ref, ...cardInfo } });
         await upd({ gateway_ref: p.id });
         st = p.status;
+        if (wantAuto && p.creditCardToken) await saveAutopay("asaas", user.id, customer!, String(p.creditCardToken), p.creditCard?.creditCardBrand, p.creditCard?.creditCardNumber, cardInfo.remoteIp, ck.id);
       } else {
         const s = await asaas("/subscriptions", {
           method: "POST",
@@ -244,6 +270,7 @@ Deno.serve(async (req) => {
     await upd({ gateway_customer_id: customer });
     const meta: Record<string, string> = { student_id: user.id, plan_slug: slug, checkout_id: String(ck.id), periodo: per };
     if (chargeId) meta.charge_id = String(chargeId);
+    if (wantAuto) meta.autopay = "1";
 
     if (!once && (per === "mensal" || per === "cartao6")) {
       const price = await stripe("/prices", { currency: "eur", unit_amount: mensal, recurring: { interval: "month" }, product_data: { name: plano } });
@@ -255,7 +282,7 @@ Deno.serve(async (req) => {
       await upd({ gateway_ref: sub.id });
       return out({ id: ck.id, kind: "stripe", clientSecret: sub.latest_invoice?.payment_intent?.client_secret, pk: STRIPE_PK, total: mensal });
     }
-    const pi = await stripe("/payment_intents", { amount: total, currency: "eur", customer, description: desc, metadata: meta, "automatic_payment_methods": { enabled: "true", allow_redirects: "never" } });
+    const pi = await stripe("/payment_intents", { amount: total, currency: "eur", customer, description: desc, metadata: meta, setup_future_usage: wantAuto ? "off_session" : undefined, "automatic_payment_methods": { enabled: "true", allow_redirects: "never" } });
     await upd({ gateway_ref: pi.id });
     return out({ id: ck.id, kind: "stripe", clientSecret: pi.client_secret, pk: STRIPE_PK, total });
   } catch (e) {
