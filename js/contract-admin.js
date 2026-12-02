@@ -17,6 +17,7 @@
     no_autentique_token: 'A chave do Autentique ainda não foi cadastrada no Supabase.',
     missing_student_name_or_email: 'O aluno está sem nome completo ou e-mail no cadastro.',
     template_has_placeholders: 'O texto do contrato ainda tem campos em branco, como [endereço] ou [CPF].',
+    autentique_delete: 'O Autentique não conseguiu cancelar o contrato antigo; nada foi enviado.',
     autentique: 'O Autentique recusou o envio.', forbidden: 'Só o professor pode enviar contratos.'
   };
   function css() {
@@ -94,6 +95,32 @@
       g, msg, el('div', { class: 'row' }, bSend, bPlain, bCancel));
     ov.append(md); document.body.append(ov);
   }
+  /* troca um contrato que ainda nao foi assinado: cancela o antigo no Autentique e envia o novo, com o texto atual */
+  function replaceDlg(o) {
+    css();
+    var el = o.el, sb = o.sb, p = o.profile;
+    var msg = el('p', { class: 'ct-m', 'aria-live': 'polite' }, '');
+    var ov = el('div', { class: 'ct-ov', role: 'dialog', 'aria-modal': 'true' });
+    function close() { ov.remove(); }
+    function say(t, cls) { msg.textContent = t; msg.className = 'ct-m' + (cls ? ' ' + cls : ''); }
+    var bOk = el('button', { type: 'button' }, 'Substituir e reenviar'), bNo = el('button', { type: 'button', class: 'ghost', onclick: close }, 'Cancelar');
+    bOk.addEventListener('click', function () {
+      bOk.disabled = true; bNo.disabled = true; say('Substituindo…');
+      sb.functions.invoke('contract-send', { body: { user_id: p.id, replace: true } }).then(function (r) {
+        var d = r && r.data, e = r && r.error;
+        if (e && !d) throw new Error(e.message || 'falha ao chamar a função');
+        if (d && d.ok) { say('Contrato substituído. O aluno recebe o novo link por e-mail.', 'ok'); setTimeout(function () { close(); o.reload(); }, 1400); return; }
+        var k = d && d.error, t = ERR[k] || ('Erro: ' + (k || 'desconhecido'));
+        if (d && d.detail) t += ' ' + d.detail;
+        say(t, 'bad'); bOk.disabled = false; bNo.disabled = false; o.reload();
+      }).catch(function (e) { say('Erro: ' + e.message, 'bad'); bOk.disabled = false; bNo.disabled = false; });
+    });
+    ov.append(el('div', { class: 'ct-md' },
+      el('h2', {}, 'Substituir contrato de ' + (p.name || p.email)),
+      el('p', { class: 'hint' }, 'O contrato atual, ainda sem assinatura, é cancelado no Autentique e o link antigo deixa de funcionar. O aluno recebe por e-mail um novo contrato, com o texto atualizado e os mesmos dados.'),
+      msg, el('div', { class: 'row' }, bOk, bNo)));
+    document.body.append(ov);
+  }
   function cell(o) {
     var el = o.el, p = o.profile, c = CT[p.id], st = c ? c.status : 'none', box = el('div', { class: 'row', style: 'margin:0' });
     var chip = function (t, cls) { return el('span', { class: 'st ' + cls }, t); };
@@ -103,6 +130,7 @@
     } else if (st === 'sent') {
       box.append(chip('Aguardando assinatura', 'pending'));
       if (c.sign_link) box.append(el('button', { type: 'button', class: 'ghost', onclick: function (e) { var b = e.currentTarget; try { navigator.clipboard.writeText(c.sign_link); b.textContent = 'Link copiado'; } catch (x) { b.textContent = c.sign_link; } } }, 'Copiar link do aluno'));
+      box.append(el('button', { type: 'button', class: 'ghost', onclick: function () { replaceDlg({ el: el, sb: o.sb, profile: p, reload: o.reload }); } }, 'Substituir contrato'));
     } else {
       box.append(chip(st === 'error' ? 'Erro no envio' : (st === 'draft' ? 'Rascunho' : 'Sem contrato'), st === 'error' ? 'blocked' : 'pending'));
       if (st === 'error' && c.error) box.firstChild.title = c.error;

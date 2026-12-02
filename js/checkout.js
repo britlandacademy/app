@@ -15,8 +15,8 @@ var TX={
   cardE:{en:'Crédito ou débito, pagamento seguro',es:'Crédito o débito, pago seguro'},
   wise:{en:'Wise',es:'Wise'},wiseS:{en:'Transferência; o professor envia o link',es:'Transferencia; tu profesor te envía el enlace'},
   other:{en:'Outra forma',es:'Otra forma'},otherS:{en:'Revolut ou outro meio, com comprovante',es:'Revolut u otro medio, con comprobante'},
-  onlyAv:{en:'Só para mensal ou pagamento à vista',es:'Solo mensual o por adelantado'},
-  onlyCard:{en:'Só para mensal ou fidelidade de 6 meses',es:'Solo mensual o permanencia de 6 meses'},
+  onlyAv:{en:'Só no mês a mês, trimestral ou semestral',es:'Solo mes a mes, trimestral o semestral'},
+  onlyCard:{en:'Só no mês a mês ou no plano 6 meses no cartão',es:'Solo mes a mes o plan 6 meses con tarjeta'},
   soon:{en:'Em breve',es:'Próximamente'},
   cont:{en:'Continuar com ',es:'Continuar con '},
   back:{en:'Voltar e trocar o plano',es:'Volver y cambiar el plan'},
@@ -68,6 +68,19 @@ var TX={
   cardC:{en:'Crédito, pagamento único',es:'Crédito, pago único'},
   wiseC:{en:'Pague pela Wise e envie o comprovante',es:'Paga con Wise y envía el comprobante'},
   proof:{en:'Enviar comprovante',es:'Enviar comprobante'},proofS:{en:'Pagou por fora? Anexe aqui',es:'¿Pagaste por fuera? Adjúntalo aquí'},
+  swT:{en:'Trocar cartão',es:'Cambiar tarjeta'},
+  swCur:{en:'Cartão atual',es:'Tarjeta actual'},
+  swNote:{en:'Nenhum valor é cobrado agora. O novo cartão será usado nos próximos débitos e também no débito em aberto, se houver.',es:'No se cobra nada ahora. La tarjeta nueva se usará en los próximos cobros y también en el cobro pendiente, si lo hay.'},
+  swSave:{en:'Salvar novo cartão',es:'Guardar tarjeta nueva'},
+  dueL:{en:'Dia de vencimento',es:'Día de vencimiento'},
+  dueAuto:{en:'A mudança de dia vale a partir do próximo mês.',es:'El cambio de día vale desde el próximo mes.'},
+  adT:{en:'Mensalidade no piloto automático',es:'Mensualidad en piloto automático'},
+  adT6:{en:'Seus 6 meses no piloto automático',es:'Tus 6 meses en piloto automático'},
+  adB:{en:'Todo dia {d} pagamos a mensalidade neste cartão, e você não precisa lembrar de nada. Se alguma tentativa falhar, tentamos de novo e avisamos você pelo app. Quando quiser, é só trocar o cartão ou voltar ao pagamento manual.',es:'Cada día {d} pagamos la mensualidad con esta tarjeta y no tienes que acordarte de nada. Si algún intento falla, lo intentamos de nuevo y te avisamos por la app. Cuando quieras, solo cambia la tarjeta o vuelve al pago manual.'},
+  adB6:{en:'Todo dia {d} pagamos a mensalidade neste cartão, até o fim do seu período de 6 meses ({f}), e você não precisa lembrar de nada. Se alguma tentativa falhar, tentamos de novo e avisamos você pelo app. Você pode trocar o cartão quando quiser.',es:'Cada día {d} pagamos la mensualidad con esta tarjeta, hasta el final de tu período de 6 meses ({f}), y no tienes que acordarte de nada. Si algún intento falla, lo intentamos de nuevo y te avisamos por la app. Puedes cambiar la tarjeta cuando quieras.'},
+  adC:{en:'Usar este cartão para as próximas mensalidades, cobradas automaticamente todo mês',es:'Usar esta tarjeta para las próximas mensualidades, cobradas automáticamente cada mes'},
+  dueSaved:{en:'Dia alterado. Vale a partir do próximo mês.',es:'Día cambiado. Vale desde el próximo mes.'},
+  dueErr:{en:'Não foi possível alterar o dia. Tente de novo.',es:'No se pudo cambiar el día. Inténtalo de nuevo.'},
   okC:{en:'Mensalidade paga. Obrigado!',es:'Mensualidad pagada. ¡Gracias!'},
   okCB:{en:'A parcela já aparece como paga na aba Pagamentos.',es:'La cuota ya aparece como pagada en la pestaña Pagos.'}
 };
@@ -128,6 +141,13 @@ function css(){
   '.co-acc input{min-height:0;width:20px;height:20px;margin-top:1px;flex:none}',
   '.co-sec{display:flex;align-items:center;gap:6px;justify-content:center;color:var(--muted);font-size:.8rem;margin:8px 0 0;text-align:center}',
   '.co-sec .co-i{width:16px;height:16px}',
+  '.co-due{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;margin:12px 0}',
+  '.co-due .dl{display:flex;gap:6px;margin:8px 0}',
+  '.co-due .dl button{flex:1;min-height:38px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}',
+  '.co-due .dl button[aria-pressed=true]{background:var(--accent);color:#1a1a1a;border-color:var(--accent);font-weight:700}',
+  '.co-due p{margin:6px 0 0;font-size:.85rem;color:var(--muted)}',
+  '.co-auto{border:1px solid var(--accent);background:var(--bg-warning,rgba(201,161,59,.12));border-radius:14px;padding:12px;margin:12px 0 0}',
+  '.co-auto-t{display:block;font-size:1rem;margin:0 0 4px}.co-auto p{margin:0 0 10px;font-size:.88rem;color:var(--ink)}',
   '.co-go{width:100%;min-height:50px;font-weight:700;margin:10px 0 0;border-radius:999px!important;justify-content:center;gap:8px}',
   '.co-go.ghost{background:transparent;color:var(--accent)}',
   '.co-go[disabled]{opacity:.55}',
@@ -210,7 +230,9 @@ function open(box,o){
       M.push({k:'pix',t:tx('pix',L),s:pixOk?tx('pixS',L):tx('onlyAv',L),on:pixOk&&cfg.asaas,soon:pixOk&&!cfg.asaas});
       M.push({k:'card',t:tx('card',L),s:cardOk?tx('cardS',L):tx('onlyCard',L),on:cardOk&&cfg.asaas,soon:cardOk&&!cfg.asaas});
     }else{
-      M.push({k:'card',t:tx('card',L),s:tx('cardE',L),on:cfg.stripe,soon:!cfg.stripe});
+      /* euro: trimestral e semestral so por transferencia (o desconto nao cobre a taxa do cartao) */
+      var cOk=per==='mensal'||per==='cartao6';
+      M.push({k:'card',t:tx('card',L),s:cOk?tx('cardE',L):tx('onlyCard',L),on:cOk&&cfg.stripe,soon:cOk&&!cfg.stripe});
     }
     M.push({k:'wise',t:tx('wise',L),s:tx('wiseS',L),on:true});
     M.push({k:'other',t:tx('other',L),s:tx('otherS',L),on:true});
@@ -256,7 +278,7 @@ function open(box,o){
 
   function start(body){
     body.action='start';
-    if(C)body.charge_id=C.id;else{body.slug=p.slug;body.periodo=per;body.dupla=!!o.dupla;body.codigo=o.code||null;}
+    if(C){body.charge_id=C.id;if(body.metodo==='card'&&autoOn)body.autopay=true;}else{body.slug=p.slug;body.periodo=per;body.dupla=!!o.dupla;body.codigo=o.code||null;}
     return sb.functions.invoke('checkout',{body:body}).then(function(r){
       if(r&&r.error){
         var ctx=r.error.context,pr=ctx&&ctx.json?ctx.json().catch(function(){return {};}):Promise.resolve({});
@@ -326,8 +348,30 @@ function open(box,o){
 
   /* ---- cartao em reais (Asaas) ---- */
   function field(ph,attrs){var a={type:'text',class:'co-in',placeholder:ph,'aria-label':ph};Object.keys(attrs||{}).forEach(function(k){a[k]=attrs[k];});return el('input',a);}
+  var dueNow=o.dueDay?+o.dueDay:null,autoOn=false;
+  function dueBox(){
+    if(!C)return document.createTextNode('');
+    var w=el('div',{class:'co-due'}),dl=el('div',{class:'dl'}),tt=el('p',{}),ms=el('p',{'aria-live':'polite'});
+    function txt(){tt.textContent=tx('dueAuto',L).replace('{d}',dueNow||'—');}
+    [5,10,15,20,25].forEach(function(d){
+      var b=el('button',{type:'button','aria-pressed':d===dueNow?'true':'false'},String(d));
+      b.addEventListener('click',function(){
+        if(d===dueNow)return;
+        Array.prototype.forEach.call(dl.children,function(x){x.setAttribute('disabled','disabled');});
+        Promise.resolve(sb.rpc('set_due_day',{p_day:d})).then(function(r){
+          if(r&&r.error)throw r.error;
+          dueNow=d;ms.textContent=tx('dueSaved',L);txt();
+          Array.prototype.forEach.call(dl.children,function(x){x.removeAttribute('disabled');x.setAttribute('aria-pressed',x.textContent==String(d)?'true':'false');});
+        }).catch(function(){ms.textContent=tx('dueErr',L);Array.prototype.forEach.call(dl.children,function(x){x.removeAttribute('disabled');});});
+      });dl.append(b);});
+    txt();w.append(el('b',{},tx('dueL',L)),dl,tt,ms);return w;}
   function accept(eu){
-    if(C)return {node:document.createTextNode(''),ok:function(){return true;}}; /* mensalidade: o contrato ja foi aceito */
+    if(C){ /* mensalidade: o contrato ja foi aceito; aqui so se pede o aceite do debito automatico (caixa desmarcada) */
+      var fid=o.fid&&o.fid.end,bx=el('div',{class:'co-auto'}),lc=el('label',{class:'co-acc'}),kc=el('input',{type:'checkbox'});
+      kc.addEventListener('change',function(){autoOn=kc.checked;});
+      lc.append(kc,el('span',{},tx('adC',L)));
+      bx.append(el('b',{class:'co-auto-t'},tx(fid?'adT6':'adT',L)),el('p',{},tx(fid?'adB6':'adB',L).replace('{d}',dueNow||'—').replace('{f}',fid||'')),lc);
+      return {node:bx,ok:function(){return true;}};}
     var lb=el('label',{class:'co-acc'}),ck=el('input',{type:'checkbox'});
     lb.append(ck,el('span',{},tx(per==='cartao6'?'acc6':'acc',L)+(eu?tx('accEU',L):'')));
     return {node:lb,ok:function(){return ck.checked;}};}
@@ -347,7 +391,7 @@ function open(box,o){
     if(o.profile&&o.profile.name)nm.value=String(o.profile.name).toUpperCase();
     box.append(el('div',{class:'co-lbl'},tx('cdata',L)),num,el('div',{class:'co-two'},[exp,cvc]),nm,
       el('div',{class:'co-lbl'},tx('hdata',L)),el('div',{class:'co-two'},[cpf,ph]),el('div',{class:'co-two'},[cep,hn]));
-    var ac=accept(false);box.append(ac.node);
+    var ac=accept(false);box.append(dueBox(),ac.node);
     var msg=el('p',{class:'co-msg','aria-live':'polite'});
     var go=el('button',{type:'button',class:'co-go'},[ico('lock'),tx('pay',L)+money(cur,val)]);
     box.append(msg,go,el('div',{class:'co-sec'},[ico('lock'),tx('secA',L)]));
@@ -375,7 +419,7 @@ function open(box,o){
     head(tx('cardT',L));
     var mount=el('div',{class:'co-stripe'},el('div',{class:'co-wait'},[el('span',{class:'co-spin'}),el('span',{},tx('loading',L))]));
     box.append(mount);
-    var ac=accept(true);box.append(ac.node);
+    var ac=accept(true);box.append(dueBox(),ac.node);
     var msg=el('p',{class:'co-msg','aria-live':'polite'});
     var go=el('button',{type:'button',class:'co-go',disabled:'disabled'},[ico('lock'),tx('pay',L)+(months>1?money(cur,total):money(cur,val))]);
     box.append(msg,go,el('div',{class:'co-sec'},[ico('lock'),tx('secS',L)]));
@@ -470,5 +514,73 @@ function open(box,o){
     if(m0){pick=m0.k;go_(m0.k);}else choose();top();});
 }
 
-window.Checkout={open:open,TX:TX};
+/* ---------- trocar o cartao do debito automatico (sem cobranca; vale tambem para o debito em aberto) ---------- */
+function swapCard(box,o){
+  css();
+  var L=o.L==='es'?'es':'en',sb=o.sb,gw=o.gateway==='asaas'?'asaas':'stripe',cd=o.card||{};
+  function field(ph,attrs){var a={type:'text',class:'co-in',placeholder:ph,'aria-label':ph};Object.keys(attrs||{}).forEach(function(k){a[k]=attrs[k];});return el('input',a);}
+  function fail(msg,e){var t=tx('err',L);try{if(e&&e.context&&e.context.json)return e.context.json().then(function(j){msg.textContent=(j&&j.message)||t;},function(){msg.textContent=t;});}catch(x){}msg.textContent=t;}
+  box.textContent='';
+  var bk=el('button',{type:'button',class:'co-bk','aria-label':tx('back2',L)},ico('back'));
+  bk.addEventListener('click',function(){if(o.onBack)o.onBack();});
+  box.append(el('div',{class:'co-top'},[bk,el('h2',{},tx('swT',L))]));
+  box.append(el('div',{class:'co-due',style:window.CardBrand?'display:flex;align-items:center;gap:12px':null},[window.CardBrand?CardBrand.badge(cd.brand):null,el('div',null,[el('b',{},tx('swCur',L)),el('p',{},(cd.brand?String(cd.brand).toUpperCase()+' ':'')+(cd.last4?'· '+cd.last4:''))])]));
+  var msg=el('p',{class:'co-msg','aria-live':'polite'});
+  var go=el('button',{type:'button',class:'co-go',disabled:'disabled'},[ico('lock'),tx('swSave',L)]);
+  var note=el('p',{class:'co-sub'},tx('swNote',L));
+  function finish(d){if(o.onDone)o.onDone(d||{});}
+  if(gw==='stripe'){
+    var mount=el('div',{class:'co-stripe'},el('div',{class:'co-wait'},[el('span',{class:'co-spin'}),el('span',{},tx('loading',L))]));
+    box.append(mount,note,msg,go,el('div',{class:'co-sec'},[ico('lock'),tx('secS',L)]));
+    var stripe,elements;
+    var ld=window.Stripe?Promise.resolve():new Promise(function(ok,ko){var sc=document.createElement('script');sc.src='https://js.stripe.com/v3/';sc.onload=ok;sc.onerror=ko;document.head.append(sc);});
+    Promise.all([ld,sb.functions.invoke('autopay-card',{body:{gateway:'stripe',action:'setup'}})]).then(function(a){
+      var r=a[1];if(r.error||!r.data||!r.data.clientSecret)throw r.error||new Error('setup');
+      var d=r.data;stripe=window.Stripe(d.pk);
+      var cs=getComputedStyle(document.documentElement),v=function(n,f){return (cs.getPropertyValue(n)||'').trim()||f;};
+      elements=stripe.elements({clientSecret:d.clientSecret,locale:L==='es'?'es':'pt-BR',appearance:{
+        theme:document.documentElement.getAttribute('data-theme')==='light'?'stripe':'night',
+        variables:{colorPrimary:v('--accent','#f5c542'),colorBackground:v('--surface','#1d212a'),colorText:v('--ink','#f3f4f6'),colorDanger:v('--bad','#ff9e94'),borderRadius:'12px',fontFamily:'inherit'}}});
+      mount.textContent='';elements.create('payment',{layout:'tabs'}).mount(mount);go.removeAttribute('disabled');
+    }).catch(function(e){mount.textContent='';fail(msg,e);});
+    go.addEventListener('click',function(){
+      if(!elements)return;msg.textContent='';go.setAttribute('disabled','disabled');
+      stripe.confirmSetup({elements:elements,redirect:'if_required',confirmParams:{return_url:location.href.split('#')[0]}}).then(function(r){
+        if(r.error){msg.textContent=r.error.message||tx('err',L);go.removeAttribute('disabled');return;}
+        return sb.functions.invoke('autopay-card',{body:{gateway:'stripe',action:'confirm',setup_intent:r.setupIntent.id}}).then(function(c){
+          if(c.error||!c.data||!c.data.ok){fail(msg,c.error);go.removeAttribute('disabled');return;}
+          finish(c.data);});
+      }).catch(function(e){fail(msg,e);go.removeAttribute('disabled');});
+    });
+    return;}
+  /* Asaas (BRL): dados do cartao novo, tokenizados no servidor */
+  var num=field(tx('num',L),{inputmode:'numeric',autocomplete:'cc-number'}),exp=field(tx('exp',L),{inputmode:'numeric',autocomplete:'cc-exp'}),
+      cvc=field(tx('cvc',L),{inputmode:'numeric',autocomplete:'cc-csc'}),nm=field(tx('name',L),{autocomplete:'cc-name'}),
+      cpf=field(tx('cpf',L),{inputmode:'numeric'}),ph=field(tx('phone',L),{inputmode:'tel',autocomplete:'tel'}),
+      cep=field(tx('cep',L),{inputmode:'numeric',autocomplete:'postal-code'}),hn=field(tx('hnum',L));
+  num.addEventListener('input',function(){num.value=dig(num.value).slice(0,19).replace(/(\d{4})(?=\d)/g,'$1 ');});
+  exp.addEventListener('input',function(){var d=dig(exp.value).slice(0,4);exp.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d;});
+  cvc.addEventListener('input',function(){cvc.value=dig(cvc.value).slice(0,4);});
+  cpf.addEventListener('input',function(){cpf.value=dig(cpf.value).slice(0,11);});
+  cep.addEventListener('input',function(){var d=dig(cep.value).slice(0,8);cep.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;});
+  if(o.profile&&o.profile.name)nm.value=String(o.profile.name).toUpperCase();
+  go.removeAttribute('disabled');
+  box.append(el('div',{class:'co-lbl'},tx('cdata',L)),num,el('div',{class:'co-two'},[exp,cvc]),nm,
+    el('div',{class:'co-lbl'},tx('hdata',L)),el('div',{class:'co-two'},[cpf,ph]),el('div',{class:'co-two'},[cep,hn]),
+    note,msg,go,el('div',{class:'co-sec'},[ico('lock'),tx('secA',L)]));
+  go.addEventListener('click',function(){
+    if([num,exp,cvc,nm,cpf,ph,cep,hn].some(function(i){return !String(i.value).trim();})){msg.textContent=tx('fill',L);return;}
+    if(!cpfOk(dig(cpf.value))){msg.textContent=tx('badCpf',L);return;}
+    msg.textContent='';go.setAttribute('disabled','disabled');
+    sb.functions.invoke('autopay-card',{body:{gateway:'asaas',action:'setup',
+      card:{number:dig(num.value),exp:exp.value,cvc:dig(cvc.value),name:nm.value.trim()},
+      holder:{cpf:dig(cpf.value),phone:dig(ph.value),cep:dig(cep.value),number:hn.value.trim()}}}).then(function(c){
+      num.value='';cvc.value='';
+      if(c.error||!c.data||!c.data.ok){fail(msg,c.error);go.removeAttribute('disabled');return;}
+      finish(c.data);
+    },function(e){fail(msg,e);go.removeAttribute('disabled');});
+  });
+}
+
+window.Checkout={open:open,swapCard:swapCard,TX:TX};
 })();

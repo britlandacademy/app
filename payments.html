@@ -309,7 +309,7 @@ function renderChart(){
 const PMS=['Pix','Cartão','Transferência','PayPal','Dinheiro','Outro'];
 function pmSel(v){const s=el('select',{'aria-label':'Forma de pagamento'},el('option',{value:''},'—'));
   const l=PMS.slice();if(v&&!l.includes(v))l.push(v);l.forEach(x=>s.append(el('option',{value:x,selected:x===v?'selected':null},x)));return s;}
-const IC={save:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
+const IC={waive:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>',save:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
 function ib(k,label,cls){const b=el('button',{type:'button',class:'ib'+(cls?' '+cls:''),title:label,'aria-label':label});b.innerHTML=IC[k];return b;}
 function renderSubs(){
   const t=$('subs');t.textContent='';t.append(th(['Aluno','Plano','Valor mensal','Vence dia','Forma de pagamento','Observações','Desde','Ativo','Ações']));const b=el('tbody');
@@ -420,13 +420,18 @@ function rowFor(c){
   const del=ib('del','Excluir','danger');
   del.addEventListener('click',async()=>{if(await BL_DLG.confirm('Excluir esta cobrança?'))sb.from('charges').delete().eq('id',c.id).then(loadAll);});
   const s=subOf(c.sub_id),late=!c.paid_on&&c.due_date<today();
+  const dl=Math.floor((new Date(today())-new Date(c.due_date))/864e5);
+  const wv=(!c.paid_on&&(dl>5||c.late_waived))?ib('waive',c.late_waived?'Cobrar multa e juros de novo':'Perdoar multa e juros'):null;
+  if(wv)wv.addEventListener('click',async()=>{
+    const ok=c.late_waived||await BL_DLG.confirm('Perdoar a multa e os juros desta mensalidade? O aluno pagará só o valor da mensalidade.');
+    if(ok)upd(c.id,{late_waived:!c.late_waived});});
   return el('tr',{class:c.paid_on?'pd':(late?'late':'')},
     el('td',{class:'ck c'},ck),
-    el('td',{class:'nm'},flgS(subOf(c.sub_id)),nm(c),el('small',{class:(!c.paid_on&&late)?'lt':''},c.paid_on?payTxt(c):(late?'venceu '+br(c.due_date).slice(0,5)+' · '+Math.floor((new Date(today())-new Date(c.due_date))/864e5)+' dia(s) de atraso · '+(s.plan||c.note||'Avulsa'):(s.plan||c.note||'Avulsa')),/^Baixa autom/.test(c.note||'')?el('span',{class:'tag'},'automático'):null)),
+    el('td',{class:'nm'},flgS(subOf(c.sub_id)),nm(c),el('small',{class:(!c.paid_on&&late)?'lt':''},c.paid_on?payTxt(c):(late?'venceu '+br(c.due_date).slice(0,5)+' · '+Math.floor((new Date(today())-new Date(c.due_date))/864e5)+' dia(s) de atraso · '+(s.plan||c.note||'Avulsa'):(s.plan||c.note||'Avulsa')),/^Baixa autom/.test(c.note||'')?el('span',{class:'tag'},'automático'):null,(!c.paid_on&&c.late_waived)?el('span',{class:'tag'},'multa perdoada'):null)),
     el('td',{class:'vl'},el('div',{class:'mny'},el('span',{},SYM[c.currency]),inp)),
     el('td',{class:'dd c'},String(+c.due_date.slice(8))),
     el('td',{class:'n'},fmBRL(toBRL(c))),
-    el('td',{class:'ac'},c.paid_on?coinEl(c):null,del));
+    el('td',{class:'ac'},c.paid_on?coinEl(c):null,wv,del));
 }
 function renderTable(){
   const t=$('tb');t.textContent='';t.append(th(['Pago','Aluno / descrição','Valor','Vence dia','Em reais','']));

@@ -111,6 +111,22 @@ async function failCheckout(gateway: string, ref: string | null | undefined, sta
 }
 
 /* ---------------- Stripe ---------------- */
+/* guarda o cartao usado no 1o pagamento (a autorizacao do aluno ficou marcada no checkout) para os debitos dos proximos meses */
+async function saveStripeAutopay(o: any) {
+  let brand: string | null = null, last4: string | null = null;
+  try {
+    const r = await fetch(`https://api.stripe.com/v1/payment_methods/${o.payment_method}`, { headers: { authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY") || ""}` } });
+    const j = await r.json();
+    brand = j?.card?.brand ?? null; last4 = j?.card?.last4 ?? null;
+  } catch (_e) { /* so enfeite: o debito funciona sem marca e final */ }
+  const { data: ck } = await sb.from("checkouts").select("id").eq("gateway", "stripe").eq("gateway_ref", o.id).maybeSingle();
+  const { error } = await sb.from("autopay").upsert({
+    user_id: o.metadata.student_id, gateway: "stripe", customer_id: o.customer, method_ref: o.payment_method, brand, last4, active: true,
+    consent_at: new Date().toISOString(), from_checkout: ck?.id ?? null, canceled_at: null,
+  }, { onConflict: "user_id,gateway" });
+  if (error) console.error("autopay", error.message);
+}
+
 const STRIPE_SUB: Record<string, string> = { active: "active", trialing: "active", past_due: "past_due", unpaid: "past_due", canceled: "canceled", paused: "paused", incomplete: "incomplete", incomplete_expired: "canceled" };
 
 async function stripeEvent(ev: any) {
@@ -146,6 +162,7 @@ async function stripeEvent(ev: any) {
     }
     case "payment_intent.succeeded": {
       if (o.invoice) return "ignored"; // pagamento de fatura de assinatura: tratado em invoice.paid
+      if (o.metadata?.autopay === "1" && o.payment_method && o.customer && UUID.test(o.metadata?.student_id || "")) await saveStripeAutopay(o); // 1o pagamento com a caixa de debito automatico marcada
       return (await markCheckout("stripe", o.id, true)) ? "ok" : "ignored";
     }
     case "payment_intent.payment_failed": {
