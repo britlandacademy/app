@@ -15,7 +15,7 @@ var ERR={ja_existe:'Já existe uma aba com esse nome.',modelo_nao_encontrado:'Ab
 /* aluno novo, em qualquer Etapa: a primeira aula é Onboarding (ele conhece o curso) */
 function onb(rows,es){var r=(rows||[]).slice();if(es&&r.length&&!/^\s*ONBOARDING/i.test(r[0].c||'')){r[0]=Object.assign({},r[0],{c:'ONBOARDING / '+r[0].c});}return r;}
 function create(sb,c,done){
-  var ES=c.course==='es',PP=ES?window.BL_PLANS_ES:window.BL_PLANS,P=PP&&PP[c.stage];if(!P){done('Plano '+(ES?'da Etapa ':'do Stage ')+c.stage+' indisponível.');return;}
+  var ES=c.course==='es',PP=ES?window.BL_PLANS_ES:window.BL_PLANS,P=PP&&PP[c.stage];if(!P){done('Plano '+(ES?'da Etapa ':'do Estágio ')+c.stage+' indisponível.');return;}
   var tab=c.name+(c.vip?' VIP':'')+(ES?' - ETP ':' - STG ')+c.stage,first=String(c.name).split(' ')[0];
   var pl={sheetName:tab,lesson:1,action:'newStudent',tabName:tab,template:ES?TPL_ES:TPL_EN,firstName:first,vip:!!c.vip,stage:c.stage,lessonsText:P.lessons,plan:onb(P.rows,ES),start:ymd(c.start_at)+'T'+hm(c.start_at)};
   if(c.fee)pl.fee=c.fee;
@@ -30,17 +30,17 @@ function card(sb,p,ltr,su,hdr,vipDef,startAt,done){
           fee=su&&su.amount?money(su.amount,su.currency)+' / '+(su.due_day?ord(su.due_day)+' of every month':'month'):'',
           c=el('div','ns-c'),b=el('div','ns-b',hdr),i=el('div','ns-i'),
           r1=el('div','ns-r'),inN=el('input');inN.type='text';inN.value=nm;inN.setAttribute('aria-label','Nome na aba');
-          var sel=el('select');sel.setAttribute('aria-label','Stage');var o0=el('option','','Stage…');o0.value='';sel.appendChild(o0);
-          var ES=p.course==='es';for(var s=1;s<=(ES?6:12);s++){var o=el('option','',(ES?'Etapa ':'Stage ')+s);o.value=s;if(s===st)o.selected=true;sel.appendChild(o);}
+          var sel=el('select');sel.setAttribute('aria-label','Estágio');var o0=el('option','','Estágio…');o0.value='';sel.appendChild(o0);
+          var ES=p.course==='es';for(var s=1;s<=(ES?6:12);s++){var o=el('option','',(ES?'Etapa ':'Estágio ')+s);o.value=s;if(s===st)o.selected=true;sel.appendChild(o);}
           var vip=el('input');vip.type='checkbox';vip.checked=!!vipDef;var vl=el('label','','VIP (aula individual)');vl.insertBefore(vip,vl.firstChild);
           r1.appendChild(inN);r1.appendChild(sel);r1.appendChild(vl);i.appendChild(r1);
-          var info=[];if(ltr)info.push('Teste de nível: Stage '+ltr.stage+(ltr.total?' ('+ltr.score+'/'+ltr.total+')':''));info.push(fee?('Mensalidade: '+fee):'Mensalidade: não encontrada em Pagamentos');
+          var info=[];if(ltr)info.push('Teste de nível: '+(ES?'Etapa ':'Estágio ')+ltr.stage+(ltr.total?' ('+ltr.score+'/'+ltr.total+')':''));info.push(fee?('Mensalidade: '+fee):'Mensalidade: não encontrada em Pagamentos');
           i.appendChild(el('div','ns-m',info.join(' · ')));
           var msg=el('div','ns-m'),r2=el('div','ns-r'),go=el('button','ag-btn','Criar aba na planilha');go.type='button';r2.appendChild(go);i.appendChild(r2);i.appendChild(msg);c.appendChild(b);c.appendChild(i);
-          go.onclick=function(){var stg=Number(sel.value);if(!stg){msg.textContent='Escolha o Stage.';return;}
+          go.onclick=function(){var stg=Number(sel.value);if(!stg){msg.textContent='Escolha o Estágio.';return;}
             var tab=inN.value.trim()+(vip.checked?' VIP':'')+(ES?' - ETP ':' - STG ')+stg;
             var run=function(){go.disabled=true;msg.textContent='Criando…';
-            create(sb,{uid:uid,name:inN.value.trim(),vip:vip.checked,stage:stg,course:p.course,start_at:startAt,fee:fee},function(e,t){if(e){go.disabled=false;msg.textContent=e;}else{msg.textContent='Aba criada ✅ '+t;go.hidden=true;if(done)done(t);}});};var q='Criar a aba "'+tab+'" na planilha?';if(window.BL_DLG)BL_DLG.confirm(q,{danger:false}).then(function(k){if(k)run();});else if(window.confirm(q))run();};
+            create(sb,{uid:uid,name:inN.value.trim(),vip:vip.checked,stage:stg,course:p.course,start_at:startAt,fee:fee},function(e,t){if(e){go.disabled=false;msg.textContent=e;}else{msg.textContent='Aba criada: '+t;go.hidden=true;if(done)done(t);}});};var q='Criar a aba "'+tab+'" na planilha?';if(window.BL_DLG)BL_DLG.confirm(q,{danger:false}).then(function(k){if(k)run();});else if(window.confirm(q))run();};
           return c;
 }
 function form(sb,uid,done){
@@ -65,7 +65,7 @@ function mount(w,before,evl,stu,sb){
     var pf={};(R[3].data||[]).forEach(function(x){pf[x.id]=x;});
     tn.forEach(function(x){(x.ids||[]).forEach(function(uid){
       if(linked[uid]||!pf[uid]||!stu.some(function(q){return q.id===uid;}))return;
-      var c=card(sb,pf[uid],lt[uid],sb_[uid],'🆕 Aluno novo · TN em '+dm(x.start_at)+' às '+hm(x.start_at),(x.ids||[]).length<2,x.start_at);before.parentNode.insertBefore(c,before);
+      var c=card(sb,pf[uid],lt[uid],sb_[uid],'Aluno novo · TN em '+dm(x.start_at)+' às '+hm(x.start_at),(x.ids||[]).length<2,x.start_at);before.parentNode.insertBefore(c,before);
     });});
   },function(){});
 }

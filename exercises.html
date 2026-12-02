@@ -571,8 +571,8 @@ function duoLesson(L,auto){
     const pool=ex.type==='match'?shuffle(ex.items.map(i=>i.a)):null;
     return {title:ex.title,
       pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
-      items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,make:()=>BUILD[ex.type](it,'duo'+ex.id+'i'+(i+1),i+1,pool)})),
-      save:(r,t)=>{const att={l:L.id,e:ex.id,s:r,t:t,at:Date.now()};me().attempts.push(att);return Gate.saveAttempt('ex',att);}};
+      items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,nobank:ex.type==='ldict',make:()=>BUILD[ex.type](it,'duo'+ex.id+'i'+(i+1),i+1,pool)})),
+      save:(r,t)=>{const att={l:L.id,e:ex.id,s:r,t:t,at:Date.now(),mode:(ex.type==='listen'||ex.type==='ldict')?'listening':'reading'};me().attempts.push(att);return Gate.saveAttempt('ex',att);}};
   }),onDone:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,false));refreshAfterAttempt(L);}});
 }
 
@@ -582,7 +582,7 @@ function revGroup(ex){
   if(ex.type==='mixed'&&!ex.fixed){const mcs=ex.items.filter(x=>x.k==='mc');let bag=[];mcs.forEach(x=>{if(!bag.length)bag=shuffle(x.opts.map((_,j)=>j));x._pos=bag.pop();});}
   return {title:ex.title,
     pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
-    items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'rv'+ex.id+'i'+(i+1),i+1,pool)}))};
+    items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,nobank:ex.type==='ldict'||it.k==='ldict',make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'rv'+ex.id+'i'+(i+1),i+1,pool)}))};
 }
 function revStart(){Review.run({tab:'grammar',cands:l=>{const L=BYID[l];return L?L.ex.map(revGroup):[];}});}
 

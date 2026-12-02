@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <title>Ejercicios de repaso · Britland Academy</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="es_ES"><meta property="og:title" content="Britland Academy · Ejercicios de repaso"><meta property="og:description" content="Ejercicios de repaso de las lecciones del curso Callan."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/espanol/check.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Ejercicios de repaso"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Ejercicios de repaso"><meta name="twitter:description" content="Ejercicios de repaso de las lecciones del curso Callan."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta name="description" content="Ejercicios de repaso de las lecciones del curso Callan."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="es_ES"><meta property="og:title" content="Britland Academy · Ejercicios de repaso"><meta property="og:description" content="Ejercicios de repaso de las lecciones del curso Callan."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/espanol/check.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Ejercicios de repaso"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Ejercicios de repaso"><meta name="twitter:description" content="Ejercicios de repaso de las lecciones del curso Callan."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-es-check.jpg"><meta name="description" content="Ejercicios de repaso de las lecciones del curso Callan."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#381215">
 <script src="../js/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -161,7 +161,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 .rwtxt label{display:block;font-size:.85rem;color:var(--muted);margin:0 0 4px}
 .rwtxt input.txt{width:12em;max-width:100%}
 </style>
-<link rel="stylesheet" href="../js/fonts.css"><link rel="stylesheet" href="../js/brandmark.css" data-blwm="1"><link rel="stylesheet" href="../js/theme.css"><link rel="stylesheet" href="js/palette.css"><link rel="stylesheet" href="../js/home2.css"><link rel="stylesheet" href="../js/ex2.css"><link rel="stylesheet" href="../js/wm.css">
+<link rel="stylesheet" href="../js/fonts.css"><link rel="stylesheet" href="../js/brandmark.css" data-blwm="1"><link rel="stylesheet" href="../js/theme.css"><link rel="stylesheet" href="js/palette.css"><link rel="stylesheet" href="../js/home2.css"><link rel="stylesheet" href="../js/wm.css"><link rel="stylesheet" href="../js/ex2.css">
 
 <a class="skip" href="#app">Ir al contenido</a>
 <div class="wrap">
@@ -250,7 +250,7 @@ function ctxEl(c){
   if(c.num)return el('span',{class:'big ctx',role:'img','aria-label':c.l+' '+c.num},c.num);
   return null;
 }
-function sitEl(t){return t?el('p',{class:'sit'},'Situation: ',el('i',{},t)):null;}
+function sitEl(t){return t?el('p',{class:'sit'},'Situación: ',el('i',{},t)):null;}
 
 /* ---------- itens por tipo ---------- */
 // cada builder devolve {nodes, get(), lock()}; get() -> {ok,warn,msg,model}
@@ -259,19 +259,19 @@ function bFix(it,id,n){
   const A={type:'text',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'};
   const inp=el('input',Object.assign({id:id,class:'txt'},A));
   const full=el('input',Object.assign({id:id+'-f',class:'txt'},A));
-  const hint=el('p',{class:'wdhint'},'Tap the wrong word.');
-  const box=el('div',{class:'wdbox',hidden:true},el('label',{for:id,class:'wdlab'},'Write only the correct word:'),inp);
-  const fullBox=el('div',{class:'wdbox',hidden:true},el('label',{for:id+'-f',class:'wdlab'},'Write the whole sentence:'),full);
-  const row=el('div',{class:'wdrow',role:'group','aria-label':'Sentence'});
+  const hint=el('p',{class:'wdhint'},'Toca la palabra incorrecta.');
+  const box=el('div',{class:'wdbox',hidden:true},el('label',{for:id,class:'wdlab'},'Escribe solo la palabra correcta:'),inp);
+  const fullBox=el('div',{class:'wdbox',hidden:true},el('label',{for:id+'-f',class:'wdlab'},'Escribe la frase completa:'),full);
+  const row=el('div',{class:'wdrow',role:'group','aria-label':'Frase'});
   let mode='tap';
   const btns=words.map((w,i)=>{const b=el('button',{type:'button',class:'wd','aria-pressed':'false'},w);
     b.addEventListener('click',()=>{if(b.disabled)return;if(sel.has(i))sel.delete(i);else sel.add(i);b.setAttribute('aria-pressed',String(sel.has(i)));b.classList.toggle('x',sel.has(i));box.hidden=!sel.size;hint.hidden=!!sel.size;if(sel.size)inp.focus();});
     row.append(b);return b;});
-  const alt=el('button',{type:'button',class:'wdalt'},'Type the whole sentence instead');
+  const alt=el('button',{type:'button',class:'wdalt'},'Escribir la frase completa');
   alt.addEventListener('click',()=>{mode='full';row.hidden=true;box.hidden=true;hint.hidden=true;fullBox.hidden=false;alt.hidden=true;full.focus();});
   const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),hint,row,box,fullBox,alt];
   const build=()=>{if(mode==='full')return full.value;const first=Math.min(...sel),out=[];words.forEach((w,i)=>{if(i===first)out.push(inp.value.trim());else if(!sel.has(i))out.push(w);});return out.join(' ').replace(/\s+/g,' ').trim();};
-  return {fx:{words:words,sel:sel,inp:inp,box:box,hint:hint,lab:box.firstChild},nodes,get:()=>{if(mode==='tap'&&!sel.size)return {ok:false,msg:'Tap the wrong word and write the correct one.',model:it.ans[0]};const r=evalAns(build(),it.ans);r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;full.disabled=true;alt.disabled=true;btns.forEach(b=>{b.disabled=true;});}};
+  return {fx:{words:words,sel:sel,inp:inp,box:box,hint:hint,lab:box.firstChild},nodes,get:()=>{if(mode==='tap'&&!sel.size)return {ok:false,msg:'Toca la palabra incorrecta y escribe la correcta.',model:it.ans[0]};const r=evalAns(build(),it.ans);r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;full.disabled=true;alt.disabled=true;btns.forEach(b=>{b.disabled=true;});}};
 }
 function bType(it,id,n){
   if(it.shown)return bFix(it,id,n);
@@ -294,9 +294,9 @@ function bCloze(it,id,n){
   return {nodes,get:()=>{
     const t=inp.value.trim(),nt=norm(t);
     const model=parts[0]+it.ans[0]+parts[1];
-    if(!t)return {ok:false,msg:'No answer.',model:model};
+    if(!t)return {ok:false,msg:'Sin respuesta.',model:model};
     const hit=it.ans.some(a=>norm(a)===nt);
-    return hit?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
+    return hit?{ok:true,model:model}:{ok:false,msg:'Revisa la respuesta correcta.',model:model};
   },lock:()=>{inp.disabled=true;}};
 }
 function bMc(it,id,n){
@@ -310,15 +310,15 @@ function bMc(it,id,n){
   return {nodes:[ctxEl(it.ctx),sitEl(it.sit),fs],get:()=>{
     const k=radios.findIndex(r=>r.checked);
     const ci=opts.findIndex(o=>o.c),model=(it.lettered?'abc'[ci]+') ':'')+opts[ci].t;
-    if(k<0)return {ok:false,msg:'Choose an option.',model:model};
-    return opts[k].c?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
+    if(k<0)return {ok:false,msg:'Elige una opción.',model:model};
+    return opts[k].c?{ok:true,model:model}:{ok:false,msg:'Revisa la respuesta correcta.',model:model};
   },lock:()=>radios.forEach(r=>{r.disabled=true;})};
 }
 function bTf(it,id,n){
   const name=id+'-r';
   const rs=[];
   const fs=el('fieldset',{},el('legend',{class:'q'},it.q),
-    el('p',{class:'shown'},'Answer: ',el('b',{style:'font-family:var(--font-display)'},it.shown)));
+    el('p',{class:'shown'},'Respuesta: ',el('b',{style:'font-family:var(--font-display)'},it.shown)));
   const box=el('div',{class:'tf'});
   [['v','Correcto'],['f','Incorrecto']].forEach(p=>{const r=el('input',{type:'radio',name:name,id:id+'-'+p[0],value:p[0]});rs.push(r);
     box.append(el('label',{class:'opt',for:id+'-'+p[0]},r,el('span',{},p[1])));});
@@ -328,7 +328,7 @@ function bTf(it,id,n){
     const model=it.ok?it.shown:it.fix;
     if(!k)return {ok:false,msg:'Elige Correcto o Incorrecto.',model:model,tf:true,right:it.ok};
     const ok=(k.value==='v')===it.ok;
-    return {ok:ok,model:model,tf:true,right:it.ok,msg:ok?'':(it.ok?'This answer is right.':'This answer is wrong.')};
+    return {ok:ok,model:model,tf:true,right:it.ok,msg:ok?'':(it.ok?'Esta respuesta es correcta.':'Esta respuesta es incorrecta.')};
   },lock:()=>rs.forEach(r=>{r.disabled=true;})};
 }
 function pickOf(id,label,opts,badge){
@@ -395,16 +395,16 @@ function bRw(it,id,n){
     box.append(el('label',{class:'opt',for:id+'-'+p[0]},r,el('span',{},p[1])));});
   fs.append(box);
   const inp=el('input',{type:'text',id:id+'-f',class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
-  const wrap=el('div',{class:'rwtxt'},el('label',{for:id+'-f'},'If it is wrong, write the correct word:'),inp);
+  const wrap=el('div',{class:'rwtxt'},el('label',{for:id+'-f'},'Si es incorrecta, escribe la palabra correcta:'),inp);
   return {nodes:[fs,wrap],get:()=>{
     const k=rs.find(r=>r.checked);
     const model=it.ok?'Correcto':'Incorrecto: '+it.from+' → '+it.fix[0];
     if(!k)return {ok:false,msg:'Elige Correcto o Incorrecto.',model:model};
-    if(it.ok)return k.value==='r'?{ok:true,model:model}:{ok:false,msg:'This sentence is right.',model:model};
-    if(k.value==='r')return {ok:false,msg:'This sentence is wrong.',model:model};
+    if(it.ok)return k.value==='r'?{ok:true,model:model}:{ok:false,msg:'Esta frase es correcta.',model:model};
+    if(k.value==='r')return {ok:false,msg:'Esta frase es incorrecta.',model:model};
     const t=inp.value.trim();
-    if(!t)return {ok:false,msg:'Write the correct word.',model:model};
-    return it.fix.some(a=>norm(a)===norm(t))?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
+    if(!t)return {ok:false,msg:'Escribe la palabra correcta.',model:model};
+    return it.fix.some(a=>norm(a)===norm(t))?{ok:true,model:model}:{ok:false,msg:'Revisa la respuesta correcta.',model:model};
   },lock:()=>{rs.forEach(r=>{r.disabled=true;});inp.disabled=true;}};
 }
 const BUILD={rw:bRw,yn:bYn,type:bType,fix:bType,transform:bTransform,cloze:bCloze,mc:bMc,tf:bTf,order:bOrder,match:bMatch};
@@ -487,8 +487,8 @@ function doneCard(L,ex,k){
   return el('section',{class:'card done','aria-labelledby':ex.id+'-h'},
     el('p',{class:'lab'},ex.lab||('Ejercicio '+(k+1)+' de '+L.ex.length)),
     el('h2',{id:ex.id+'-h'},ex.title),
-    el('p',{class:'ok-line'},'✔ Completed · best score: '+b+' of '+ex.items.length),
-    el('div',{class:'btnrow'},el('button',{type:'button',class:'btn ghost',onclick:()=>place(L,ex,k,true)},'Redo')));
+    el('p',{class:'ok-line'},'✔ Completado · mejor puntuación: '+b+' de '+ex.items.length),
+    el('div',{class:'btnrow'},el('button',{type:'button',class:'btn ghost',onclick:()=>place(L,ex,k,true)},'Repetir')));
 }
 function place(L,ex,k,forceActive){
   const node=(!forceActive&&best(ex.id)!==undefined)?doneCard(L,ex,k):buildEx(L,ex,k);
@@ -509,8 +509,8 @@ function mountLesson(L){
   const big=el('p',{class:'big-score','aria-live':'polite'});
   const msg=el('p',{class:'msgtotal','aria-live':'polite'});
   const actions=el('div',{class:'btnrow'});
-  const card=el('section',{class:'card total','aria-label':'Result for '+L.title},
-    el('p',{class:'lab'},'Result'),el('h2',{},'Score for '+L.title),big,bar,msg,actions);
+  const card=el('section',{class:'card total','aria-label':'Resultado de '+L.title},
+    el('p',{class:'lab'},'Resultado'),el('h2',{},'Puntuación de '+L.title),big,bar,msg,actions);
   panel.append(el('h2',{class:'sep'},L.title),el('p',{class:'sub'},L.sub),gridEl,card);
   lessonUI[L.id]={panel:panel,barFill:barFill,bar:bar,big:big,msg:msg,actions:actions};
   updateLesson(L);
@@ -529,7 +529,7 @@ function updateLesson(L){
   else if(nxt)m='¡'+L.title+' completado! '+nxt.title+' ya está abierto.';
   else m='¡Excelente! Has completado todos los ejercicios de repaso disponibles.';
   if(st.complete&&nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Ir a '+nxt.title));
-  u.actions.append(el('button',{type:'button',class:'btn ghost',onclick:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,true));window.scrollTo({top:0});}},'Start over'));
+  u.actions.append(el('button',{type:'button',class:'btn ghost',onclick:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,true));window.scrollTo({top:0});}},'Volver a empezar'));
   u.msg.textContent=m;
 }
 function refreshAfterAttempt(L){updateLesson(L);renderTabs();renderHistory();setTimeout(()=>cvCele(Covers.stageOf(L.id)),700);}

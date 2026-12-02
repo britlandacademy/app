@@ -473,10 +473,10 @@ function playWb(L,i,rate,msg){
 function bJ(L,d,id){
   const rows=d.items.map((t,i)=>{
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Write what you hear'});
-    const play=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,1,msg)},'🔊 Listen');
-    const slow=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,.75,msg)},'🐢 Slowly');
+    const play=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,1,msg)},'Listen');
+    const slow=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,.75,msg)},'Slowly');
     const msg=el('span',{class:'hint'});
-    return {nodes:[el('div',{class:'btnrow tight'},play,slow,msg),inp],
+    return {nodes:[el('div',{class:'btnrow tight dict'},play,slow,msg),inp],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write what you hear.',model:t};return norm(inp.value)===norm(t)?{ok:true,model:t,warn:inp.value.trim().replace(/[.!?]+$/,'')!==inp.value.trim()&&!/[.!?]$/.test(inp.value.trim())?'':''}:{ok:false,msg:'Check the model answer.',model:t};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -520,7 +520,7 @@ function bKW(L,d,id){
   const rows=d.items.map((it,i)=>{
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt inl',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false','aria-label':'Missing words'});
     const sp=blankSplit(it.t),model=it.ok[0];
-    return {nodes:[el('p',{class:'q'},it.s),el('p',{class:'q'},el('b',{},it.k)),el('p',{class:'q'},sp[0],inp,sp[1])],
+    return {nodes:[el('p',{class:'q kw'},it.s),el('p',{class:'q'},el('b',{},it.k)),el('p',{class:'cloze'},sp[0],inp,sp[1])],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write the missing words.',model:model};const v=norm(inp.value);return it.ok.some(a=>norm(a)===v)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -530,7 +530,7 @@ function bWF(L,d,id){
   const rows=d.items.map((it,i)=>{
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt inl',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false','aria-label':'Correct form of the word'});
     const sp=blankSplit(it.s),model=it.ok[0];
-    return {nodes:[el('p',{class:'q'},sp[0],inp,sp[1]),el('p',{class:'hint'},'Word: ',el('b',{},it.b))],
+    return {nodes:[el('p',{class:'cloze wf'},sp[0],inp,sp[1]),el('p',{class:'hint'},'Word: ',el('b',{},it.b))],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write the word.',model:model};const v=norm(inp.value);return it.ok.some(a=>norm(a)===v)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -644,13 +644,14 @@ function gameAuto(L){if(!L||!window.Duo||!Duo.game()||_auto[L.id]||(window.Revie
 function duoLesson(L,auto){
   const groups=[];
   secsOf(L).forEach(s=>{
-    const d=L.wb[s],id=exId(L,s);
+    const d=L.wb[s],id=exId(L,s),builder=KB[d.kind]||BUILD[s];
+    const probe=builder(L,d,'duo'+id);
     if(auto&&best(id)!==undefined)return;
-    const spec=(KB[d.kind]||BUILD[s])(L,d,'duo'+id);
-    if(spec.free)return;   // free writing stays in the normal page
-    groups.push({title:d.title,pre:()=>spec.pre,
-      items:spec.rows.map((r,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:d.kind==='mistake'||(!d.kind&&s==='D'),ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>r})),
-      save:(right)=>{const att={l:L.id,e:id,s:right,t:secTotal(L,s),at:Date.now()};me().attempts.push(att);return Gate.saveAttempt('ex',att);}});
+    if(probe.free)return;   // free writing stays in the normal page
+    const noB=d.kind==='mistake'||d.kind==='dict'||d.kind==='wf'||d.kind==='kw'||(!d.kind&&(s==='D'||s==='J'));
+    groups.push({title:d.title,pre:()=>builder(L,d,'duop'+id).pre,
+      items:probe.rows.map((_,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:noB,ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>builder(L,d,'duo'+id+'_'+i+'_'+Math.random().toString(36).slice(2,6)).rows[i]})),
+      save:(right)=>{const att={l:L.id,e:id,s:right,t:secTotal(L,s),at:Date.now(),mode:(d.kind==='dict'||(!d.kind&&s==='J'))?'listening':'reading'};me().attempts.push(att);return Gate.saveAttempt('ex',att);}});
   });
   if(!groups.length)return;
   Duo.start({station:(window.Metro&&Metro.info)?Metro.info('New York',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n?()=>showTab(String(n.id)):null;},groups:groups,onDone:()=>{secsOf(L).forEach(s=>place(L,s,false));updateLesson(L);renderTabs();renderHistory();setTimeout(()=>cvCele(Covers.stageOf(L.id)),700);}});
@@ -659,11 +660,12 @@ function duoLesson(L,auto){
 function revCands(l){
   const L=LESSONS.find(x=>x.id===l);if(!L)return [];
   return secsOf(L).map(s=>{
-    const d=L.wb[s],id=exId(L,s);let spec;
-    try{spec=(KB[d.kind]||BUILD[s])(L,d,'rv'+id);}catch(e){return null;}
-    if(!spec||spec.free||!spec.rows||!spec.rows.length)return null;
-    return {title:d.title,pre:()=>spec.pre,
-      items:spec.rows.map((r,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:d.kind==='mistake'||(!d.kind&&s==='D'),ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>r}))};
+    const d=L.wb[s],id=exId(L,s),builder=KB[d.kind]||BUILD[s];let probe;
+    try{probe=builder(L,d,'rv'+id);}catch(e){return null;}
+    if(!probe||probe.free||!probe.rows||!probe.rows.length)return null;
+    const noB=d.kind==='mistake'||d.kind==='dict'||d.kind==='wf'||d.kind==='kw'||(!d.kind&&(s==='D'||s==='J'));
+    return {title:d.title,pre:()=>builder(L,d,'rvp'+id).pre,
+      items:probe.rows.map((_,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:noB,ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>builder(L,d,'rv'+id+'_'+i+'_'+Math.random().toString(36).slice(2,6)).rows[i]}))};
   }).filter(Boolean);
 }
 function revStart(){Review.run({tab:'workbook',cands:revCands});}

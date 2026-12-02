@@ -1,13 +1,17 @@
-/* Callan Español palette (burgundy). Loaded after ../js/theme.css; the shared files hold the layout. */
-:root:root:root:root{
-  --bg:#150f10;--card:#221819;--surface:#291e1f;--ink:#f6f3f3;--muted:#b6a4a5;--line:#402f30;
-  --accent:#f5c542;--accent-ink:#111111;--chip:#362728;--band:#221819;--band-ink:#ffffff;--band-muted:#b6a4a5;
+/* Callan Español palette (burgundy + gold). Loaded after ../js/theme.css; unified across all ES screens. */
+:root:root:root:root,:root[data-theme="dark"]:root:root:root{
+  --bg:#1F0C0D;--card:#311114;--surface:#3D1619;--ink:#F6F1E7;--muted:#C8B6B7;--mut:#C8B6B7;--line:#562F32;
+  --accent:#E8B84A;--accent-ink:#381215;--acc:#E8B84A;--hl:#E8B84A;--hli:#381215;--link:#F0C766;
+  --chip:#4E1C20;--band:#311114;--band-ink:#ffffff;--band-muted:#C8B6B7;--band1:#8F1F27;--band2:#381215;--gold2:#F0C766;
+  --nav-bg:rgba(56,18,21,.95);--nav-line:#6e3136;--focus:#F0C766;--gold-ink:#F0C766;
   color-scheme:dark}
 :root[data-theme="light"]:root:root:root{
-  --bg:#f7f3f3;--card:#ffffff;--surface:#ffffff;--ink:#1f1415;--muted:#4f5663;--line:#dfd4d5;
-  --accent:#1f1415;--accent-ink:#ffffff;--chip:#eee7e8;--band:#221819;--band-ink:#ffffff;--band-muted:#b6a4a5;
+  --bg:#F7F3EA;--card:#FFFFFF;--surface:#FFFFFF;--ink:#381215;--muted:#6A5052;--mut:#6A5052;--line:#DDD3BF;
+  --accent:#E8B84A;--accent-ink:#381215;--acc:#E8B84A;--hl:#E8B84A;--hli:#381215;--link:#9B1C24;
+  --chip:#EFE6D2;--band:#381215;--band-ink:#ffffff;--band-muted:#C8B6B7;--band1:#8F1F27;--band2:#381215;--gold2:#F0C766;
+  --nav-bg:rgba(56,18,21,.95);--nav-line:#6e3136;--focus:#8a5a08;--gold-ink:#734b06;
   color-scheme:light}
-.band{background:linear-gradient(135deg,#322425,#221819)!important;border:1px solid var(--line)!important;border-radius:14px!important}
-:root[data-theme="light"] a:not(.btn):not(.card){color:#1f1415}
+.band,.head{background:linear-gradient(135deg,var(--band1),var(--band2))!important;border:0!important;border-radius:14px!important}
+:root[data-theme="light"] a:not(.btn):not(.card):not(.g-btn){color:var(--link)}
 html[data-theme="light"] .g-ov .bl-name b{color:#4d1217}
-.head .bl-name b{color:var(--ink)}
+.head .bl-name b{color:#fff}

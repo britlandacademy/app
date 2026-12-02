@@ -7,7 +7,7 @@
     carnaval: 'Sexta a terça de Carnaval (automático)', pascoa: 'Quinta antes a segunda depois da Páscoa (automático)',
     'feria-abril': 'Semana da Feria de Abril (automático)', thanksgiving: 'Semana do Thanksgiving (automático)',
     'aniversario-aluno': 'No aniversário de cada aluno (1 vez por dia)', 'aniversario-escola': 'No aniversário da escola',
-    'stage-concluido': 'Ao concluir um Stage (em breve)'
+    'stage-concluido': 'Ao concluir um Estágio (em breve)'
   };
   var CUR = { en: 'Inglês', es: 'Espanhol', 'en,es': 'Inglês e espanhol' };
   var st = document.createElement('style'); st.textContent = '.fxr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.fxr label{display:flex;gap:8px;align-items:center;font-weight:700;min-width:0}.fxr .fxl{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;white-space:nowrap}.fxr .fxl input{width:52px;min-height:36px;padding:2px 4px;font:inherit;text-align:center;-moz-appearance:textfield}.fxr .fxl input::-webkit-outer-spin-button,.fxr .fxl input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.fxr .fxc{color:var(--mut);font-size:.8rem;font-weight:600}.fxr button{white-space:nowrap;flex:none}'; document.head.append(st);
@@ -63,7 +63,7 @@
         msg.textContent = 'Salvo. Os alunos veem a mudança na próxima abertura do app.'; msg.className = 'msg ok';
       });
     });
-    box.append(el('p', { class: 'hint' }, 'Efeitos que aparecem sobre o logo na tela de carregamento. Desligue os que não quiser e ajuste as datas. O aluno também pode desligar tudo em “Animations and sounds” no menu do perfil.'),
+    box.append(el('p', { class: 'hint' }, 'Efeitos que aparecem sobre o logo na tela de carregamento. Desligue os que não quiser e ajuste as datas. O aluno também pode desligar tudo em “Animações e sons” no menu do perfil.'),
       el('div', { class: 'row', style: 'align-items:center;gap:8px;margin:8px 0' }, el('b', {}, 'Aniversário da escola: '), sd, '/', sm, el('span', { class: 'hint' }, '(dia/mês)')),
       list, el('div', { class: 'row', style: 'margin-top:10px' }, save), msg);
     sb.from('app_settings').select('value').eq('key', 'loading_fx').maybeSingle().then(function (r) {

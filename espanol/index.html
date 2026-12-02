@@ -2,7 +2,7 @@
 <html translate="no" lang="es"><head><meta charset="utf-8">
 <meta name="google" content="notranslate"><script src="../js/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Britland Academy</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Britland Academy</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#381215">
 <meta name="description" content="Seu hub de estudos: participe das aulas ao vivo, descubra seu nível, resolva exercícios e acesse todos os conteúdos do curso">
 <!-- Open Graph (WhatsApp, Facebook, LinkedIn) · image: JPG, 1200x630 px, under 300 KB, absolute https URL -->
 <meta property="og:type" content="website">
@@ -183,7 +183,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
   prog(3,Object.keys(deleSet).length,24,Object.keys(deleSet).length+' de 24 pruebas');
   try{(function(){var l=0;for(var i=0;i<avail.length;i++){if(best[avail[i]]===undefined){l=avail[i];break;}}l=l||upto||1;var stg=1,r0=STAGES[0];STAGES.forEach(function(r,k){if(l>=r[0]&&l<=r[1]){stg=k+1;r0=r;}});
     var av=avail.filter(function(x){return x>=r0[0]&&x<=r0[1];}),dn=av.filter(function(x){return best[x]!==undefined;}).length;
-    Home2.profile(document.querySelector('a.card.hp'),{name:(ctx.profile&&ctx.profile.name)||'',avatar:ctx.profile&&ctx.profile.avatar,uid:(ctx.profile&&ctx.profile.id)||(ctx.user&&ctx.user.id)||'',line:'Callan Espa\u00f1ol \u00b7 Stage '+stg+' \u00b7 '+(av.length?Math.round(dn/av.length*100):0)+'%'});})();}catch(e){}
+    Home2.profile(document.querySelector('a.card.hp'),{name:(ctx.profile&&ctx.profile.name)||'',avatar:ctx.profile&&ctx.profile.avatar,uid:(ctx.profile&&ctx.profile.id)||(ctx.user&&ctx.user.id)||'',line:'Callan Espa\u00f1ol \u00b7 Etapa '+stg+' \u00b7 '+(av.length?Math.round(dn/av.length*100):0)+'%'});})();}catch(e){}
   var next=0;for(var i=0;i<avail.length;i++){if(best[avail[i]]===undefined){next=avail[i];break;}}
   var realSt=1;STAGES.forEach(function(r,k){if(Math.max(upto,1)>=r[0])realSt=k+1;});
   var BK=null,BA=[{kind:'check',label:'Repaso',href:'check.html'}];

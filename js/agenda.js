@@ -336,19 +336,24 @@ function admin(box,lg){
   var w=el('div','ag');box.textContent='';box.appendChild(w);
   function msg(t){var m=w.querySelector('.ag-m');if(!m){m=el('p','ag-s ag-m');w.appendChild(m);}m.textContent=t||'';}
   function render(st,rows,gr){
-    w.textContent='';w.appendChild(el('h2','',T('aTitle')));
+    w.textContent='';
+    var desk=el('div','ag-desk'),colMain=el('div','ag-main ag-card'),colSide=el('div','ag-side');
+    var syncCard=el('div','ag-card');
+    syncCard.appendChild(el('h2','',T('aTitle')));
     var conn=st&&st.connected;
-    w.appendChild(el('p','ag-s',conn?T('aOn',st.calendar||''):T('aOff')));
-    if(conn&&st.last_sync)w.appendChild(el('p','ag-s',T('last',new Date(st.last_sync).toLocaleString(loc()))));
-    if(st&&st.last_error)w.appendChild(el('p','ag-s',T('err',st.last_error)));
+    syncCard.appendChild(el('p','ag-s',conn?T('aOn',st.calendar||''):T('aOff')));
+    if(conn&&st.last_sync)syncCard.appendChild(el('p','ag-s',T('last',new Date(st.last_sync).toLocaleString(loc()))));
+    if(st&&st.last_error)syncCard.appendChild(el('p','ag-s',T('err',st.last_error)));
     var acts=el('div','ag-acts'),b1=el('button','ag-btn'+(conn?' alt':''),conn?T('reconn'):T('conn'));b1.type='button';
     b1.onclick=function(){b1.disabled=true;msg(T('busy'));Gate.sb.functions.invoke('gcal-auth',{body:{}}).then(function(r){var u=r&&r.data&&r.data.url;if(u)location.href=u;else{b1.disabled=false;msg(T('fail'));}},function(){b1.disabled=false;msg(T('fail'));});};
     acts.appendChild(b1);
     if(conn){var b2=el('button','ag-btn',T('sync'));b2.type='button';b2.onclick=function(){b2.disabled=true;msg(T('busy'));Gate.sb.functions.invoke('gcal-sync',{body:{force:true}}).then(function(){refresh();},function(){b2.disabled=false;msg(T('fail'));});};acts.appendChild(b2);}
-    w.appendChild(acts);
+    syncCard.appendChild(acts);
+    colSide.appendChild(syncCard);
+    desk.appendChild(colMain);desk.appendChild(colSide);w.appendChild(desk);
     var evs={},eo=[];
     (rows||[]).forEach(function(x){var k=String(x.id).split(':')[0];if(!evs[k]){evs[k]={k:k,title:x.title,start_at:x.start_at,end_at:x.end_at,ids:[]};eo.push(k);}if(x.user_id)evs[k].ids.push(x.user_id);});
-    w.appendChild(el('h2','','Próximas aulas'));w.appendChild(el('p','ag-s','Toque numa aula para ver os detalhes, marcar a presença e enviar reforço.'));
+    colMain.appendChild(el('h2','','Próximas aulas'));colMain.appendChild(el('p','ag-s','Clique em uma aula para ver detalhes, marcar a presença e enviar reforço.'));
     var tzA='America/Sao_Paulo',dkA=function(i){try{return new Date(i).toLocaleDateString('en-CA',{timeZone:tzA});}catch(e){return String(i).slice(0,10);}},todA=dkA(Date.now()),tmrA=dkA(Date.now()+864e5);
     var NC=window.NextClass,evl=eo.map(function(k){return evs[k];}),nowA=Date.now(),stu=(gr&&gr.students)||[],S=null,filt='all';
     var valid=function(x){return x.ids.filter(function(i){return stu.some(function(q){return q.id===i;});});};
@@ -362,9 +367,9 @@ function admin(box,lg){
       if(n){var m=/LESSON\s*(\d+)/i.exec(n.contents||'');if(m)t.push('Lição '+m[1]);if(n.newWords&&n.newWords.from!=null)t.push(NC.pf(n.newWords));if(n.review&&n.review.from!=null)t.push('revisão '+NC.pf(n.review));}
       else if(c.lesson){t.push('Lição '+c.lesson);if(c.lastWord)t.push('parou em '+c.lastWord);}return t.join(' · ');}
     function pillsFor(x,isPast){var v=valid(x),box=el('span'),att=(S&&S.att[x.k])||{};
-      if(!v.length){box.appendChild(pill('⚠ sem aluno ligado','bad'));return box;}
+      if(!v.length){box.appendChild(pill('Sem aluno vinculado','bad'));return box;}
       if(isPast){v.forEach(function(u){var a=att[u],nm=(stu.filter(function(q){return q.id===u;})[0]||{}).name||'';nm=String(nm).split(' ')[0];
-        box.appendChild(a?pill((v.length>1?nm+' · ':'')+(a.status==='came'?'✔ veio':a.status==='late'?'⏱ atrasou '+(a.late_min||'')+' min':a.status==='ns'?'NS · faltou':'Conversation'),a.status==='ns'?'bad':a.status==='late'?'warn':'ok'):pill((v.length>1?nm+' · ':'')+'presença pendente','warn'));});return box;}
+        box.appendChild(a?pill((v.length>1?nm+' · ':'')+(a.status==='came'?'Veio':a.status==='late'?'Atrasou '+(a.late_min||'')+' min':a.status==='ns'?'Faltou':'Conversação'),a.status==='ns'?'bad':a.status==='late'?'warn':'ok'):pill((v.length>1?nm+' · ':'')+'presença pendente','warn'));});return box;}
       if(S){var last=0;v.forEach(function(u){S.attempts.forEach(function(a){if(a.user_id===u){var t=new Date(a.created_at).getTime();if(t>last)last=t;}});});
         if(v.length===1){var dd=last?Math.floor((nowA-last)/864e5):999;if(dd>=5)box.appendChild(pill(dd>=999?'ainda não estudou':dd+' dias sem estudar','bad'));else box.appendChild(pill(dd===0?'estudou hoje':dd===1?'estudou ontem':'estudou há '+dd+' dias','ok'));}
         else if(v.length>1)box.appendChild(pill(v.length+' alunos'));}
@@ -378,7 +383,7 @@ function admin(box,lg){
     function itemEl(x,isPast){var v=valid(x),hl=holOf(x),it=el('div','ag2-it'+(!v.length?' bad':'')+(hl.length?' ag2-hol':'')),hd=el('div','ag2-hd'),mn=el('button','ag2-main');mn.type='button';mn.setAttribute('aria-expanded','false');
       if(hl.length)hl.forEach(function(t){it.appendChild(el('div','ag2-holband',t));});
       var mid=el('div');mid.style.minWidth='0';var ttl=el('div','ag2-tt',x.title||'Aula');
-      if(NC&&NC.tzTag){var tg=null;v.forEach(function(u){if(!tg)tg=NC.tzTag(TZm[u],x.start_at);});if(tg){var pl=el('span','ag2-crpill','\uD83C\uDF0D '+tg.city+' \u00b7 '+tg.hm);pl.style.marginLeft='6px';pl.title='Fuso do aluno: '+tg.tz+' ('+tg.diff+')';ttl.appendChild(pl);}}
+      if(NC&&NC.tzTag){var tg=null;v.forEach(function(u){if(!tg)tg=NC.tzTag(TZm[u],x.start_at);});if(tg){var pl=el('span','ag2-crpill',tg.city+' \u00b7 '+tg.hm);pl.style.marginLeft='6px';pl.title='Fuso do aluno: '+tg.tz+' ('+tg.diff+')';ttl.appendChild(pl);}}
       mid.appendChild(ttl);
       var nmL=el('div','ag2-sub');v.forEach(function(i,k){if(k)nmL.appendChild(document.createTextNode(', '));var f=flagOf(gr,i);if(f)nmL.appendChild(f);nmL.appendChild(document.createTextNode(sname(gr,i)));});if(v.length)mid.appendChild(nmL);
       var il=infoLine(x);if(il&&!isPast)mid.appendChild(el('div','ag2-sub',il));mid.appendChild(pillsFor(x,isPast));
@@ -387,7 +392,7 @@ function admin(box,lg){
       if(!isPast){var a2=el('a','ag2-q go','Zoom');a2.href=(NC&&NC.zoom)||'#';a2.target='_blank';a2.rel='noopener';hd.appendChild(a2);}
       hd.appendChild(el('span','ag2-chev','›'));it.appendChild(hd);
       hd.style.cursor='pointer';hd.onclick=function(e){if(e.target.closest&&e.target.closest('a,button'))return;mn.click();};
-      (function(){var tot=0;v.forEach(function(u){tot+=(CR[u]||[]).length;});if(tot){var rw=el('div','ag2-crrow'),pl=el('button','ag2-crpill','↺ '+tot+(tot>1?' aulas a repor':' aula a repor'));pl.type='button';pl.onclick=function(){crUI(x,v);};rw.appendChild(pl);it.appendChild(rw);}})();
+      (function(){var tot=0;v.forEach(function(u){tot+=(CR[u]||[]).length;});if(tot){var rw=el('div','ag2-crrow'),pl=el('button','ag2-crpill',tot+(tot>1?' aulas a repor':' aula a repor'));pl.type='button';pl.onclick=function(){crUI(x,v);};rw.appendChild(pl);it.appendChild(rw);}})();
       var det=null;mn.onclick=function(){if(!v.length){if(gr)assignUI(gr,x);return;}
         if(det){det.hidden=!det.hidden;mn.setAttribute('aria-expanded',String(!det.hidden));return;}
         det=el('div','ag2-det');it.appendChild(det);mn.setAttribute('aria-expanded','true');det.textContent='Carregando…';
@@ -410,15 +415,15 @@ function admin(box,lg){
       var lastD=null,shown=0,cap=filt==='all'?40:999;
       U.forEach(function(x){if(shown>=cap)return;var d=dkA(x.start_at);if(d!==lastD){lastD=d;lst.appendChild(el('div','ag2-day',dlab(x.start_at)));}lst.appendChild(itemEl(x,false));shown++;});
       if(P.length){lst.appendChild(el('div','ag2-day','Aulas recentes · marque a presença'));P.forEach(function(x){lst.appendChild(itemEl(x,true));});}}
-    w.appendChild(lst);draw();
-    try{if(window.BL_NS&&Gate.profile&&Gate.profile.is_admin&&!/\/espanol\//.test(location.pathname))window.BL_NS.mount(w,lst,evl,stu,Gate.sb);}catch(e){}
+    colMain.appendChild(lst);draw();
+    try{if(window.BL_NS&&Gate.profile&&Gate.profile.is_admin&&!/\/espanol\//.test(location.pathname))window.BL_NS.mount(colMain,lst,evl,stu,Gate.sb);}catch(e){}
     function loadCR(){try{Gate.sb.from('class_credits').select('id,user_id,title,class_at,cancelled_at').is('made_up_at',null).order('cancelled_at').then(function(r){CR={};((r&&r.data)||[]).forEach(function(c){(CR[c.user_id]=CR[c.user_id]||[]).push(c);});draw();},function(){});}catch(e){}}
     loadCR();
     try{Gate.sb.from('profiles').select('id,tz').not('tz','is',null).then(function(r){((r&&r.data)||[]).forEach(function(c){TZm[c.id]=c.tz;});draw();},function(){});}catch(e){}
     try{Gate.sb.from('contracts').select('user_id,country').then(function(r){((r&&r.data)||[]).forEach(function(c){var k=window.BL_HOL?window.BL_HOL.cc(c.country):null;CCm[c.user_id]=k||(c.country?'XX':null);});draw();},function(){});}catch(e){}
     if(NC&&NC.summaries){NC.summaries(Gate.sb,evl,stu).then(function(r){S=r;draw();},function(){});}
     if(/[?&]gcal=ok/.test(location.search))msg(T('ok'));
-    if(gr){requestsUI(gr);availUI(gr);groupsUI(gr);}
+    if(gr){requestsUI(gr);availUI(gr,colSide);groupsUI(gr);}
   }
   var edit=null;
   window.Agenda.change=function(x,mode,names,ids,after){return changeUI(x,mode,names,ids,after);}; // usado pela tela Fechar a aula
@@ -468,7 +473,7 @@ function admin(box,lg){
       if(mode==='move'){if(!inp.value){m.textContent='Escolha o novo horário.';return;}pl.start=new Date(inp.value).toISOString();pl.force=force;}
       go.disabled=back.disabled=true;m.textContent=T('busy');
       Gate.sb.functions.invoke('gcal-admin',{body:pl}).then(function(r){var q=r&&r.data;
-        if(q&&q.ok){m.textContent=mode==='ask'?'Aviso enviado ao aluno ✅':mode==='move'?'Aula remarcada ✅':'Aula cancelada ✅';try{if(after)after();}catch(e){}setTimeout(function(){Gate.sb.functions.invoke('gcal-sync',{body:{force:true}}).then(close,close);},700);return;}
+        if(q&&q.ok){m.textContent=mode==='ask'?'Aviso enviado ao aluno.':mode==='move'?'Aula remarcada.':'Aula cancelada.';try{if(after)after();}catch(e){}setTimeout(function(){Gate.sb.functions.invoke('gcal-sync',{body:{force:true}}).then(close,close);},700);return;}
         go.disabled=back.disabled=false;var e=q&&q.error;
         if(e==='conflict'){force=true;go.textContent='Remarcar mesmo assim';m.textContent='Já existe aula perto desse horário ('+fmt(q.at)+'). Toque de novo para confirmar mesmo assim.';}
         else if(e==='bad_time')m.textContent='Escolha um horário no futuro.';
@@ -516,8 +521,8 @@ function admin(box,lg){
     (rh||w).appendChild(sec);
   }
   var WD=[[1,'Segunda'],[2,'Terça'],[3,'Quarta'],[4,'Quinta'],[5,'Sexta'],[6,'Sábado'],[0,'Domingo']];
-  function availUI(gr){
-    var sec=el('div','ag-g');sec.appendChild(el('h2','','Sua disponibilidade'));
+  function availUI(gr,hostSide){
+    var sec=el('div','ag-g ag-card');sec.style.marginTop='0';sec.appendChild(el('h2','','Sua disponibilidade'));
     sec.appendChild(el('p','ag-s','Horários em que o aluno pode marcar ou remarcar (horário de Brasília). Aulas de 50 min, de hora em hora a partir do início de cada faixa. Aulas e pedidos já existentes ficam ocupados.'));
     var m=el('p','ag-s ag-m','');m.setAttribute('role','status');
     var SH={1:'Seg',2:'Ter',3:'Qua',4:'Qui',5:'Sex',6:'Sáb',0:'Dom'};
@@ -550,7 +555,7 @@ function admin(box,lg){
     var f=el('div','ag-acts'),dd=el('input','ag-in'),nt=el('input','ag-in'),bb=el('button','ag-btn alt','Bloquear data');dd.type='date';nt.placeholder='Motivo (opcional)';nt.setAttribute('aria-label','Motivo');bb.type='button';
     bb.onclick=function(){if(!dd.value){m.textContent='Escolha a data.';return;}bb.disabled=true;Gate.sb.from('availability_blocks').insert({day:dd.value,note:nt.value||null}).then(function(q){if(q&&q.error){bb.disabled=false;m.textContent='Essa data já está bloqueada.';}else refresh();},function(){bb.disabled=false;m.textContent=T('fail');});};
     f.appendChild(dd);f.appendChild(nt);f.appendChild(bb);sec.appendChild(f);sec.appendChild(m);
-    w.appendChild(sec);
+    (hostSide||w).appendChild(sec);
   }
   function groupsUI(gr){
     var host=document.getElementById('groupsBox');if(host)host.textContent=''; // no painel, as turmas ficam na aba Alunos
