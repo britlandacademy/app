@@ -4,13 +4,8 @@
    SB_ANON = chave anon do projeto.  Lê UMA aba por vez, nunca a planilha inteira. */
 var P_ = PropertiesService.getScriptProperties();
 
-/* Web App: ?key=...&sheetName=NOME  ->  JSON da aba pedida (somente ela). */
-function doGet(e) {
-  var p = (e && e.parameter) || {};
-  if (!P_.getProperty('PLAN_KEY') || p.key !== P_.getProperty('PLAN_KEY')) return json_({ ok: false, error: 'forbidden' });
-  if (!p.sheetName) return json_({ ok: false, error: 'sheetName-required' });
-  return json_(readTab_(p.sheetName));
-}
+/* Web App de leitura desativado: a chave ia no endereço. A sincronização usa só syncAll(). */
+function doGet() { return json_({ ok: false, error: 'disabled' }); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function readTab_(name) {
   var sh = SpreadsheetApp.getActive().getSheetByName(name);

@@ -163,7 +163,11 @@ Deno.serve(async (req) => {
     if (!P) return out({ error: "periodo" }, 400);
     if (!allowed(cur, per, metodo)) return out({ error: "forma" }, 400);
     /* dupla: 10% so no Fluency Club; descontos nao acumulam, vale o maior */
-    const dupla = !!b.dupla && fam(slug) === "fluency-club" ? 10 : 0;
+    let dupla = 0;
+    if (b.dupla && fam(slug) === "fluency-club") { // so com o vinculo ativo que o professor criou em Pagamentos
+      const { data: dl } = await admin.from("promo_links").select("id").eq("kind", "dupla").eq("active", true).or(`owner_id.eq.${user.id},partner_id.eq.${user.id}`).limit(1);
+      if (dl?.length) dupla = 10;
+    }
     const off = Math.max(P.off, dupla);
     via = dupla > P.off ? "dupla-10" : (P.off ? `${per}-${P.off}` : null);
     months = P.months; plano = plan.nome;
@@ -202,6 +206,8 @@ Deno.serve(async (req) => {
     if (op && op.total_centavos === total && (!op.pix_expires_at || new Date(op.pix_expires_at).getTime() > Date.now() + 36e5))
       return out({ id: op.id, kind: "pix", payload: op.pix_payload, image: op.pix_image, expires: op.pix_expires_at, total });
   }
+  if (cur === "BRL" && !cpfOk(onlyDigits(b.cpf || b.holder?.cpf))) return out({ error: "cpf" }, 400);
+
   const { data: prof } = await admin.from("profiles").select("name,email").eq("id", user.id).maybeSingle();
   const name = String(b.holder?.name || prof?.name || user.email || "Aluno").slice(0, 100);
   const email = String(prof?.email || user.email || "");
@@ -213,7 +219,11 @@ Deno.serve(async (req) => {
   }).select("id").single();
   if (e0) return out({ error: "db" }, 500);
   const upd = (o: Record<string, unknown>) => admin.from("checkouts").update(o).eq("id", ck.id);
-  if (refCode && refAmb) await admin.from("referrals").insert({ ambassador_id: refAmb, referred_name: name, source: "code", status: "pending", note: `código ${refCode} · checkout #${ck.id}` });
+  /* uma indicacao por aluno e codigo: novas tentativas de checkout nao repetem o registro */
+  const { count: refBefore } = refCode
+    ? await admin.from("checkouts").select("id", { count: "exact", head: true }).eq("user_id", user.id).like("desconto", "%ref-%").ilike("codigo", refCode).lt("id", ck.id)
+    : { count: 0 };
+  if (refCode && refAmb && !refBefore) await admin.from("referrals").insert({ ambassador_id: refAmb, referred_name: name, source: "code", status: "pending", note: `código ${refCode} · checkout #${ck.id}` });
   /* assinatura Asaas criada com o valor da 1a cobranca (com desconto do convite); volta ao valor cheio so para as proximas */
   const restoreSub = async (id: string) => {
     if (!refCents) return;
@@ -225,7 +235,6 @@ Deno.serve(async (req) => {
     /* ================= Asaas (BRL) ================= */
     if (cur === "BRL") {
       const cpf = onlyDigits(b.cpf || b.holder?.cpf);
-      if (!cpfOk(cpf)) { await upd({ status: "failed", erro: "cpf" }); return out({ error: "cpf" }, 400); }
       // cliente: reaproveita o do aluno se ja existir
       const { data: prev } = await admin.from("checkouts").select("gateway_customer_id").eq("user_id", user.id).eq("gateway", "asaas").not("gateway_customer_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
       let customer = prev?.gateway_customer_id as string | undefined;

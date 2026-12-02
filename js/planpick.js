@@ -203,8 +203,16 @@ function mount(box,o){
     .then(function(r){
       var rows=(r&&r.data)||[];
       if(r&&r.error||!rows.length){wrap.textContent='';wrap.append(el('p',{class:'hint'},tx('nop',L)));return;}
-      draw(wrap,rows,sb,L,o);
+      duplaCheck(sb).then(function(ok){o.duplaOk=ok;draw(wrap,rows,sb,L,o);});
     },function(){wrap.textContent='';wrap.append(el('p',{class:'hint'},tx('nop',L)));});
+}
+
+/* a dupla so vale para quem o professor ligou em Pagamentos ("estuda junto com"); a tabela fica no schema public (vale para o app ES) */
+function duplaCheck(sb){
+  return new Promise(function(done){
+    try{(sb.schema?sb.schema('public'):sb).from('promo_links').select('id').eq('kind','dupla').eq('active',true).limit(1)
+      .then(function(r){done(!!(r&&r.data&&r.data.length));},function(){done(false);});}catch(e){done(false);}
+  });
 }
 
 function draw(wrap,rows,sb,L,o){
@@ -288,7 +296,7 @@ function draw(wrap,rows,sb,L,o){
     /* dupla e indicacao: a dupla so existe no Fluency Club, que e o plano de ate 2 alunos */
     var pc=hc;
     pc.append(el('div',{class:'pp-h'},tx('promo',L)));
-    if(fam(p.slug)==='fluency-club'){
+    if(o.duplaOk&&fam(p.slug)==='fluency-club'){
       var lb=el('label',{style:'display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:.95rem'});
       var ck=el('input',{type:'checkbox',style:'min-height:0;width:20px;height:20px;margin-top:2px'});
       if(dupla)ck.setAttribute('checked','checked');

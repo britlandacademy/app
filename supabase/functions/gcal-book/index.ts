@@ -148,7 +148,24 @@ const brDay = (iso: string) => new Date(Date.parse(iso) - 3 * 3600e3);
 const WDN = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 // aplica um pedido (remarcar, aula nova, reposicao ou aula fixa) na agenda e no banco. Usado pela decisao do professor e pela confirmacao automatica.
-async function applyRequest(r: any, link: any, reqId?: string): Promise<{ ok: boolean; error?: string }> {
+// reposicao: reserva o credito mais antigo ANTES de criar a aula (a troca so vale se o credito ainda estiver livre)
+async function takeCredit(uid: string): Promise<string | null> {
+  const { data: cc } = await db.from("class_credits").select("id").eq("user_id", uid).is("made_up_at", null).order("cancelled_at").limit(5);
+  for (const c of cc || []) {
+    const { data: got } = await db.from("class_credits").update({ made_up_at: new Date().toISOString() }).eq("id", c.id).is("made_up_at", null).select("id");
+    if (got?.length) return c.id;
+  }
+  return null;
+}
+async function applyRequest(r: any, link: any, reqId?: string, needCredit = false): Promise<{ ok: boolean; error?: string }> {
+  if (r.kind !== "makeup") return await doApply(r, link, reqId);
+  const credit = await takeCredit(r.user_id);
+  if (!credit && needCredit) return { ok: false, error: "no_credit" };
+  let done = false;
+  try { const res = await doApply(r, link, reqId); done = res.ok; return res; }
+  finally { if (!done && credit) await db.from("class_credits").update({ made_up_at: null }).eq("id", credit); }
+}
+async function doApply(r: any, link: any, reqId?: string): Promise<{ ok: boolean; error?: string }> {
   const now = new Date().toISOString();
   const s = Date.parse(r.new_start), e = Date.parse(r.new_end);
   const busy = await loadBusy(reqId);
@@ -181,10 +198,6 @@ async function applyRequest(r: any, link: any, reqId?: string): Promise<{ ok: bo
     return { ok: true };
   }
   await db.from("lessons").upsert({ id: c.id + ":" + r.user_id, user_id: r.user_id, title: ev.summary, start_at: r.new_start, end_at: r.new_end, meet_url: ZOOM, is_group: false, updated_at: now });
-  if (r.kind === "makeup") { // a reposicao consome o credito mais antigo
-    const { data: cc } = await db.from("class_credits").select("id").eq("user_id", r.user_id).is("made_up_at", null).order("cancelled_at").limit(1);
-    if (cc && cc[0]) await db.from("class_credits").update({ made_up_at: now }).eq("id", cc[0].id);
-  }
   return { ok: true };
 }
 
@@ -252,8 +265,8 @@ Deno.serve(async (req) => {
         return json({ ok: true, id: ins.id, auto: false, weekly: true });
       }
       // aula avulsa: confirma na hora se o horario estiver livre
-      const res = await applyRequest(row, link);
-      if (!res.ok) return json({ ok: false, error: "slot_taken" });
+      const res = await applyRequest(row, link, undefined, !me?.is_admin);
+      if (!res.ok) return json({ ok: false, error: res.error === "no_credit" ? "no_credit" : "slot_taken" });
       await db.from("lesson_requests").insert({ ...row, status: "approved", decided_at: new Date().toISOString() });
       await tNote(uid, kind === "reschedule" ? " remarcou a aula de " + fmtP(old_start!) + " para " + fmtP(start) : kind === "makeup" ? " marcou uma reposição: " + fmtP(start) : " marcou uma aula nova: " + fmtP(start));
       return json({ ok: true, auto: true });

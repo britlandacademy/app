@@ -2,7 +2,7 @@
 //   Aviso: 5 dias antes do vencimento, com o valor em destaque. Em real, se o aluno ja tem cadastro no Asaas (CPF de um pagamento anterior),
 //          gera uma cobranca Pix da parcela e poe o QR Code e o copia e cola no e-mail; senao, so o botao para pagar no app.
 //   Recibo: quando a parcela fica paga (no app, pelo Pix do e-mail ou baixa manual), envia o recibo com o botao para baixar o PDF no app.
-// Roda pelo agendamento (cron pay-mail-hourly), so entre 9h e 19h de Brasilia. Deploy com verify_jwt = false: nao recebe dados,
+// Roda pelo agendamento (cron pay-mail-hourly), so entre 9h e 19h de Brasilia. Deploy com verify_jwt = false; exige x-cron-secret ou service role. Nao recebe dados,
 // so envia o que esta pendente, e cada e-mail e registrado em notif_log (pay_email / paid_email) para nunca repetir.
 // Segredos: SMTP_USER, SMTP_PASS, MAIL_FROM (os mesmos do e-mail de aniversario), ASAAS_API_KEY.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -176,7 +176,19 @@ async function sentSet(kind: string, ids: number[]) {
   return new Set((data || []).map((x: any) => x.ref));
 }
 
+// so o agendamento (cabecalho x-cron-secret, guardado no Vault) ou a service role podem chamar
+async function cronOk(req: Request) {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (key && req.headers.get("authorization") === "Bearer " + key) return true;
+  const s = req.headers.get("x-cron-secret");
+  if (!s) return false;
+  const { data } = await sb.rpc("cron_ok", { p: s });
+  return data === true;
+}
+const deny = () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
+
 Deno.serve(async (req) => {
+  if (!(await cronOk(req))) return deny();
   const body = await req.json().catch(() => ({}));
   const h = nowBR().getUTCHours();
   if (!body.force && (h < 9 || h >= 19)) return out({ skipped: "fora do horario" });

@@ -70,8 +70,11 @@ async function logSent(rows: any[], sentFlags: number[]) {
 }
 
 // ---- e-mail de feliz aniversário (visual A do livro de estilo). Só roda se o segredo SMTP_PASS existir. ----
-// Segredos: SMTP_USER, SMTP_PASS (senha de app do Gmail), MAIL_FROM (ex.: Britland Academy <contact@britlandacademy.co.uk>), MAIL_LANG (pt no inglês; es no espanhol).
-const SHIELD = "https://www.britlandacademy.co.uk/app/img/britland-shield-email.png";
+// Segredos: SMTP_USER, SMTP_PASS (senha de app do Gmail), MAIL_LANG (pt no inglês; es no espanhol).
+// Remetente: teacher@ (cadastrado em "Enviar e-mail como" no Gmail da escola); MAIL_FROM_TEACHER troca, se precisar.
+const BDAY_FROM = Deno.env.get("MAIL_FROM_TEACHER") || "Britland Academy <teacher@britlandacademy.co.uk>";
+// logo no Storage do Supabase (enviado pela funcao pay-mail): o Gmail nao consegue buscar a imagem no site, que fica atras do Cloudflare
+const SHIELD = Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/pix-qr/brand/britland-shield-v1.png";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 function birthdayMail(name: string, lang: string) {
   const es = lang === "es", n = esc(name || (es ? "alumno" : "aluno"));
@@ -82,7 +85,7 @@ function birthdayMail(name: string, lang: string) {
   return { subject: T.sub, html, text: `${T.h}\n${T.e}\n\n${T.p1}\n${T.p2}\n\n${T.ab}\nPaulo Sérgio Cruz · Britland Academy` };
 }
 async function sendBirthdayEmails() {
-  const pass = Deno.env.get("SMTP_PASS"), user = Deno.env.get("SMTP_USER");
+  const pass = (Deno.env.get("SMTP_PASS") || "").replace(/\s/g, ""), user = Deno.env.get("SMTP_USER");
   if (!pass || !user) return { skipped: "sem SMTP_PASS" };
   const { data, error } = await sb.rpc("due_birthday_emails");
   if (error) return { error: error.message };
@@ -96,7 +99,7 @@ async function sendBirthdayEmails() {
     try {
       const cm = await courseMap([r.user_id]);
       const m = birthdayMail(r.first_name, cm.get(r.user_id) === "es" ? "es" : (Deno.env.get("MAIL_LANG") || "pt"));
-      await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: r.email, subject: m.subject, content: m.text, html: m.html });
+      await client.send({ from: BDAY_FROM, to: r.email, subject: m.subject, content: m.text, html: m.html });
       await sb.from("notif_log").insert({ user_id: r.user_id, kind: "birthday_email", ref: year });
       sent++;
     } catch (_e) { /* tenta de novo na próxima rodada */ }
@@ -105,7 +108,19 @@ async function sendBirthdayEmails() {
   return { due: rows.length, sent };
 }
 
+// so o agendamento (cabecalho x-cron-secret, guardado no Vault) ou a service role podem chamar
+async function cronOk(req: Request) {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (key && req.headers.get("authorization") === "Bearer " + key) return true;
+  const s = req.headers.get("x-cron-secret");
+  if (!s) return false;
+  const { data } = await sb.rpc("cron_ok", { p: s });
+  return data === true;
+}
+const deny = () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
+
 Deno.serve(async (req) => {
+  if (!(await cronOk(req))) return deny();
   const body = await req.json().catch(() => ({}));
 
   if (body.mode === "teacher") {
