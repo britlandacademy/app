@@ -34,7 +34,10 @@
         g.append(el('b', {}, p[1]), f.BRL, f.EUR, el('div', {}, [f.xfer, x]));
       });
       var d = D.disc || {}, pr = D.promo || {};
-      var fd = { c6b: inp(d.cartao6_BRL), c6e: inp(d.cartao6_EUR), a3: inp(d.avista3), a6: inp(d.avista6) };
+      var fd = { c6b: inp(d.cartao6_BRL), c6e: inp(d.cartao6_EUR), c12b: inp(d.cartao12_BRL), c12e: inp(d.cartao12_EUR), a6: inp(d.avista6), a12: inp(d.avista12) };
+      var dp = D.dupla || {}, fdp = { b: inp(dp.BRL), e: inp(dp.EUR), x: inp(dp.xfer, '0.01') }, dpx = el('span', { class: 'pr-x' });
+      function updDp() { var e = num(fdp.e.value), x = num(fdp.x.value); dpx.textContent = (e != null && x != null) ? ' Wise, Revolut ou IBAN: €' + (e - x).toFixed(2).replace('.', ',') + ' por aluno' : ''; }
+      [fdp.e, fdp.x].forEach(function (i) { i.addEventListener('input', updDp); }); updDp();
       var fp = { until: el('input', { type: 'date', value: pr.until ? dayOf(pr.until) : '' }), c6b: inp(pr.cartao6_BRL), a6: inp(pr.avista6) };
       function lab(t, i) { return el('label', {}, [t, i]); }
       var save = el('button', { type: 'button' }, 'Salvar preços');
@@ -43,9 +46,13 @@
         PL.forEach(function (p) { var f = F[p[0]], b = num(f.BRL.value), e = num(f.EUR.value), x = num(f.xfer.value);
           if (b == null || e == null || x == null || x >= e) bad = 'Confira os valores de ' + p[1] + ': o desconto precisa ser menor que o preço em euro.';
           out.plans[p[0]] = { nome: p[1], BRL: b, EUR: e, xfer: x }; });
-        var a = [num(fd.c6b.value), num(fd.c6e.value), num(fd.a3.value), num(fd.a6.value)];
+        var a = [num(fd.c6b.value), num(fd.c6e.value), num(fd.c12b.value), num(fd.c12e.value), num(fd.a6.value), num(fd.a12.value)];
         if (a.some(function (v) { return v == null || v > 50; })) bad = 'Os descontos precisam estar entre 0 e 50%.';
-        out.disc = { cartao6_BRL: a[0], cartao6_EUR: a[1], avista3: a[2], avista6: a[3] };
+        out.disc = { cartao6_BRL: a[0], cartao6_EUR: a[1], cartao12_BRL: a[2], cartao12_EUR: a[3], avista3: (D.disc && D.disc.avista3) || 5, avista6: a[4], avista12: a[5] };
+        var db = num(fdp.b.value), de = num(fdp.e.value), dx = num(fdp.x.value);
+        if (db == null || de == null || dx == null || dx >= de) bad = 'Confira o preço da dupla: o desconto da transferência precisa ser menor que o preço no cartão.';
+        out.dupla = { BRL: db, EUR: de, xfer: dx };
+        if (D.ref) out.ref = D.ref;
         var pb = num(fp.c6b.value), pa = num(fp.a6.value);
         if (fp.until.value) { if (pb == null || pa == null || pb > 50 || pa > 50) bad = 'Confira os percentuais da promoção (0 a 50%).'; out.promo = { until: untilOf(fp.until.value), cartao6_BRL: pb, avista6: pa }; }
         else out.promo = { until: '2000-01-01T03:00:00Z', cartao6_BRL: 0, avista6: 0 };
@@ -63,7 +70,9 @@
       box.append(
         el('h3', { class: 'pr-sub' }, 'Planos mensais'), g,
         el('h3', { class: 'pr-sub' }, 'Descontos por forma de pagamento (%)'),
-        el('div', { class: 'pr-g2' }, [lab('Cartão 6 meses, Brasil', fd.c6b), lab('Cartão 6 meses, Europa', fd.c6e), lab('3 meses à vista', fd.a3), lab('6 meses à vista', fd.a6)]),
+        el('div', { class: 'pr-g2' }, [lab('Cartão 6 meses, Brasil', fd.c6b), lab('Cartão 6 meses, Europa', fd.c6e), lab('Cartão 12 meses, Brasil', fd.c12b), lab('Cartão 12 meses, Europa', fd.c12e), lab('6 meses à vista', fd.a6), lab('12 meses à vista', fd.a12)]),
+        el('h3', { class: 'pr-sub' }, 'Dupla no Fluency Club (preço por aluno)'),
+        el('div', { class: 'pr-g2' }, [lab('Reais (R$)', fdp.b), lab('Euro, cartão (€)', fdp.e), lab('Desconto transferência (€)', fdp.x)]), dpx,
         el('h3', { class: 'pr-sub' }, 'Promoção'),
         el('p', { class: 'hint' }, 'Vale até o fim do dia escolhido, no horário de Brasília. Deixe a data em branco para não ter promoção.'),
         el('div', { class: 'pr-g2' }, [lab('Última data', fp.until), lab('Cartão 6 meses, Brasil (%)', fp.c6b), lab('6 meses à vista (%)', fp.a6)]),

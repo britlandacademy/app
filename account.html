@@ -252,7 +252,7 @@ async function pays0(flash){
   const today=iso(new Date());
   /* multa, juros e cashback: o banco calcula (charge_quote); aqui so se guarda dias de atraso e se o desconto esta liberado */
   /* fidelidade de 6 meses: o aceite do debito automatico cita a data final */
-  let FID=null,FIDP=null;try{const q=await sb.from('contracts').select('periodo,start_date,plan').maybeSingle();const k=q&&q.data;if(k&&k.periodo==='cartao6'&&k.start_date){FIDP=k.plan;const d=new Date(k.start_date+'T12:00:00');d.setMonth(d.getMonth()+6);FID={end:('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()};}}catch(e){}
+  let FID=null,FIDP=null;try{const q=await sb.from('contracts').select('periodo,start_date,plan').maybeSingle();const k=q&&q.data;if(k&&(k.periodo==='cartao6'||k.periodo==='cartao12')&&k.start_date){FIDP=k.plan;const d=new Date(k.start_date+'T12:00:00');d.setMonth(d.getMonth()+(k.periodo==='cartao12'?12:6));FID={end:('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()};}}catch(e){}
   const QTX={};
   const QT={};try{await Promise.all(ch.filter(x=>!x.paid_on).map(x=>sb.rpc('charge_quote',{p_charge:x.id}).then(r=>{if(r&&r.data)QT[x.id]=r.data;},()=>{})));}catch(e){}
   try{if(FID)await Promise.all(ch.filter(x=>!x.paid_on&&x.currency==='EUR').map(x=>sb.rpc('charge_quote',{p_charge:x.id,p_method:'transfer'}).then(r=>{if(r&&r.data&&r.data.fid_switch)QTX[x.id]=r.data;},()=>{})));}catch(e){}

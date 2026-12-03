@@ -11,7 +11,7 @@ create table if not exists public.contracts (
   pay_method  text check (pay_method is null or pay_method in ('Wise','Revolut','Pix','Cartão')),
   due_day     int  check (due_day is null or due_day in (10,15,25)),
   start_date  date,
-  periodo     text check (periodo is null or periodo in ('mensal','cartao6','avista3','avista6')),
+  periodo     text check (periodo is null or periodo in ('mensal','cartao6','cartao12','avista3','avista6','avista12','fid6')),
   desconto    int  not null default 0 check (desconto >= 0 and desconto <= 50),
   status      text not null default 'draft' check (status in ('draft','sent','signed','error')),
   doc_id      text,
