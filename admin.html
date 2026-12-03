@@ -1648,15 +1648,20 @@ function lowList(){const by={},now=Date.now(),res=[];
   PROFILES.forEach(p=>{if(p.is_admin||p.status!=='approved')return;const u=by[p.id];if(!u||u.arr.length<15||now-u.first>60*864e5)return;const l=u.arr.slice(-30),avg=l.reduce((x,y)=>x+y,0)/l.length;if(avg<.65)res.push({p:p,pct:Math.round(avg*100),n:l.length});});
   return res.sort((a,b)=>a.pct-b.pct);}
 function idleList(){return PROFILES.filter(p=>!p.is_admin&&p.status==='approved').map(p=>({p:p,d:idleDays(p)})).filter(x=>x.d>7).sort((a,b)=>b.d-a.d);}
+/* aula ja fechada? a chave inclui a data quando a ocorrencia foi remarcada; fechamentos antigos (chave sem data) valem se a data bater */
+function clKey(l){return window.NextClass&&NextClass.evKey?NextClass.evKey(l.id,l.start_at):String(l.id).split(':')[0];}
+function clBase(l){return String(l.id).split(':')[0];}
+function clDoneFn(rows){return l=>{const k=clKey(l),b=clBase(l);return (rows||[]).some(r=>r.event_key===k||(k!==b&&r.event_key===b&&r.class_start&&Math.abs(new Date(r.class_start)-new Date(l.start_at))<12*36e5));};}
+function clKeys(ls){const s=new Set();ls.forEach(l=>{s.add(clKey(l));s.add(clBase(l));});return [...s];}
 let PEND=[],NSEL='n',PEND_AT=0;
 function pendMin(l){return Math.max(0,Math.round((Date.now()-new Date(l.end_at).getTime())/6e4));}
 function loadPend(){
   const now=new Date(),from=new Date(now-36*36e5).toISOString();
   return sb.from('lessons').select('id,title,start_at,end_at,user_id').gte('end_at',from).lt('end_at',now.toISOString()).order('start_at').then(r=>{
     if(r.error||!r.data)return;const adm=new Set(PROFILES.filter(p=>p.is_admin).map(p=>p.id));
-    const by={};r.data.forEach(l=>{if(l.user_id&&adm.has(l.user_id))return;const k=String(l.id).split(':')[0];if(!by[k])by[k]=l;});
+    const by={};r.data.forEach(l=>{if(l.user_id&&adm.has(l.user_id))return;const k=clKey(l);if(!by[k])by[k]=l;});
     const ks=Object.keys(by);if(!ks.length){PEND=[];return;}
-    return sb.from('class_log').select('event_key').in('event_key',ks).then(c=>{if(c.error)return;const done=new Set((c.data||[]).map(x=>x.event_key));PEND=ks.filter(k=>!done.has(k)).map(k=>by[k]);});
+    return sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(ks.map(k=>by[k]))).then(c=>{if(c.error)return;const dn=clDoneFn(c.data);PEND=ks.filter(k=>!dn(by[k])).map(k=>by[k]);});
   }).catch(()=>{});
 }
 function renderNext(force){renderNext0(force);const b=$('tpNext'),e=$('hmSalaEmpty');if(b&&e)e.hidden=!b.hidden;}
@@ -1714,10 +1719,9 @@ function renderHome(){
 function loadNext(){
   return sb.from('lessons').select('id,title,start_at,end_at').gte('end_at',new Date().toISOString()).order('start_at').limit(6).then(r=>{
     const rows=(!r.error&&r.data)||[];if(!rows.length){NEXT=null;renderNext(true);return;}
-    const ks=rows.map(l=>String(l.id).split(':')[0]);
-    return sb.from('class_log').select('event_key').in('event_key',ks).then(c=>{
-      const done=new Set((c.error?[]:(c.data||[])).map(x=>x.event_key));
-      NEXT=rows.find(l=>!done.has(String(l.id).split(':')[0]))||null;renderNext(true);
+    return sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(rows)).then(c=>{
+      const dn=clDoneFn(c.error?[]:c.data);
+      NEXT=rows.find(l=>!dn(l))||null;renderNext(true);
     });
   }).catch(()=>{});
 }

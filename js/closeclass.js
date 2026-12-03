@@ -217,7 +217,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       ta.addEventListener('input',function(){ta.dataset.t=1;});
       BL_DLG.confirm('',{title:kind==='repo'?'Combinar reposição':'Lembrar de estudar',node:node,ok:vip?'Enviar ao WhatsApp':'Enviar push',cancel:'Cancelar',danger:false}).then(function(y){
         var txt=ta.value.trim();if(!y||!txt)return;
-        var job=vip?sb.from('invite_sent').upsert({event_key:key+'|'+new Date(x.ev.start_at).toISOString(),kind:kind,via:'app',status:'now',text_sent:txt,sent_at:new Date().toISOString()}):sb.rpc('teacher_msg',{p_user:u0,p_body:txt,p_url:'index.html'});
+        var job=vip?sb.from('invite_sent').upsert({event_key:(x.base||key)+'|'+new Date(x.ev.start_at).toISOString(),kind:kind,via:'app',status:'now',text_sent:txt,sent_at:new Date().toISOString()}):sb.rpc('teacher_msg',{p_user:u0,p_body:txt,p_url:'index.html'});
         Promise.resolve(job).then(function(r){if(r&&r.error)throw r.error;note(vip?'Mensagem na fila para o grupo "'+pf.wa_group+'" ✓\n'+(late?'Ela sai a partir das 9h.':'O envio acontece em instantes.'):'Push enviado para '+c.name+' ✓','Pronto',3500);},function(e){note('Não foi possível enviar ('+((e&&e.message)||'erro')+').','Não enviou');});});}
     var ox=D.createElement('details'),oxs=el('summary','cc-m','Outras ações da aula'),oxa=el('div','cc-act'),oxr=el('button','cc-b','Remarcar'),oxc=el('button','cc-b','Cancelar aula');
     oxs.style.cursor='pointer';oxa.style.marginTop='8px';oxc.style.borderColor='var(--bad)';oxc.style.color='var(--bad)';oxr.type=oxc.type='button';
