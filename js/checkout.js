@@ -477,10 +477,12 @@ function open(box,o){
     var big=el('div',{class:'co-big'});
     var low=window.BLLow&&window.BLLow();
     var MO=(L==='es'?['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC']:['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'])[new Date().getMonth()];
+    /* cor da moeda pela pontualidade: ouro (em dia ou adiantado), prata (ate 5 dias de atraso), bronze (mais de 5 dias) */
+    var lateD=C&&C.due_date?Math.round((Date.now()-new Date(C.due_date+'T12:00:00'))/864e5):0,tone=lateD>5?'bronze':lateD>0?'silver':'gold';
     if(paid&&!low){
-      /* moeda 3D dourada (js/coin.js); em celular fraco ou sem a moeda, o selo plano */
+      /* moeda 3D (js/coin.js); em celular fraco ou sem a moeda, o selo plano */
       var c=el('div',{class:'co-coin'});big.append(c);
-      var mk=function(){try{BLCoin.make(c,{size:130,tone:'gold',front:{text:MO}});BLCoin.sound('stamp');}catch(e){c.replaceWith(el('div',{class:'co-ok'},ico('check')));}};
+      var mk=function(){try{BLCoin.make(c,{size:130,tone:tone,front:{text:MO}});BLCoin.sound('stamp');}catch(e){c.replaceWith(el('div',{class:'co-ok'},ico('check')));}};
       if(window.BLCoin)mk();else{var B=o.base||'',v=window.BL_VERSION||'1';
         var lk=document.createElement('link');lk.rel='stylesheet';lk.href=B+'js/coin.css?v='+v;document.head.append(lk);
         var sc=document.createElement('script');sc.src=B+'js/coin.js?v='+v;sc.onload=mk;sc.onerror=function(){c.replaceWith(el('div',{class:'co-ok'},ico('check')));};document.head.append(sc);}
@@ -506,11 +508,16 @@ function open(box,o){
           title:p.nome+(months>1?' · '+months+tx('months',L):'')},plan:p.nome,name:(o.profile&&o.profile.name)||'',base:o.base||''}))
           .then(function(){rb.disabled=false;},function(){rb.disabled=false;});});
       box.append(rb);}
+    /* mensalidade em reais paga: oferece Pix Automatico ou cartao recorrente (js/paynow.js) */
+    if(paid&&C&&cur==='BRL'&&window.PayNow&&!o.noOffer){var ob=el('div',{});box.append(ob);
+      PayNow.offer(ob,{sb:sb,L:L,amount:C.base!=null?+C.base:val,dueDay:dueNow||o.dueDay,profile:o.profile});}
     var fin=el('button',{type:'button',class:'co-go ghost'},tx('done',L));
     fin.addEventListener('click',function(){if(o.onDone)o.onDone();});
     box.append(fin);top();
   }
 
+  /* paidNow: o Pix aberto na mensalidade (js/paynow.js) ja foi pago; vai direto para o Pronto */
+  if(o.paidNow){done(true,o.ckId||null);return;}
   /* pergunta ao servidor o que esta ligado; se falhar, so Wise e outra forma */
   box.textContent='';box.append(steps(2),el('p',{class:'hint'},tx('loading',L)));
   var cfgP=sb.functions&&sb.functions.invoke?sb.functions.invoke('checkout',{body:{action:'config'}}):Promise.reject();
@@ -588,5 +595,5 @@ function swapCard(box,o){
   });
 }
 
-window.Checkout={open:open,swapCard:swapCard,TX:TX};
+window.Checkout={open:open,swapCard:swapCard,css:css,TX:TX};
 })();
