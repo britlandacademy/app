@@ -9,6 +9,8 @@ import json
 import subprocess
 import sys
 
+from pydantic import ValidationError
+
 import extract_grammar as eg
 from export_to_supabase import GAME_PATH, MIGRATION_PATH, build_rows, good_distractors
 
@@ -27,10 +29,19 @@ def main() -> int:
     warnings: list[str] = []
     data = json.loads(eg.FINAL_PATH.read_text(encoding="utf-8"))
 
-    for unit in data["units"]:
-        eg.GrammarUnit.model_validate(unit)
-    for exercise in data["additional_exercises"]:
-        eg.AdditionalExercise.model_validate({**exercise, "exercise_code": exercise["exercise_code"]})
+    outdated = []
+    for schema, entries, key in ((eg.GrammarUnit, data["units"], "unit_number"),
+                                 (eg.AdditionalExercise, data["additional_exercises"],
+                                  "exercise_code")):
+        for entry in entries:
+            try:
+                schema.model_validate(entry)
+            except ValidationError as exc:
+                outdated.append(f"{entry.get(key)} ({exc.error_count()} campos)")
+    if outdated:
+        print(f"ERRO JSON fora do formato atual, reextraia: {', '.join(outdated)}")
+        print("RESULTADO: FALHOU")
+        return 1
 
     numbers = [u["unit_number"] for u in data["units"]]
     if missing := sorted(set(range(1, eg.TOTAL_UNITS + 1)) - set(numbers)):

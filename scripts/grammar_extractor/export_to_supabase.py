@@ -303,6 +303,9 @@ def build_game(model: str, exercises: list[dict], questions: list[dict]) -> bool
             "accepted_answers": q["accepted_answers"],
             "image_path": ex["image_path"] if q["requires_image"] else None,
         })
+    if failed and not game and GAME_PATH.exists():
+        print(f"Nenhum distrator gerado; {GAME_PATH.name} anterior mantido.")
+        return False
     eg.write_json(GAME_PATH, {"questions": game, "excluded_unplayable": unplayable,
                               "failed": failed})
     print(f"Game Mode: {len(game)} questões de {len(objective)} objetivas "
