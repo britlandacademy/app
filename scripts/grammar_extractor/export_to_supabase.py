@@ -73,6 +73,7 @@ def build_rows(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
                 "exercise_type": ex["exercise_type"],
                 "word_bank": ex["word_bank"],
                 "example_item": ex["example_item"],
+                "matching_options": ex.get("matching_options", []),
                 "image_path": ex.get("image_path"),
                 "position": position,
             })
@@ -89,6 +90,7 @@ def build_rows(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
                     "requires_image": item["requires_image"],
                     "accepted_answers": answers,
                     "is_open_ended": "OPEN_ENDED" in answers,
+                    "key_corrected": item.get("key_corrected", False),
                 })
     return units, exercises, questions
 
@@ -123,6 +125,7 @@ create table if not exists public.grammar_exercises (
   exercise_type text not null,
   word_bank jsonb not null default '[]'::jsonb,
   example_item text,
+  matching_options jsonb not null default '[]'::jsonb,
   image_path text,
   position int not null
 );
@@ -136,7 +139,8 @@ create table if not exists public.grammar_questions (
   visual_context text,
   requires_image boolean not null default false,
   accepted_answers jsonb not null default '[]'::jsonb,
-  is_open_ended boolean not null default false
+  is_open_ended boolean not null default false,
+  key_corrected boolean not null default false
 );
 
 create index if not exists grammar_exercises_unit_idx on public.grammar_exercises (unit_number);
@@ -152,7 +156,7 @@ grant all on public.grammar_units, public.grammar_exercises, public.grammar_ques
   to service_role;
 """
 
-JSON_COLUMNS = {"sections", "word_bank", "accepted_answers"}
+JSON_COLUMNS = {"sections", "word_bank", "matching_options", "accepted_answers"}
 
 
 def quote(text: str) -> str:
@@ -214,6 +218,13 @@ def good_distractors(choice: dict, answers: list[str]) -> bool:
             and not set(options) & {normalize(a) for a in answers})
 
 
+def text_first(exercise_type: str, answers: list[str]) -> list[str]:
+    """Em exercícios de letra, o jogo mostra o texto da opção; a letra fica por último."""
+    if exercise_type not in ("matching", "multiple_choice"):
+        return answers
+    return sorted(answers, key=lambda a: bool(re.fullmatch(r"[A-Z]", a)))
+
+
 def ask_distractors(client, model: str, batch: list[dict]) -> list[Choice]:
     contents = [json.dumps(batch, ensure_ascii=False)]
     wanted = {q["id"] for q in batch}
@@ -234,9 +245,10 @@ def build_game(model: str, exercises: list[dict], questions: list[dict]) -> bool
         ex = by_exercise[q["exercise_id"]]
         payloads[q["id"]] = {
             "id": q["id"], "instruction": ex["instruction"], "word_bank": ex["word_bank"],
-            "example": ex["example_item"], "prompt": q["prompt_text"],
+            "example": ex["example_item"], "matching_options": ex["matching_options"],
+            "prompt": q["prompt_text"],
             "context": q["visual_context"], "requires_image": q["requires_image"],
-            "accepted_answers": q["accepted_answers"],
+            "accepted_answers": text_first(ex["exercise_type"], q["accepted_answers"]),
         }
     cache = json.loads(CACHE_PATH.read_text(encoding="utf-8")) if CACHE_PATH.exists() else {}
 
@@ -279,7 +291,7 @@ def build_game(model: str, exercises: list[dict], questions: list[dict]) -> bool
         if not cache[qid]["playable"] or (q["requires_image"] and not ex["image_path"]):
             unplayable.append(qid)
             continue
-        answer = q["accepted_answers"][0]
+        answer = payloads[qid]["accepted_answers"][0]
         options = [answer, *cache[qid]["distractors"]]
         random.Random(qid).shuffle(options)
         game.append({

@@ -88,6 +88,8 @@ class ExerciseItem(BaseModel):
     visual_context: Optional[str] = Field(description="Illustration or speech bubble tied to this item")
     requires_image: bool = Field(description="True if the item cannot be answered without the picture")
     accepted_answers: list[str] = Field(description='Every accepted answer, or ["OPEN_ENDED"]')
+    key_corrected: bool = Field(
+        description="True if the key was adapted to match a name or term changed on the exercise page")
 
 
 ExerciseType = Literal[
@@ -102,6 +104,8 @@ class Exercise(BaseModel):
     exercise_type: ExerciseType
     word_bank: list[str] = Field(description="Words or phrases offered in a box; empty if none")
     example_item: Optional[str] = Field(description="The item already solved in the book, with its answer")
+    matching_options: list[str] = Field(
+        description='Lettered options of a matching exercise, as "A: London."; empty otherwise')
     items: list[ExerciseItem]
 
 
@@ -134,6 +138,7 @@ ADDITIONAL_PROMPT = """These pages are from the "Additional exercises" section.
   heading on these pages, use the closest topic you can read and an empty related_units.
 - Take accepted_answers from the answer key pages, matching exercise number and item number.
 - For a dialogue or text with numbered blanks, each blank is one item.
+- The same rules about matching_options, equivalent written forms and changed names apply.
 """
 
 SYSTEM_PROMPT = """You transcribe an English grammar book into structured data.
@@ -154,16 +159,38 @@ Exercise pages (right-hand page of a unit):
   including any text inside it. Use null if there is none.
 - requires_image is true only when the item cannot be answered from the text alone.
 
+Matching exercises (items answered by choosing a lettered option):
+- Set exercise_type to "matching" and list EVERY lettered option printed on the page in
+  matching_options, as "letter: full text", e.g. "A: London.", "B: No, I'm not.".
+  Include the options already used by the solved example.
+- accepted_answers of each item must contain the letter AND the full text of that option,
+  letter first, e.g. ["F", "No, it's black.", "No, it is black."].
+- For any other exercise, matching_options is an empty list. When another kind of item is
+  answered with a letter, also give both the letter and the text of the chosen option.
+
 Answer key pages:
-- Take accepted_answers strictly from the Key to Exercises, matching unit, exercise code
-  and item number. Use only the exercises of the requested units.
+- Take accepted_answers from the Key to Exercises, matching unit, exercise code and item
+  number. Use only the exercises of the requested units.
 - When the key gives alternatives ("or", "/"), list each complete acceptable answer as a
-  separate string, including both contracted and full forms when the key shows both.
+  separate string.
+- Always list every grammatically equivalent written form of each accepted answer, even when
+  the key prints only one: contracted and full forms, and both negative contractions, e.g.
+  ["It isn't raining.", "It's not raining.", "It is not raining."]. Expand 's as "is" or
+  "has" according to the sentence. Never produce an ungrammatical form (a short answer such
+  as "Yes, I am." cannot be contracted) and never add answers with a different meaning.
 - For an item with several blanks, keep one string per full combination, joining the
   blanks with " ... ".
 - Use ["OPEN_ENDED"] when the answer is personal, free, or given only as an example answer.
 - Never invent an answer. If the key has no entry for an item that is not open-ended,
   return an empty list.
+
+Names changed in this edition:
+- Some names of people, cities and other terms were changed on the exercise pages while the
+  key still prints the old ones (the page says "Ottawa", the key says "Toronto").
+- The exercise page wins: write accepted_answers with the names and terms of the item's
+  prompt_text (or of its picture), changing nothing else in the key's answer, and set
+  key_corrected to true. Do not keep the old name as an alternative.
+- key_corrected is false for every other item. Never use it to fix grammar or facts.
 """
 
 
@@ -347,6 +374,11 @@ def audit_unit(doc: pymupdf.Document, unit: GrammarUnit) -> list[str]:
         blank = [i.item_number for i in exercise.items if not i.accepted_answers]
         if blank:
             warnings.append(f"exercício {exercise.exercise_code}: itens sem gabarito: {blank}")
+        if exercise.exercise_type == "matching" and not exercise.matching_options:
+            warnings.append(f"exercício {exercise.exercise_code}: matching sem opções")
+        if corrected := [i.item_number for i in exercise.items if i.key_corrected]:
+            warnings.append(f"exercício {exercise.exercise_code}: gabarito corrigido nos itens "
+                            f"{corrected} (conferir)")
         if not exercise.items:
             warnings.append(f"exercício {exercise.exercise_code}: sem itens")
     return warnings
@@ -402,6 +434,8 @@ def merge_additional(state: dict, exercise: AdditionalExercise) -> None:
     if known is None:
         state["additional"][data["exercise_code"]] = data
         return
+    known["matching_options"] += [o for o in data["matching_options"]
+                                  if o not in known["matching_options"]]
     numbers = {i["item_number"] for i in known["items"]}
     known["items"] += [i for i in data["items"] if i["item_number"] not in numbers]
 
