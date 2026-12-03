@@ -6,7 +6,7 @@
     pais: ['Portugal', 'Irlanda', 'Brasil', 'Outro'],
     plano: ['Essential', 'Fluency Club', 'VIP Intensive', 'Business'],
     periodo: [['mensal', 'Mensal, sem permanência'], ['cartao6', 'Cartão, fidelidade de 6 meses'], ['cartao12', 'Cartão, fidelidade de 12 meses'], ['avista6', '6 meses à vista'], ['avista12', '12 meses à vista']],
-    moeda: ['EUR', 'BRL', 'USD'],
+    moeda: ['EUR', 'BRL', 'USD', 'GBP', 'CAD', 'MXN', 'ARS', 'CLP', 'COP', 'UYU', 'PEN', 'BOB', 'PYG', 'CRC', 'GTQ', 'HNL', 'NIO', 'DOP', 'VES'],
     pagto: ['Pix', 'Cartão', 'Wise', 'Revolut'],
     dia: [10, 15, 25]
   };
