@@ -50,8 +50,10 @@ function recent(){return new Date(Date.now()-21*864e5).toISOString();}
 
 var STK=null,STKAT=0;
 function loadStk(sb){if(STK&&Date.now()-STKAT<3e5)return;try{Promise.resolve(sb.rpc('admin_streaks')).then(function(r){var m={};((r&&r.data)||[]).forEach(function(x){if(x.email)m[String(x.email).toLowerCase()]=x.cur||0;});STK=m;STKAT=Date.now();},function(){});}catch(e){}}
+/* chave da aula: uma ocorrência remarcada no Google Agenda mantém o id original, então inclui a data real quando ela difere */
+function evKey(id,start){var b=String(id).split(':')[0],m=/_(\d{8})T\d{6}Z$/.exec(b);if(!m||!start)return b;var y=new Date(start).toISOString().slice(0,10).replace(/-/g,'');return m[1]===y?b:b+'~'+y;}
 function loadData(sb,ev,deps){
-  var key=String(ev.id).split(':')[0],out={key:key,rows:[],prog:{},links:{},errs:[],att:{},prev:{},cfg:null};
+  var base=String(ev.id).split(':')[0],key=evKey(ev.id,ev.start_at),out={key:key,base:base,rows:[],prog:{},links:{},errs:[],att:{},prev:{},cfg:null};
   return sb.from('lessons').select('id,user_id,title,start_at,end_at,meet_url,is_group').eq('start_at',ev.start_at).then(function(r){
     out.rows=(r&&r.data)||[];var adm={};deps.profiles().forEach(function(p){adm[p.id]=p;});
     out.uids=[];out.rows.forEach(function(x){if(adm[x.user_id]&&!adm[x.user_id].is_admin&&out.uids.indexOf(x.user_id)<0)out.uids.push(x.user_id);});
@@ -64,7 +66,7 @@ function loadData(sb,ev,deps){
       sb.from('lessons').select('user_id,start_at').in('user_id',u).lt('end_at',new Date().toISOString()).order('end_at',{ascending:false}).limit(80),
       sb.from('teacher_cfg').select('key,value').in('key',['plans_sheet','plans_gids']),
       sb.from('invite_state').select('vkey,idx,updated_at').like('vkey',u[0]+':%'),
-      sb.from('invite_sent').select('status,via,kind').eq('event_key',key+'|'+new Date(ev.start_at).toISOString()),
+      sb.from('invite_sent').select('status,via,kind').eq('event_key',base+'|'+new Date(ev.start_at).toISOString()),
       sb.from('lessons').select('start_at').eq('user_id',u[0]).gte('start_at',new Date().toISOString()).lt('start_at',new Date(Date.now()+35*864e5).toISOString()).limit(60),
       sb.from('class_credits').select('user_id').in('user_id',u).is('made_up_at',null),
       sb.from('exam_release').select('user_id,released_at').in('user_id',u).gte('released_at',new Date(Date.now()-14*864e5).toISOString()),
@@ -159,7 +161,7 @@ function render(box,ev,deps,opts){opts=opts||{};
     var tk=setInterval(function(){if(!za.isConnected){clearInterval(tk);return;}lab2();},20000);
     var pc0=deps.profiles().filter(function(x){return x.id===d.uids[0];})[0],ES=(pc0&&pc0.course)==='es',
         STG=+(first&&first.stage)||((/(?:stage|stg|etapa)\s*(\d+)/i.exec((d.links[d.uids[0]]||{}).sheet_name||'')||[])[1]|0),
-        EVK=d.key+'|'+new Date(ev.start_at).toISOString();
+        EVK=d.base+'|'+new Date(ev.start_at).toISOString();
     function firstNames(u){return String(name(u)).trim().split(/\s+/)[0];}
     function bdToday(u){var p=deps.profiles().filter(function(x){return x.id===u;})[0],b=String((p&&p.birthdate)||'');if(!/^\d{4}-\d\d-\d\d$/.test(b))return false;
       var t;try{t=new Intl.DateTimeFormat('en-CA',{timeZone:(p&&p.tz)||TZ}).format(new Date());}catch(e){t=new Date().toISOString().slice(0,10);}return t.slice(5,10)===b.slice(5,10);}
@@ -324,7 +326,7 @@ function render(box,ev,deps,opts){opts=opts||{};
     var all=el('button','ghost','Marcar todos: Veio');all.type='button';all.addEventListener('click',function(){var rows=[];d.uids.forEach(function(u){rows.push({event_key:d.key,user_id:u,status:'came',late_min:null,class_start:ev.start_at,updated_at:new Date().toISOString()});});
       saveMsg.textContent='Salvando…';deps.sb.from('class_attendance').upsert(rows).then(function(r){if(r&&r.error){saveMsg.textContent='Não foi possível salvar a presença.';return;}rows.forEach(function(x){d.att[x.user_id]=x;});tb.querySelectorAll('.nc-st').forEach(function(rw2){if(rw2._paint)rw2._paint();});saveMsg.textContent='Presença salva ✓';});});
     add(ft,saveMsg,el('span','sp'),group||d.uids.length>1?all:null);wrap.appendChild(ft);
-    if(window.BL_CLOSE&&!opts.past){var ch=el('div');wrap.appendChild(ch);window.BL_CLOSE.render(ch,{slot:useCC?ccSlot:null,nextN:nx&&nx.classNumber,btnHost:bh,pend:nx?{read:nx.pendRead,dict:nx.pendDict}:null,plan:nx&&nx.newWords?{n:nx.classNumber,par:nx.newWords.to,word:nx.newWords.toWord}:null,profiles:deps.profiles,course:(function(){var q=deps.profiles().filter(function(x){return x.id===d.uids[0];})[0];return q&&q.course==='es'?'es':'en';})(),sb:deps.sb,ev:ev,key:d.key,uids:d.uids,prog:d.prog,att:d.att,name:name});}
+    if(window.BL_CLOSE&&!opts.past){var ch=el('div');wrap.appendChild(ch);window.BL_CLOSE.render(ch,{slot:useCC?ccSlot:null,nextN:nx&&nx.classNumber,btnHost:bh,pend:nx?{read:nx.pendRead,dict:nx.pendDict}:null,plan:nx&&nx.newWords?{n:nx.classNumber,par:nx.newWords.to,word:nx.newWords.toWord}:null,profiles:deps.profiles,course:(function(){var q=deps.profiles().filter(function(x){return x.id===d.uids[0];})[0];return q&&q.course==='es'?'es':'en';})(),sb:deps.sb,ev:ev,key:d.key,base:d.base,uids:d.uids,prog:d.prog,att:d.att,name:name});}
   }).catch(function(e){wrap.textContent='';wrap.appendChild(el('div','nc-sub','Não foi possível carregar os detalhes da aula.'));});
 }
 function summaries(sb,evs,students){
@@ -343,5 +345,5 @@ function summaries(sb,evs,students){
     a[4].forEach(function(x){out.cfg[x.key]=x.value;});out.sid=out.cfg.plans_sheet&&out.cfg.plans_sheet.id;out.gids=out.cfg.plans_gids||{};return out;});
 }
 function sheetUrl(S,uid){if(!S||!S.sid)return null;var g=S.gids[S.links[uid]];return 'https://docs.google.com/spreadsheets/d/'+S.sid+'/edit'+(g?'#gid='+g:'');}
-W.NextClass={tzTag:tzTag,lag:lagOf,render:render,css:css,summaries:summaries,sheetUrl:sheetUrl,zoom:ZOOM,pf:pf,pw:pw};
+W.NextClass={evKey:evKey,tzTag:tzTag,lag:lagOf,render:render,css:css,summaries:summaries,sheetUrl:sheetUrl,zoom:ZOOM,pf:pf,pw:pw};
 })(window);

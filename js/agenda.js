@@ -352,7 +352,7 @@ function admin(box,lg){
     colSide.appendChild(syncCard);
     desk.appendChild(colMain);desk.appendChild(colSide);w.appendChild(desk);
     var evs={},eo=[];
-    (rows||[]).forEach(function(x){var k=String(x.id).split(':')[0];if(!evs[k]){evs[k]={k:k,title:x.title,start_at:x.start_at,end_at:x.end_at,ids:[]};eo.push(k);}if(x.user_id)evs[k].ids.push(x.user_id);});
+    (rows||[]).forEach(function(x){var k=(window.NextClass&&NextClass.evKey)?NextClass.evKey(x.id,x.start_at):String(x.id).split(':')[0];if(!evs[k]){evs[k]={k:k,title:x.title,start_at:x.start_at,end_at:x.end_at,ids:[]};eo.push(k);}if(x.user_id)evs[k].ids.push(x.user_id);});
     colMain.appendChild(el('h2','','Próximas aulas'));colMain.appendChild(el('p','ag-s','Clique em uma aula para ver detalhes, marcar a presença e enviar reforço.'));
     var tzA='America/Sao_Paulo',dkA=function(i){try{return new Date(i).toLocaleDateString('en-CA',{timeZone:tzA});}catch(e){return String(i).slice(0,10);}},todA=dkA(Date.now()),tmrA=dkA(Date.now()+864e5);
     var NC=window.NextClass,evl=eo.map(function(k){return evs[k];}),nowA=Date.now(),stu=(gr&&gr.students)||[],S=null,filt='all';
