@@ -20,8 +20,8 @@ import extract_grammar as eg
 MIGRATION_PATH = eg.ROOT / "supabase" / "migrations" / "20261203_create_grammar_bank.sql"
 GAME_PATH = eg.DATA_DIR / "game_mode_questions.json"
 CACHE_PATH = eg.DATA_DIR / "game_distractors_checkpoint.json"
-GAME_BATCH = 30
-WORKERS = 4
+GAME_BATCH = 150
+WORKERS = 1
 
 DISTRACTOR_PROMPT = """You write multiple-choice options for an elementary English grammar game.
 For each question you receive the instruction, the prompt, context and ALL accepted answers.
@@ -230,8 +230,9 @@ def ask_distractors(client, model: str, batch: list[dict]) -> list[Choice]:
     wanted = {q["id"] for q in batch}
 
     def check(result: Choices) -> str:
-        missing = wanted - {c.id for c in result.choices}
-        return f"{len(missing)} questões sem resposta" if missing else ""
+        # Respostas parciais são aproveitadas; o que faltar volta na rodada seguinte.
+        answered = wanted & {c.id for c in result.choices}
+        return "" if len(answered) * 2 >= len(wanted) else "menos da metade respondida"
 
     return eg.request_structured(client, model, contents, Choices, check,
                                  DISTRACTOR_PROMPT).choices
@@ -259,7 +260,7 @@ def build_game(model: str, exercises: list[dict], questions: list[dict]) -> bool
             not entry["playable"] or good_distractors(entry, payloads[qid]["accepted_answers"]))
 
     client = eg.make_client()
-    for round_number, size in enumerate((GAME_BATCH, 10, 5), start=1):
+    for round_number, size in enumerate((GAME_BATCH, 100, 50), start=1):
         pending = [qid for qid in payloads if not usable(qid)]
         if not pending:
             break

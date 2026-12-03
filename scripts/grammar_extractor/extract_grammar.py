@@ -43,8 +43,10 @@ CHECKPOINT_PATH = DATA_DIR / "grammar_units_checkpoint.json"
 FINAL_PATH = DATA_DIR / "britland_grammar_full.json"
 
 DEFAULT_MODEL = "gemini-3.8-flash"
-DPI = 180
-BATCH_SIZE = 5
+# Cada modelo tem a própria cota diária no plano gratuito (20 requisições).
+FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash")
+DPI = 140
+BATCH_SIZE = 10
 TOTAL_UNITS = 115
 FIRST_UNIT_PAGE = 10  # página do PDF (base 1) com a teoria da unidade 1
 
@@ -61,7 +63,7 @@ KEY_PAGES: dict[int, tuple[int, int]] = {
 }
 
 # Additional exercises: páginas 250-268 do PDF; gabarito nas páginas 307-309.
-ADDITIONAL_CHUNKS = [list(range(250, 256)), list(range(256, 262)), list(range(262, 269))]
+ADDITIONAL_CHUNKS = [list(range(250, 260)), list(range(260, 269))]
 ADDITIONAL_KEY_PAGES = [307, 308, 309]
 TOTAL_ADDITIONAL = 35
 
@@ -256,7 +258,7 @@ def build_config(model: str, schema: type[BaseModel],
                   "thinking_config": types.ThinkingConfig(thinking_budget=2048)}
     else:
         tuning = {"thinking_config": types.ThinkingConfig(
-            thinking_level=types.ThinkingLevel.MEDIUM)}
+            thinking_level=types.ThinkingLevel.LOW)}
     return types.GenerateContentConfig(
         system_instruction=system or SYSTEM_PROMPT,
         response_mime_type="application/json",
@@ -266,27 +268,56 @@ def build_config(model: str, schema: type[BaseModel],
     )
 
 
+class QuotaExhausted(errors.APIError):
+    """Todos os modelos disponíveis esgotaram a cota diária."""
+
+
+_exhausted: dict[str, errors.APIError] = {}
+requests_made: dict[str, int] = {}
+
+
+def is_daily_quota(error: errors.APIError, delay: float) -> bool:
+    return error.code == 429 and ("PerDay" in str(error) or delay > MAX_QUOTA_WAIT)
+
+
+def model_chain(model: str) -> list[str]:
+    return [model, *(m for m in FALLBACK_MODELS if m != model)]
+
+
 def call_with_backoff(client: genai.Client, model: str, contents: list,
                       schema: type[BaseModel], system: Optional[str] = None):
-    config = build_config(model, schema, system)
-    for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
-        try:
-            return client.models.generate_content(model=model, contents=contents, config=config)
-        except errors.APIError as exc:
-            if exc.code not in RETRYABLE_CODES or attempt == MAX_RATE_LIMIT_RETRIES:
-                raise
-            reason, error = f"erro {exc.code}", exc
-        except TRANSPORT_ERRORS as exc:
-            if attempt == MAX_RATE_LIMIT_RETRIES:
-                raise
-            reason, error = f"falha de rede ({type(exc).__name__})", exc
-        delay = retry_delay(attempt, error)
-        if delay > MAX_QUOTA_WAIT:
-            print(f"  cota esgotada: a API pede {delay / 3600:.1f}h de espera", flush=True)
-            raise error
-        print(f"  {reason}; nova tentativa em {delay:.0f}s "
-              f"({attempt + 1}/{MAX_RATE_LIMIT_RETRIES})", flush=True)
-        time.sleep(delay)
+    """Usa o primeiro modelo com cota; troca de modelo quando a cota diária acaba."""
+    for candidate in model_chain(model):
+        if candidate in _exhausted:
+            continue
+        config = build_config(candidate, schema, system)
+        for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+            try:
+                response = client.models.generate_content(
+                    model=candidate, contents=contents, config=config)
+                requests_made[candidate] = requests_made.get(candidate, 0) + 1
+                return response
+            except errors.APIError as exc:
+                delay = retry_delay(attempt, exc)
+                if is_daily_quota(exc, delay):
+                    print(f"  cota diária esgotada em {candidate}", flush=True)
+                    _exhausted[candidate] = exc
+                    break
+                if exc.code not in RETRYABLE_CODES or attempt == MAX_RATE_LIMIT_RETRIES:
+                    raise
+                reason = f"erro {exc.code}"
+            except TRANSPORT_ERRORS as exc:
+                if attempt == MAX_RATE_LIMIT_RETRIES:
+                    raise
+                delay, reason = retry_delay(attempt, exc), f"falha de rede ({type(exc).__name__})"
+            print(f"  {reason} em {candidate}; nova tentativa em {delay:.0f}s "
+                  f"({attempt + 1}/{MAX_RATE_LIMIT_RETRIES})", flush=True)
+            time.sleep(delay)
+    last = next(reversed(_exhausted.values()))
+    raise QuotaExhausted(429, {"error": {
+        "status": "RESOURCE_EXHAUSTED",
+        "message": f"cota diária esgotada em {', '.join(_exhausted)}. Última resposta: "
+                   f"{str(last)[-120:]}"}})
 
 
 def request_structured(client: genai.Client, model: str, contents: list,
@@ -319,15 +350,16 @@ def request_structured(client: genai.Client, model: str, contents: list,
 
 def request_units(client: genai.Client, model: str, doc: pymupdf.Document,
                   units: list[int]) -> list[GrammarUnit]:
-    def check(batch: UnitBatch) -> str:
-        returned = sorted(u.unit_number for u in batch.units)
-        if returned != units:
-            return f"unidades devolvidas {returned}, esperadas {units}"
-        empty = [u.unit_number for u in batch.units if not u.grammar_sections or not u.exercises]
-        return f"unidades sem teoria ou sem exercícios: {empty}" if empty else ""
+    """Devolve as unidades válidas da resposta; pode ser um subconjunto das pedidas."""
+    def valid(batch: UnitBatch) -> list[GrammarUnit]:
+        found = {u.unit_number: u for u in batch.units
+                 if u.unit_number in units and u.grammar_sections and u.exercises}
+        return [found[n] for n in sorted(found)]
 
-    batch = request_structured(client, model, build_contents(doc, units), UnitBatch, check)
-    return sorted(batch.units, key=lambda u: u.unit_number)
+    def check(batch: UnitBatch) -> str:
+        return "" if valid(batch) else "nenhuma unidade válida na resposta"
+
+    return valid(request_structured(client, model, build_contents(doc, units), UnitBatch, check))
 
 
 def request_additional(client: genai.Client, model: str, doc: pymupdf.Document,
@@ -484,6 +516,9 @@ def process(client: genai.Client, model: str, doc: pymupdf.Document, units: list
             print(f"  AVISO {warning}")
     write_json(CHECKPOINT_PATH, as_payload(state))
     print(f"  checkpoint salvo ({len(state['units'])}/{TOTAL_UNITS} unidades)", flush=True)
+    if missing := sorted(set(units) - {u.unit_number for u in results}):
+        print(f"  faltaram {missing}; pedindo de novo", flush=True)
+        process(client, model, doc, missing, state, failed)
 
 
 def consolidate(state: dict) -> None:
@@ -497,6 +532,20 @@ def consolidate(state: dict) -> None:
           f"{len(state['additional'])}/{TOTAL_ADDITIONAL} adicionais)")
 
 
+def parse_range(text: str) -> list[int]:
+    """"1-5", "7" ou "1-5,9"."""
+    units: set[int] = set()
+    for part in text.split(","):
+        first, _, last = part.strip().partition("-")
+        try:
+            units.update(range(int(first), int(last or first) + 1))
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"intervalo inválido: {part!r}") from None
+    if not units or min(units) < 1 or max(units) > TOTAL_UNITS:
+        raise argparse.ArgumentTypeError(f"use unidades entre 1 e {TOTAL_UNITS}")
+    return sorted(units)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--start-unit", type=int, default=1)
@@ -507,6 +556,8 @@ def parse_args() -> argparse.Namespace:
                         help=f"continua a partir de {CHECKPOINT_PATH.name}")
     parser.add_argument("--skip-additional", action="store_true",
                         help="não extrai os Additional exercises")
+    parser.add_argument("--force-units", type=parse_range, default=[], metavar="1-5",
+                        help="reextrai estas unidades mesmo que já estejam no checkpoint")
     parser.add_argument("--consolidate", action="store_true",
                         help="só gera o JSON final a partir do checkpoint, sem chamar a API")
     parser.add_argument("--dry-run", action="store_true",
@@ -529,7 +580,10 @@ def main() -> int:
         consolidate(load_checkpoint(resume=True, dry_run=True))
         return 0
     state = load_checkpoint(args.resume, args.dry_run)
-    pending = [n for n in range(args.start_unit, args.end_unit + 1) if n not in state["units"]]
+    forced = set(args.force_units)
+    # A versão antiga de uma unidade forçada só é substituída quando a nova chega.
+    pending = sorted(forced | {n for n in range(args.start_unit, args.end_unit + 1)
+                               if n not in state["units"]})
     chunks = [] if args.skip_additional else [
         c for c in ADDITIONAL_CHUNKS if not set(c) <= state["pages_done"]]
     batches = [pending[i:i + BATCH_SIZE] for i in range(0, len(pending), BATCH_SIZE)]
@@ -573,6 +627,7 @@ def main() -> int:
             return 1
 
     consolidate(state)
+    print(f"Requisições atendidas: {requests_made or 0}")
     if failed:
         print(f"Falhas: {failed}. Rode novamente com --resume.")
         return 1

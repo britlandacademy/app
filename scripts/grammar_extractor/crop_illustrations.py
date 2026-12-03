@@ -21,10 +21,13 @@ import extract_grammar as eg
 
 ASSETS_DIR = eg.ROOT / "public" / "assets" / "grammar"
 CROP_DPI = 170
+PAGES_PER_CALL = 10
 PADDING = 8  # em unidades da escala 0-1000
 
 LOCATE_PROMPT = """You locate illustrations on a scanned exercise page.
-For each requested exercise code, return the tightest box that contains ALL the pictures,
+Several pages may be given, each preceded by its PDF page number and the exercise codes
+to look for on it. Answer once for every (pdf_page, exercise_code) pair requested.
+For each pair, return the tightest box that contains ALL the pictures,
 photos, diagrams and speech bubbles a student needs in order to answer that exercise,
 including the item numbers printed on them and any text inside them.
 Leave out the instruction line, the answer lines and anything belonging to other exercises.
@@ -34,6 +37,7 @@ Set found=false (and box_2d=[]) if that exercise has no picture on this page.
 
 
 class Location(BaseModel):
+    pdf_page: int
     exercise_code: str
     found: bool
     box_2d: list[int] = Field(description="[ymin, xmin, ymax, xmax], 0-1000")
@@ -83,21 +87,24 @@ def save_crop(doc: pymupdf.Document, page_number: int, box: list[int], path) -> 
     image.quantize(colors=256, method=Image.Quantize.MEDIANCUT).save(path, optimize=True)
 
 
-def locate(client, model: str, doc: pymupdf.Document, page: int, codes: list[str]) -> dict:
-    contents = [
-        types.Part.from_bytes(data=eg.render_png(doc, page), mime_type="image/png"),
-        f"Exercise codes: {', '.join(codes)}",
-    ]
+def locate(client, model: str, doc: pymupdf.Document, wanted: dict[int, list[str]]) -> dict:
+    """{página: [códigos]} -> {(página, código): caixa} para as figuras encontradas."""
+    contents: list = []
+    for page, codes in sorted(wanted.items()):
+        contents.append(f"--- PDF page {page}. Exercise codes: {', '.join(codes)} ---")
+        contents.append(types.Part.from_bytes(data=eg.render_png(doc, page), mime_type="image/png"))
+    pairs = {(page, code) for page, codes in wanted.items() for code in codes}
+
+    def valid(result: Locations) -> dict:
+        return {(l.pdf_page, l.exercise_code): l for l in result.locations
+                if (l.pdf_page, l.exercise_code) in pairs
+                and (not l.found or valid_box(l.box_2d))}
 
     def check(result: Locations) -> str:
-        returned = {l.exercise_code for l in result.locations}
-        if missing := set(codes) - returned:
-            return f"códigos sem resposta: {sorted(missing)}"
-        bad = [l.exercise_code for l in result.locations if l.found and not valid_box(l.box_2d)]
-        return f"caixas inválidas: {bad}" if bad else ""
+        return "" if valid(result) else "nenhuma localização válida"
 
     result = eg.request_structured(client, model, contents, Locations, check, LOCATE_PROMPT)
-    return {l.exercise_code: l.box_2d for l in result.locations if l.found}
+    return {key: l.box_2d for key, l in valid(result).items() if l.found}
 
 
 def main() -> int:
@@ -110,40 +117,43 @@ def main() -> int:
 
     data = json.loads(eg.FINAL_PATH.read_text(encoding="utf-8"))
     targets = targets_from(data)
-    by_page: dict[int, list] = {}
+    pending: list[tuple[object, dict, int]] = []
     for unit, exercise, page in targets:
         path = image_file(unit, exercise["exercise_code"])
         if path.exists() and not args.force:
             exercise["image_path"] = path.relative_to(eg.ROOT).as_posix()
         else:
-            by_page.setdefault(page, []).append((unit, exercise))
-    print(f"{len(targets)} exercícios exigem imagem; {len(by_page)} páginas a localizar")
+            pending.append((unit, exercise, page))
+    print(f"{len(targets)} exercícios exigem imagem; {len(pending)} a localizar")
 
-    client = eg.make_client()
-    missing: list[str] = []
+    client = eg.make_client() if pending else None
     with pymupdf.open(eg.PDF_PATH) as doc:
-        for index, (page, group) in enumerate(sorted(by_page.items()), start=1):
-            pending = {printed_code(u, e): (u, e) for u, e in group}
-            # Um exercício adicional pode ter a figura na página seguinte.
-            candidates = [page] + ([page + 1] if any(u == "additional" for u, _ in group) else [])
-            for candidate in candidates:
-                if not pending:
-                    break
+        # 2ª passada: um exercício adicional pode ter a figura na página seguinte.
+        for offset in (0, 1):
+            todo = [t for t in pending if not t[1].get("image_path")
+                    and (offset == 0 or t[0] == "additional")]
+            pages = sorted({page + offset for _, _, page in todo})
+            for start in range(0, len(pages), PAGES_PER_CALL):
+                group = pages[start:start + PAGES_PER_CALL]
+                wanted = {p: [printed_code(u, e) for u, e, page in todo if page + offset == p]
+                          for p in group}
                 try:
-                    boxes = locate(client, args.model, doc, candidate, list(pending))
+                    boxes = locate(client, args.model, doc, wanted)
+                except eg.QuotaExhausted as exc:
+                    print(f"  {exc}")
+                    break
                 except (eg.BatchFailed, errors.APIError, *eg.TRANSPORT_ERRORS) as exc:
-                    print(f"  pág. {candidate}: {exc}")
+                    print(f"  págs. {group}: {exc}")
                     continue
-                for code, box in boxes.items():
-                    if code not in pending:
-                        continue
-                    unit, exercise = pending.pop(code)
-                    path = image_file(unit, exercise["exercise_code"])
-                    save_crop(doc, candidate, box, path)
-                    exercise["image_path"] = path.relative_to(eg.ROOT).as_posix()
-            missing += [e["exercise_code"] for _, e in pending.values()]
-            eg.write_json(eg.FINAL_PATH, data)
-            print(f"[{index}/{len(by_page)}] pág. {page} ok", flush=True)
+                for unit, exercise, page in todo:
+                    box = boxes.get((page + offset, printed_code(unit, exercise)))
+                    if box:
+                        path = image_file(unit, exercise["exercise_code"])
+                        save_crop(doc, page + offset, box, path)
+                        exercise["image_path"] = path.relative_to(eg.ROOT).as_posix()
+                eg.write_json(eg.FINAL_PATH, data)
+                print(f"págs. {group} ok", flush=True)
+    missing = [e["exercise_code"] for _, e, _ in pending if not e.get("image_path")]
 
     eg.write_json(eg.FINAL_PATH, data)
     saved = sum(1 for _, e, _ in targets if e.get("image_path"))
