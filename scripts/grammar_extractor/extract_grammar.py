@@ -1,4 +1,4 @@
-"""Extrai as unidades do livro de gramática para JSON usando Gemini (Structured Outputs).
+"""Extrai as unidades e os Additional exercises do livro de gramática para JSON usando Gemini (Structured Outputs).
 
 Uso (na raiz do repositório):
     python scripts/grammar_extractor/extract_grammar.py --dry-run
@@ -42,7 +42,7 @@ DATA_DIR = ROOT / "data"
 CHECKPOINT_PATH = DATA_DIR / "grammar_units_checkpoint.json"
 FINAL_PATH = DATA_DIR / "britland_grammar_full.json"
 
-MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DPI = 180
 BATCH_SIZE = 5
 TOTAL_UNITS = 115
@@ -60,10 +60,16 @@ KEY_PAGES: dict[int, tuple[int, int]] = {
     305: (107, 111), 306: (112, 115),
 }
 
+# Additional exercises: páginas 250-268 do PDF; gabarito nas páginas 307-309.
+ADDITIONAL_CHUNKS = [list(range(250, 256)), list(range(256, 262)), list(range(262, 269))]
+ADDITIONAL_KEY_PAGES = [307, 308, 309]
+TOTAL_ADDITIONAL = 35
+
 MAX_RATE_LIMIT_RETRIES = 8
 MAX_CONTENT_RETRIES = 2
 BASE_DELAY = 5.0
 MAX_DELAY = 300.0
+MAX_QUOTA_WAIT = 900.0  # acima disso é cota diária: parar em vez de dormir horas
 RETRYABLE_CODES = {429, 500, 502, 503, 504}
 
 
@@ -109,6 +115,26 @@ class GrammarUnit(BaseModel):
 class UnitBatch(BaseModel):
     units: list[GrammarUnit]
 
+
+class AdditionalExercise(Exercise):
+    title: str = Field(description="Grammar topic in the heading above the exercise")
+    related_units: list[int] = Field(description="Unit numbers listed beside the heading")
+    pdf_page: int = Field(description="PDF page (from the image label) where the exercise starts")
+
+
+class AdditionalBatch(BaseModel):
+    exercises: list[AdditionalExercise]
+
+
+ADDITIONAL_PROMPT = """These pages are from the "Additional exercises" section.
+- Return every numbered exercise printed on the exercise pages, including one that starts or
+  continues on them. exercise_code is the printed exercise number alone, e.g. "7".
+- The list of exercises at the start of the section is an index, not an exercise.
+- A heading applies to all exercises below it until the next heading; if an exercise has no
+  heading on these pages, use the closest topic you can read and an empty related_units.
+- Take accepted_answers from the answer key pages, matching exercise number and item number.
+- For a dialogue or text with numbered blanks, each blank is one item.
+"""
 
 SYSTEM_PROMPT = """You transcribe an English grammar book into structured data.
 Read only the page images. Each image is preceded by a label giving its PDF page and role.
@@ -194,18 +220,31 @@ def retry_delay(attempt: int, error: Exception) -> float:
     return delay + random.uniform(0, 2)
 
 
-def call_with_backoff(client: genai.Client, contents: list):
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT,
+def build_config(model: str, schema: type[BaseModel],
+                 system: Optional[str] = None) -> types.GenerateContentConfig:
+    # A série 2.x controla o raciocínio por orçamento de tokens; a 3.x em diante usa
+    # níveis e recomenda manter a temperatura padrão.
+    if model.removeprefix("models/").startswith("gemini-2"):
+        tuning = {"temperature": 0,
+                  "thinking_config": types.ThinkingConfig(thinking_budget=2048)}
+    else:
+        tuning = {"thinking_config": types.ThinkingConfig(
+            thinking_level=types.ThinkingLevel.MEDIUM)}
+    return types.GenerateContentConfig(
+        system_instruction=system or SYSTEM_PROMPT,
         response_mime_type="application/json",
-        response_schema=UnitBatch,
-        temperature=0,
+        response_schema=schema,
         max_output_tokens=65536,
-        thinking_config=types.ThinkingConfig(thinking_budget=2048),
+        **tuning,
     )
+
+
+def call_with_backoff(client: genai.Client, model: str, contents: list,
+                      schema: type[BaseModel], system: Optional[str] = None):
+    config = build_config(model, schema, system)
     for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
         try:
-            return client.models.generate_content(model=MODEL, contents=contents, config=config)
+            return client.models.generate_content(model=model, contents=contents, config=config)
         except errors.APIError as exc:
             if exc.code not in RETRYABLE_CODES or attempt == MAX_RATE_LIMIT_RETRIES:
                 raise
@@ -215,17 +254,22 @@ def call_with_backoff(client: genai.Client, contents: list):
                 raise
             reason, error = f"falha de rede ({type(exc).__name__})", exc
         delay = retry_delay(attempt, error)
+        if delay > MAX_QUOTA_WAIT:
+            print(f"  cota esgotada: a API pede {delay / 3600:.1f}h de espera", flush=True)
+            raise error
         print(f"  {reason}; nova tentativa em {delay:.0f}s "
               f"({attempt + 1}/{MAX_RATE_LIMIT_RETRIES})", flush=True)
         time.sleep(delay)
 
 
-def request_units(client: genai.Client, doc: pymupdf.Document, units: list[int]) -> list[GrammarUnit]:
-    contents = build_contents(doc, units)
+def request_structured(client: genai.Client, model: str, contents: list,
+                       schema: type[BaseModel], check,
+                       system: Optional[str] = None) -> BaseModel:
+    """Chama o modelo até obter JSON válido; check() devolve a descrição do problema ou ""."""
     problem = ""
     for attempt in range(MAX_CONTENT_RETRIES):
         try:
-            response = call_with_backoff(client, contents)
+            response = call_with_backoff(client, model, contents, schema, system)
         except errors.APIError as exc:
             if exc.code == 413 or (exc.code == 400 and "size" in str(exc).lower()):
                 raise BatchFailed(f"requisição grande demais (erro {exc.code})") from exc
@@ -235,20 +279,57 @@ def request_units(client: genai.Client, doc: pymupdf.Document, units: list[int])
         if finish == types.FinishReason.MAX_TOKENS:
             raise BatchFailed("resposta truncada (MAX_TOKENS)")
         try:
-            batch = UnitBatch.model_validate_json(response.text or "")
+            parsed = schema.model_validate_json(response.text or "")
         except ValidationError as exc:
             problem = f"JSON inválido ({exc.error_count()} erros, finish_reason={finish})"
         else:
-            returned = sorted(u.unit_number for u in batch.units)
-            if returned != units:
-                problem = f"unidades devolvidas {returned}, esperadas {units}"
-            elif empty := [u.unit_number for u in batch.units
-                           if not u.grammar_sections or not u.exercises]:
-                problem = f"unidades sem teoria ou sem exercícios: {empty}"
-            else:
-                return sorted(batch.units, key=lambda u: u.unit_number)
+            problem = check(parsed)
+            if not problem:
+                return parsed
         print(f"  {problem} (tentativa {attempt + 1}/{MAX_CONTENT_RETRIES})", flush=True)
     raise BatchFailed(problem)
+
+
+def request_units(client: genai.Client, model: str, doc: pymupdf.Document,
+                  units: list[int]) -> list[GrammarUnit]:
+    def check(batch: UnitBatch) -> str:
+        returned = sorted(u.unit_number for u in batch.units)
+        if returned != units:
+            return f"unidades devolvidas {returned}, esperadas {units}"
+        empty = [u.unit_number for u in batch.units if not u.grammar_sections or not u.exercises]
+        return f"unidades sem teoria ou sem exercícios: {empty}" if empty else ""
+
+    batch = request_structured(client, model, build_contents(doc, units), UnitBatch, check)
+    return sorted(batch.units, key=lambda u: u.unit_number)
+
+
+def request_additional(client: genai.Client, model: str, doc: pymupdf.Document,
+                       pages: list[int]) -> list[AdditionalExercise]:
+    contents: list = []
+    for page, label in ([(p, "ADDITIONAL EXERCISES") for p in pages]
+                        + [(p, "KEY TO ADDITIONAL EXERCISES") for p in ADDITIONAL_KEY_PAGES]):
+        contents.append(f"--- PDF page {page}: {label} ---")
+        contents.append(types.Part.from_bytes(data=render_png(doc, page), mime_type="image/png"))
+    contents.append(ADDITIONAL_PROMPT)
+
+    def check(batch: AdditionalBatch) -> str:
+        if not batch.exercises:
+            return "nenhum exercício devolvido"
+        bad = [e.exercise_code for e in batch.exercises
+               if not (e.exercise_code.strip().isdigit()
+                       and 1 <= int(e.exercise_code) <= TOTAL_ADDITIONAL
+                       and e.pdf_page in pages)]
+        return f"códigos ou páginas inválidos: {bad}" if bad else ""
+
+    return request_structured(client, model, contents, AdditionalBatch, check).exercises
+
+
+def make_client() -> genai.Client:
+    load_dotenv(ROOT / ".env")
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise SystemExit("Defina GEMINI_API_KEY no .env ou no ambiente.")
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=600_000))
 
 
 def audit_unit(doc: pymupdf.Document, unit: GrammarUnit) -> list[str]:
@@ -280,32 +361,79 @@ def write_json(path: Path, payload: object) -> None:
     os.replace(temp, path)
 
 
-def load_checkpoint(resume: bool, dry_run: bool) -> dict[int, dict]:
+def empty_state() -> dict:
+    return {"units": {}, "additional": {}, "pages_done": set()}
+
+
+def load_checkpoint(resume: bool, dry_run: bool) -> dict:
+    state = empty_state()
     if not CHECKPOINT_PATH.exists():
-        return {}
+        return state
     if resume:
         data = json.loads(CHECKPOINT_PATH.read_text(encoding="utf-8"))
-        return {u["unit_number"]: u for u in data["units"]}
-    if not dry_run:
+        state["units"] = {u["unit_number"]: u for u in data["units"]}
+        state["additional"] = {e["exercise_code"]: e for e in data.get("additional_exercises", [])}
+        state["pages_done"] = set(data.get("additional_pages_done", []))
+    elif not dry_run:
         # Sem --resume começa do zero, mas nunca descarta trabalho já pago.
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup = CHECKPOINT_PATH.with_name(f"{CHECKPOINT_PATH.stem}.{stamp}.bak.json")
         os.replace(CHECKPOINT_PATH, backup)
         print(f"Checkpoint anterior preservado em {backup.relative_to(ROOT)}")
-    return {}
+    return state
 
 
-def as_payload(done: dict[int, dict]) -> dict:
-    return {"units": [done[n] for n in sorted(done)]}
+def as_payload(state: dict) -> dict:
+    return {
+        "units": [state["units"][n] for n in sorted(state["units"])],
+        "additional_exercises": sorted(state["additional"].values(),
+                                       key=lambda e: int(e["exercise_code"][1:])),
+        "additional_pages_done": sorted(state["pages_done"]),
+    }
 
 
 # ---------------------------------------------------------------- Execução
 
-def process(client: genai.Client, doc: pymupdf.Document, units: list[int],
-            done: dict[int, dict], failed: list[int]) -> None:
+def merge_additional(state: dict, exercise: AdditionalExercise) -> None:
+    """Junta um exercício que atravessa dois blocos de páginas."""
+    data = exercise.model_dump()
+    data["exercise_code"] = f"A{int(exercise.exercise_code)}"
+    known = state["additional"].get(data["exercise_code"])
+    if known is None:
+        state["additional"][data["exercise_code"]] = data
+        return
+    numbers = {i["item_number"] for i in known["items"]}
+    known["items"] += [i for i in data["items"] if i["item_number"] not in numbers]
+
+
+def process_additional(client: genai.Client, model: str, doc: pymupdf.Document,
+                       pages: list[int], state: dict, failed: list) -> None:
+    print(f"Additional exercises, págs. {pages[0]}-{pages[-1]}", flush=True)
+    try:
+        results = request_additional(client, model, doc, pages)
+    except BatchFailed as exc:
+        if len(pages) == 1:
+            print(f"  FALHOU a página {pages[0]}: {exc}")
+            failed.append(f"pág. {pages[0]}")
+            return
+        middle = len(pages) // 2
+        print(f"  {exc}; dividindo o bloco")
+        process_additional(client, model, doc, pages[:middle], state, failed)
+        process_additional(client, model, doc, pages[middle:], state, failed)
+        return
+    for exercise in results:
+        merge_additional(state, exercise)
+    state["pages_done"].update(pages)
+    write_json(CHECKPOINT_PATH, as_payload(state))
+    print(f"  checkpoint salvo ({len(state['additional'])}/{TOTAL_ADDITIONAL} adicionais)",
+          flush=True)
+
+
+def process(client: genai.Client, model: str, doc: pymupdf.Document, units: list[int],
+            state: dict, failed: list) -> None:
     print(f"Unidades {units} | gabarito págs. {key_pages_for(units)}", flush=True)
     try:
-        results = request_units(client, doc, units)
+        results = request_units(client, model, doc, units)
     except BatchFailed as exc:
         if len(units) == 1:
             print(f"  FALHOU a unidade {units[0]}: {exc}")
@@ -313,23 +441,40 @@ def process(client: genai.Client, doc: pymupdf.Document, units: list[int],
             return
         middle = len(units) // 2
         print(f"  {exc}; dividindo o lote")
-        process(client, doc, units[:middle], done, failed)
-        process(client, doc, units[middle:], done, failed)
+        process(client, model, doc, units[:middle], state, failed)
+        process(client, model, doc, units[middle:], state, failed)
         return
     for unit in results:
-        done[unit.unit_number] = unit.model_dump()
+        state["units"][unit.unit_number] = unit.model_dump()
         for warning in audit_unit(doc, unit):
             print(f"  AVISO {warning}")
-    write_json(CHECKPOINT_PATH, as_payload(done))
-    print(f"  checkpoint salvo ({len(done)}/{TOTAL_UNITS} unidades)", flush=True)
+    write_json(CHECKPOINT_PATH, as_payload(state))
+    print(f"  checkpoint salvo ({len(state['units'])}/{TOTAL_UNITS} unidades)", flush=True)
+
+
+def consolidate(state: dict) -> None:
+    if not (state["units"] or state["additional"]):
+        return
+    payload = as_payload(state)
+    del payload["additional_pages_done"]
+    write_json(FINAL_PATH, payload)
+    print(f"Consolidado: {FINAL_PATH.relative_to(ROOT)} "
+          f"({len(state['units'])}/{TOTAL_UNITS} unidades, "
+          f"{len(state['additional'])}/{TOTAL_ADDITIONAL} adicionais)")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--start-unit", type=int, default=1)
     parser.add_argument("--end-unit", type=int, default=TOTAL_UNITS)
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help=f"modelo do Gemini (padrão: {DEFAULT_MODEL})")
     parser.add_argument("--resume", action="store_true",
                         help=f"continua a partir de {CHECKPOINT_PATH.name}")
+    parser.add_argument("--skip-additional", action="store_true",
+                        help="não extrai os Additional exercises")
+    parser.add_argument("--consolidate", action="store_true",
+                        help="só gera o JSON final a partir do checkpoint, sem chamar a API")
     parser.add_argument("--dry-run", action="store_true",
                         help="mostra os lotes e renderiza o primeiro, sem chamar a API")
     args = parser.parse_args()
@@ -346,17 +491,22 @@ def main() -> int:
         print(f"PDF não encontrado: {PDF_PATH}", file=sys.stderr)
         return 1
 
-    done = load_checkpoint(args.resume, args.dry_run)
-    pending = [n for n in range(args.start_unit, args.end_unit + 1) if n not in done]
+    if args.consolidate:
+        consolidate(load_checkpoint(resume=True, dry_run=True))
+        return 0
+    state = load_checkpoint(args.resume, args.dry_run)
+    pending = [n for n in range(args.start_unit, args.end_unit + 1) if n not in state["units"]]
+    chunks = [] if args.skip_additional else [
+        c for c in ADDITIONAL_CHUNKS if not set(c) <= state["pages_done"]]
     batches = [pending[i:i + BATCH_SIZE] for i in range(0, len(pending), BATCH_SIZE)]
 
     with pymupdf.open(PDF_PATH) as doc:
-        last_needed = max(max(KEY_PAGES), unit_pages(TOTAL_UNITS)[1])
+        last_needed = max(ADDITIONAL_KEY_PAGES)
         if doc.page_count < last_needed:
             print(f"PDF com {doc.page_count} páginas; esperado ao menos {last_needed}.",
                   file=sys.stderr)
             return 1
-        print(f"{len(pending)} unidades pendentes em {len(batches)} lotes")
+        print(f"{len(pending)} unidades pendentes em {len(batches)} lotes | modelo {args.model}")
 
         if args.dry_run:
             for batch in batches:
@@ -370,30 +520,27 @@ def main() -> int:
                 print(f"1º lote: {len(images)} imagens, {size / 1e6:.1f} MB")
             return 0
 
-        load_dotenv(ROOT / ".env")
-        api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        if not api_key:
-            print("Defina GEMINI_API_KEY no .env ou no ambiente.", file=sys.stderr)
-            return 1
-        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=600_000))
+        client = make_client()
 
-        failed: list[int] = []
+        failed: list = []
         try:
             for batch in batches:
-                process(client, doc, batch, done, failed)
+                process(client, args.model, doc, batch, state, failed)
+            for chunk in chunks:
+                process_additional(client, args.model, doc, chunk, state, failed)
         except KeyboardInterrupt:
+            consolidate(state)
             print("\nInterrompido. Continue com --resume.")
             return 130
         except (errors.APIError, *TRANSPORT_ERRORS) as exc:
+            consolidate(state)
             print(f"\nParado por erro da API: {exc}\nContinue depois com --resume.",
                   file=sys.stderr)
             return 1
 
-    if done:
-        write_json(FINAL_PATH, as_payload(done))
-        print(f"Consolidado: {FINAL_PATH.relative_to(ROOT)} ({len(done)}/{TOTAL_UNITS} unidades)")
+    consolidate(state)
     if failed:
-        print(f"Unidades com falha: {failed}. Rode novamente com --resume.")
+        print(f"Falhas: {failed}. Rode novamente com --resume.")
         return 1
     return 0
 
