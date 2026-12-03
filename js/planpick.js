@@ -18,6 +18,22 @@ var TX={
   once1:{en:'Pagamento único de ',es:'Pago único de '},
   almost:{en:'Quase 1 mês de aulas grátis',es:'Casi 1 mes de clases gratis'},
   others:{en:'Outras formas',es:'Otras formas'},
+  title:{en:'Escolha o plano ideal para a sua rotina',es:'Elige el plan ideal para tu rutina'},
+  subt:{en:'Aulas ao vivo de 50 minutos pelo método direto, com acompanhamento individual e acesso completo ao aplicativo.',
+        es:'Clases en vivo de 50 minutos con el método directo, con seguimiento individual y acceso completo a la aplicación.'},
+  gq1:{en:'Quer constância leve?',es:'¿Quieres constancia suave?'},
+  gq2:{en:'Busca falar com confiança no dia a dia?',es:'¿Buscas hablar con confianza en el día a día?'},
+  gq3:{en:'Tem entrevista, prova ou mudança marcada?',es:'¿Tienes entrevista, examen o mudanza en fecha?'},
+  freeintro:{en:'Todo aluno novo faz 2 aulas de teste grátis. A cobrança começa apenas na 3ª aula.',
+             es:'Todo alumno nuevo hace 2 clases de prueba gratis. El cobro empieza solo en la 3.ª clase.'},
+  xs:{en:'Economize cerca de ',es:'Ahorra cerca de '},
+  xs2:{en:'% pagando por transferência em euros',es:'% pagando por transferencia en euros'},
+  duplaH:{en:'Dupla e indicação',es:'Pareja y recomendación'},
+  legal0:{en:'Você pode desistir sem custo em até 7 dias corridos (Brasil) ou 14 dias corridos (outros países).',
+          es:'Puedes desistir sin coste en un plazo de 7 días naturales (Brasil) o 14 días naturales (otros países).'},
+  legal1:{en:'Ao assinar um plano com fidelidade no cartão (6 ou 12 meses), o valor da sua mensalidade fica congelado durante todo o compromisso. Se cancelar antes do fim, há multa de 20% sobre as mensalidades restantes.',
+          es:'Al suscribir un plan con permanencia en tarjeta (6 o 12 meses), el valor de tu mensualidad queda congelado durante todo el compromiso. Si cancelas antes del final, hay una multa del 20% sobre las mensualidades restantes.'},
+  faqH:{en:'Perguntas frequentes',es:'Preguntas frecuentes'},
   promo:{en:'Dupla ou indicação',es:'Pareja o recomendación'},
   code:{en:'Código (opcional)',es:'Código (opcional)'},
   sum:{en:'Resumo do pedido',es:'Resumen del pedido'},
@@ -83,6 +99,27 @@ var META={
          es:'Acceso completo a la app, más un plan por etapa y soporte prioritario'}],
     pace:{en:'1 estágio completo em cerca de 2 meses',es:'1 etapa completa en unos 2 meses'}}
 };
+
+var FAQ=[
+ {q:{en:'O preço pode subir?',es:'¿Puede subir el precio?'},
+  a:{en:'Fora de um compromisso, o valor é reajustado a cada 12 meses pelo IPCA (Brasil) ou pelo HICP (Europa e outros países). Nos planos com compromisso, o valor fica congelado até o fim.',
+     es:'Fuera de un compromiso, el valor se reajusta cada 12 meses según el IPCA (Brasil) o el HICP (Europa y otros países). En los planes con permanencia, el valor queda congelado hasta el final.'}},
+ {q:{en:'O que acontece quando o compromisso termina?',es:'¿Qué pasa cuando termina el compromiso?'},
+  a:{en:'O plano continua mês a mês pelo valor de tabela. A escola avisa você 30 dias antes do fim.',
+     es:'El plan continúa mes a mes al valor de tabla. La escuela te avisa 30 días antes del final.'}},
+ {q:{en:'Por que o pagamento antecipado não é no cartão?',es:'¿Por qué el pago anticipado no es con tarjeta?'},
+  a:{en:'Os planos semestral e anual são pagos por transferência (Pix ou Wise em reais; Wise, Revolut ou IBAN em euros; Wise nas demais moedas). Sem taxa de cartão, o desconto pode ser maior.',
+     es:'Los planes semestral y anual se pagan por transferencia (Pix o Wise en reales; Wise, Revolut o IBAN en euros; Wise en las demás monedas). Sin comisión de tarjeta, el descuento puede ser mayor.'}},
+ {q:{en:'Posso trocar de plano?',es:'¿Puedo cambiar de plan?'},
+  a:{en:'Sim. A subida de plano vale na hora, com cobrança proporcional ao resto do mês. A descida vale a partir da próxima cobrança.',
+     es:'Sí. La subida de plan empieza enseguida, con cobro proporcional al resto del mes. La bajada empieza en el próximo cobro.'}},
+ {q:{en:'Como faço para cancelar?',es:'¿Cómo cancelo?'},
+  a:{en:'Você pode desistir sem custo em até 7 dias corridos (Brasil) ou 14 dias corridos (outros países). Depois disso, no mês a mês, cancela quando quiser. Nos planos de 6 ou 12 meses no cartão, há multa de 20% sobre as mensalidades restantes.',
+     es:'Puedes desistir sin coste en 7 días naturales (Brasil) o 14 días naturales (otros países). Después, en el mes a mes, cancelas cuando quieras. En los planes de 6 o 12 meses con tarjeta, hay una multa del 20% sobre las mensualidades restantes.'}},
+ {q:{en:'Existe cashback?',es:'¿Hay cashback?'},
+  a:{en:'Sim. Pagando a mensalidade com pelo menos 7 dias de antecedência, você recebe 3% de cashback, desde que não haja outro desconto ativo.',
+     es:'Sí. Pagando la mensualidad con al menos 7 días de antelación, recibes un 3% de cashback, siempre que no haya otro descuento activo.'}}
+];
 
 /* periodos de pagamento. off = desconto em %; months = ciclos cobrados de uma vez */
 function periods(cur,L){
@@ -219,6 +256,12 @@ function css(){
   '.pp-note{color:var(--muted);font-size:.85rem;margin:8px 0 0}',
   '.pp-go{width:100%;min-height:50px;font-weight:700;margin:4px 0 0}',
   '.pp-go[disabled]{opacity:.55}',
+  '.pp-gd{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;gap:2px;margin:6px 0 0;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;min-height:48px;font:inherit}',
+  '.pp-gd small{color:var(--muted);font-size:.8rem}',
+  '.pp-gd[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}',
+  '.pp-q{border-top:1px solid var(--line);padding:10px 0}',
+  '.pp-q summary{font-weight:700;cursor:pointer}',
+  '.pp-q p{margin:6px 0 0;color:var(--muted);font-size:.9rem}',
   '.pp-free{text-align:center;color:var(--muted);font-size:.86rem;margin:8px 0 0}',
   '.pp-rule{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--card);',
     'border-radius:0 14px 14px 0;font-size:.9rem}',
@@ -295,7 +338,7 @@ function draw(wrap,rows,sb,L,o){
   try{if(!code)code=(localStorage.getItem('bl_ref')||'').slice(0,20);}catch(e){}
 
   var body=el('div',{});
-  var h3=el('h3',{class:'sec'},tx(o.current?'change':'pick',L));
+  var h3=el('h3',{class:'sec'},tx(o.current?'change':'title',L));
   wrap.append(h3,body);
 
   function pct(){
@@ -308,6 +351,18 @@ function draw(wrap,rows,sb,L,o){
   function render(){
     body.textContent='';
     var p=plans[sel],m=META[fam(p.slug)]||{},full=p.valor_centavos/100;
+
+    /* guia: tres botoes que escolhem o plano (so para quem ainda nao tem plano) */
+    if(!o.current){
+      var ic=el('div',{class:'pp-card'});
+      ic.append(el('p',{style:'margin:0 0 4px'},tx('subt',L)));
+      [['gq1','essential'],['gq2','fluency-club'],['gq3','vip-intensive']].forEach(function(g){
+        var k=-1;plans.forEach(function(q,j){if(fam(q.slug)===g[1])k=j;});if(k<0)return;
+        var gb=el('button',{type:'button',class:'pp-gd','aria-pressed':k===sel?'true':'false'},[el('small',{},tx(g[0],L)),el('b',{},plans[k].nome)]);
+        gb.addEventListener('click',function(){if(sel!==k){sel=k;if(fam(plans[sel].slug)!=='fluency-club')dupla=false;render();}});
+        ic.append(gb);});
+      ic.append(el('p',{class:'pp-free',style:'margin-top:10px'},tx('freeintro',L)));
+      body.append(ic);}
 
     /* lista de planos: um cartao por plano, o escolhido fica marcado */
     var lc=el('div',{class:'pp-card'});
@@ -353,13 +408,14 @@ function draw(wrap,rows,sb,L,o){
       var nm=el('span',{class:'n'},x.label);
       if(x.tip)nm.append(el('span',{class:'pp-off'},x.tip[L]||x.tip.en));
       b.append(el('div',{class:'t'},[nm,el('span',{class:'p'},money(cur,v)+tx('month',L))]));
+      if(x.k==='mensal'&&cur==='EUR'&&ref-full>0.004)b.append(el('small',{style:'color:var(--ok);font-weight:700'},tx('xs',L)+pc1(Math.round((ref-full)/ref*1000)/10)+tx('xs2',L)));
       if(x.k===per)b.append(el('small',{},(x.months>1?tx('once1',L)+money(cur,v*x.months)+x.note:x.note)+(sv>0.004?' · '+tx('save',L)+money(cur,sv):'')));
       b.addEventListener('click',function(){per=x.k;render();});
       hc.append(b);});
 
     /* dupla e indicacao: a dupla so existe no Fluency Club, que e o plano de ate 2 alunos */
-    var pc=hc;
-    pc.append(el('div',{class:'pp-h'},tx('promo',L)));
+    var pc=el('div',{class:'pp-card'});
+    pc.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('duplaH',L)));
     if(o.duplaOk&&fam(p.slug)==='fluency-club'){
       var lb=el('label',{style:'display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:.95rem'});
       var ck=el('input',{type:'checkbox',style:'min-height:0;width:20px;height:20px;margin-top:2px'});
@@ -368,7 +424,9 @@ function draw(wrap,rows,sb,L,o){
       lb.append(ck,el('span',{},(L==='es'
         ?'Estudio con una pareja (precio especial para cada uno mientras los dos sigan activos)'
         :'Estudo com uma dupla (valor especial para cada um enquanto os dois estiverem ativos)')));
-      pc.append(lb);}
+      pc.append(lb);
+      var dEur=cur==='EUR'?duplaVal('EUR',false):null,dv1=duplaVal(cur,true);
+      if(dv1!=null)pc.append(el('p',{class:'pp-note'},(L==='es'?'Cada alumno paga ':'Cada aluno paga ')+(cur==='EUR'&&dEur!=null?money(cur,dEur)+(L==='es'?'/mes por transferencia o ':'/mês por transferência ou ')+money(cur,dv1)+(L==='es'?'/mes con tarjeta':'/mês no cartão'):money(cur,dv1)+(L==='es'?'/mes':'/mês'))+(L==='es'?' mientras ambos estén activos en la pareja creada por el profesor.':' enquanto ambos estiverem ativos na dupla criada pelo professor.')));}
     var inp=el('input',{type:'text',class:'pp-in',placeholder:tx('code',L),'aria-label':tx('code',L),value:code});
     var rm=el('div',{style:'font-size:.9rem;margin-top:6px;color:#1f7a3a'},refMsg);
     function chk(){var c=String(code||'').trim().toUpperCase();
@@ -378,7 +436,11 @@ function draw(wrap,rows,sb,L,o){
         rm.textContent=refMsg;},function(){});}
     inp.addEventListener('change',function(){code=inp.value;chk();});
     pc.append(inp,rm);if(code&&!refMsg)chk();
-    body.append(hc);
+    var gv=cur==='BRL'||cur==='EUR'?(cur==='BRL'?money('BRL',150):money('EUR',30)):null;
+    pc.append(el('p',{class:'pp-note'},L==='es'
+      ?'Quien entra con un código gana descuento en la primera mensualidad, y quien recomienda recibe crédito'+(gv?' de '+gv:'')+'.'
+      :'Quem entra com um código ganha desconto na primeira mensalidade, e quem indica recebe crédito'+(gv?' de '+gv:'')+'.'));
+    body.append(pc,hc);
 
     /* resumo */
     var r=pct(),P2=r.p,bf=cardPer(P2.k)?cardUp(cur,full):full,val=r.val,cut=bf-val;
@@ -405,6 +467,7 @@ function draw(wrap,rows,sb,L,o){
       var ci=ORDER.indexOf(curFam),ni=ORDER.indexOf(fam(p.slug));
       upg=ni>ci;body.append(el('div',{class:'pp-rule'},tx(upg?'up':'down',L)));}
 
+    if(!o.current)body.append(el('p',{class:'pp-note'},(cardPer(per)&&per!=='mensal'?tx('legal1',L)+' ':'')+tx('legal0',L)));
     var msg=el('p',{class:'pp-msg','aria-live':'polite'});body.append(msg);
     var go=el('button',{type:'button'});
     if(same||busy)go.setAttribute('disabled','disabled');
@@ -413,6 +476,10 @@ function draw(wrap,rows,sb,L,o){
     go.textContent=(same?tx('same',L):tx(o.current?'goc':'go',L)+' '+p.nome.split(' ')[0]+' · '+money(cur,val)+tx('month',L));
     body.append(go);
     if(!o.current)body.append(el('p',{class:'pp-free'},tx('free',L)));
+    var fq=el('div',{class:'pp-card',style:'margin-top:14px'});
+    fq.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('faqH',L)));
+    FAQ.forEach(function(f){fq.append(el('details',{class:'pp-q'},[el('summary',{},f.q[L]||f.q.en),el('p',{},f.a[L]||f.a.en)]));});
+    body.append(fq);
   }
 
   function send(p,r,val,msg,go){

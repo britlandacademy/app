@@ -29,7 +29,7 @@ const PERIODO: Record<string, { label: string; months: number }> = {
 const LOCAL_CURS = ["MXN", "ARS", "CLP", "COP", "UYU", "PEN", "BOB", "PYG", "CRC", "GTQ", "HNL", "NIO", "DOP", "VES"];
 function money(cur: string, v: number) {
   const s = v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const sym: Record<string, string> = { BRL: "R$ ", USD: "US$ ", GBP: "£ ", CAD: "CA$ ", MXN: "$ ", ARS: "$ ", CLP: "$ ", COP: "$ ", UYU: "$ ", PEN: "S/ ", BOB: "Bs ", PYG: "₲ ", CRC: "₡ ", GTQ: "Q ", HNL: "L ", NIO: "C$ ", DOP: "RD$ ", VES: "Bs.S " };
+  const sym: Record<string, string> = { BRL: "R$ ", USD: "US$ ", GBP: "£ ", CAD: "CA$ ", MXN: "$ ", ARS: "$ ", CLP: "$ ", COP: "$ ", UYU: "$ ", PEN: "S/ ", BOB: "Bs ", PYG: "Gs ", CRC: "CRC ", GTQ: "Q ", HNL: "L ", NIO: "C$ ", DOP: "RD$ ", VES: "Bs.S " };
   return (sym[cur] ?? "€") + s;
 }
 
