@@ -86,15 +86,18 @@ var META={
 /* periodos de pagamento. off = desconto em %; months = ciclos cobrados de uma vez */
 function periods(cur,L){
   var via=cur==='BRL'?{en:' por Pix ou Wise',es:' por Pix o Wise'}:{en:' por Wise, Revolut ou IBAN',es:' por Wise, Revolut o IBAN'};
-  var P=[{k:'mensal',off:0,months:1,
+  var P=[{k:'mensal',off:0,months:1,fid:0,
       t:{en:'Mês a mês',es:'Mes a mes'},s:{en:'Sem compromisso, cancele quando quiser',es:'Sin permanencia, cancela cuando quieras'}}];
-  P.push({k:'cartao6',off:cur==='BRL'?promoCard():PR.disc.cartao6_EUR,months:1,
+  P.push({k:'cartao6',off:cur==='BRL'?promoCard():PR.disc.cartao6_EUR,months:1,fid:6,
       t:{en:'Plano 6 meses no cartão',es:'Plan 6 meses con tarjeta'},
-      s:{en:'Desconto sem pagar tudo de uma vez',es:'Descuento sin pagar todo junto'}});
-  P.push({k:'avista3',off:PR.disc.avista3,months:3,
-      t:{en:'Plano trimestral',es:'Plan trimestral'},s:via});
-  P.push({k:'avista6',off:promo6(),months:6,
+      s:{en:'Compromisso de 6 meses, cobrado todo mês',es:'Permanencia de 6 meses, cobrado cada mes'}});
+  P.push({k:'cartao12',off:cur==='BRL'?PR.disc.cartao12_BRL:PR.disc.cartao12_EUR,months:1,fid:12,
+      t:{en:'Plano 12 meses no cartão',es:'Plan 12 meses con tarjeta'},
+      s:{en:'Compromisso de 12 meses, cobrado todo mês',es:'Permanencia de 12 meses, cobrado cada mes'}});
+  P.push({k:'avista6',off:promo6(),months:6,fid:0,
       t:{en:'Plano semestral',es:'Plan semestral'},s:via});
+  P.push({k:'avista12',off:PR.disc.avista12,months:12,fid:0,
+      t:{en:'Plano anual',es:'Plan anual'},s:via});
   if(promoOn()){var tp={en:promoTip('en'),es:promoTip('es')};P[3].tip=tp;
     if(cur==='BRL')P[1].tip=tp;}
   P.forEach(function(p){p.label=p.t[L]||p.t.en;p.note=p.s[L]||p.s.en;});
@@ -102,19 +105,24 @@ function periods(cur,L){
 }
 
 /* Precos e descontos vem da tabela public.pricing (editavel na aba Precos do painel); estes valores so valem se a leitura falhar */
-var PR={disc:{cartao6_BRL:5,cartao6_EUR:10,avista3:5,avista6:10},promo:{until:'2026-12-01T03:00:00Z',cartao6_BRL:20,avista6:30},plans:{}};
+var PR={disc:{cartao6_BRL:6,cartao6_EUR:6,cartao12_BRL:10,cartao12_EUR:10,avista3:5,avista6:10,avista12:15},promo:{until:'2026-12-01T03:00:00Z',cartao6_BRL:20,avista6:30},plans:{},dupla:{BRL:441,EUR:105,xfer:5.1}};
 function promoOn(){return PR.promo&&PR.promo.until&&Date.now()<Date.parse(PR.promo.until);}
 function promo6(){return promoOn()?PR.promo.avista6:PR.disc.avista6;}
 function promoCard(){return promoOn()?PR.promo.cartao6_BRL:PR.disc.cartao6_BRL;}
 function promoTip(L){var d=new Date(Date.parse(PR.promo.until)-4*3600e3),t=('0'+d.getUTCDate()).slice(-2)+'/'+('0'+(d.getUTCMonth()+1)).slice(-2);return L==='es'?'Hasta el '+t:'Até '+t;}
-var DUPLA=10; /* dupla: 10% para cada um, so no Fluency Club */
+/* dupla: preco fixo por aluno, so no Fluency Club (tabela pricing, campo dupla). EUR: cartao e cartao - xfer (Wise, Revolut, IBAN) */
+function duplaVal(cur,card){var d=PR.dupla||{};
+  if(cur==='BRL')return d.BRL!=null?+d.BRL:null;
+  if(d.EUR==null)return null;return card?+d.EUR:+d.EUR-(+d.xfer||0);}
+function pc1(n){return String(n).replace('.',',');}
+function fidTx(n,L){return (L==='es'?'Permanencia de ':'Compromisso de ')+n+' meses';}
 /* EUR: valor_centavos do banco e o preco por transferencia (cartao - desconto). O cartao tem o preco cheio da tabela pricing. */
 function cardUp(cur,v){
   if(cur!=='EUR')return v;
   for(var k in PR.plans){var q=PR.plans[k];if(q&&q.EUR!=null&&Math.abs(q.EUR-q.xfer-v)<0.005)return q.EUR;}
   return Math.ceil((v+0.25)/0.9485);
 }
-function cardPer(k){return k==='mensal'||k==='cartao6';}
+function cardPer(k){return k==='mensal'||k==='cartao6'||k==='cartao12';}
 
 function money(cur,v){
   var s=Number(v||0).toFixed(2),i=s.split('.')[0],d=s.split('.')[1];
@@ -199,7 +207,7 @@ function mount(box,o){
   var wrap=el('div',{class:'pp','aria-busy':'true'});box.append(wrap);
   wrap.append(el('span',{class:'bl-sk',style:'height:78px;margin:0 0 10px'}),el('span',{class:'bl-sk',style:'height:78px;margin:0 0 10px'}),el('span',{class:'bl-sk',style:'height:78px'}));
 
-  sb.from('pricing').select('data').eq('id',1).maybeSingle().then(function(x){if(x&&x.data&&x.data.data){var d=x.data.data;PR={disc:d.disc||PR.disc,promo:d.promo||PR.promo,plans:d.plans||{}};}},function(){})
+  sb.from('pricing').select('data').eq('id',1).maybeSingle().then(function(x){if(x&&x.data&&x.data.data){var d=x.data.data;PR={disc:Object.assign({},PR.disc,d.disc||{}),promo:d.promo||PR.promo,plans:d.plans||{},dupla:d.dupla||PR.dupla};}},function(){})
   .then(function(){return sb.from('billing_plans').select('slug,nome,moeda,valor_centavos,checkout_url,ativo');})
     .then(function(r){
       var rows=(r&&r.data)||[];
@@ -239,8 +247,10 @@ function draw(wrap,rows,sb,L,o){
 
   function pct(){
     var P=periods(cur,L),p=P.filter(function(x){return x.k===per;})[0]||P[0];
-    var d=(dupla&&fam(plans[sel].slug)==='fluency-club')?DUPLA:0;
-    return{off:Math.max(p.off,d),via:d>p.off?'dupla':'periodo',p:p};
+    var q=plans[sel],full=q.valor_centavos/100,bf=cardPer(p.k)?cardUp(cur,full):full,pv=Math.round(bf*(1-p.off/100)*100)/100;
+    var dv=(dupla&&fam(q.slug)==='fluency-club')?duplaVal(cur,cardPer(p.k)):null;
+    if(dv!=null&&dv<pv-0.004)return{off:Math.round((1-dv/bf)*1000)/10,via:'dupla',p:p,val:dv};
+    return{off:p.off,via:'periodo',p:p,val:pv};
   }
   function render(){
     body.textContent='';
@@ -265,9 +275,9 @@ function draw(wrap,rows,sb,L,o){
     var hc=el('div',{class:'pp-card'});
     hc.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('how',L)));
     var P=periods(cur,L),ref=cardUp(cur,full);
-    function priceOf(x){return (cardPer(x.k)?cardUp(cur,full):full)*(1-x.off/100);}
-    function saveOf(x){return x.k==='mensal'?0:(ref-priceOf(x))*(x.k==='cartao6'?6:x.months);}
-    var F=P[3],fv=priceOf(F),fs=saveOf(F);
+    function priceOf(x){return Math.round((cardPer(x.k)?cardUp(cur,full):full)*(1-x.off/100)*100)/100;}
+    function saveOf(x){return x.k==='mensal'?0:(ref-priceOf(x))*(x.fid||x.months);}
+    var F=P[4],fv=priceOf(F),fs=saveOf(F);
     var fb=el('button',{type:'button',class:'pp-feat','aria-pressed':per===F.k?'true':'false'});
     var top=el('div',{class:'pp-ft'},[el('span',{class:'pp-best'},tx('best',L))]);
     if(fs>0.004)top.append(el('span',{class:'pp-sv'},tx('save',L)+money(cur,fs)));
@@ -284,7 +294,7 @@ function draw(wrap,rows,sb,L,o){
     fb.addEventListener('click',function(){per=F.k;render();});
     hc.append(fb);
     hc.append(el('div',{class:'pp-oth'},tx('others',L)));
-    [P[1],P[2],P[0]].forEach(function(x){
+    [P[1],P[2],P[3],P[0]].forEach(function(x){
       var v=priceOf(x),sv=saveOf(x);
       var b=el('button',{type:'button',class:'pp-row','aria-pressed':x.k===per?'true':'false'});
       var nm=el('span',{class:'n'},x.label);
@@ -303,8 +313,8 @@ function draw(wrap,rows,sb,L,o){
       if(dupla)ck.setAttribute('checked','checked');
       ck.addEventListener('change',function(){dupla=ck.checked;render();});
       lb.append(ck,el('span',{},(L==='es'
-        ?'Estudio con una pareja (10% para cada uno mientras los dos sigan activos)'
-        :'Estudo com uma dupla (10% para cada um enquanto os dois estiverem ativos)')));
+        ?'Estudio con una pareja (precio especial para cada uno mientras los dos sigan activos)'
+        :'Estudo com uma dupla (valor especial para cada um enquanto os dois estiverem ativos)')));
       pc.append(lb);}
     var inp=el('input',{type:'text',class:'pp-in',placeholder:tx('code',L),'aria-label':tx('code',L),value:code});
     var rm=el('div',{style:'font-size:.9rem;margin-top:6px;color:#1f7a3a'},refMsg);
@@ -318,18 +328,19 @@ function draw(wrap,rows,sb,L,o){
     body.append(hc);
 
     /* resumo */
-    var r=pct(),P2=r.p,bf=cardPer(P2.k)?cardUp(cur,full):full,val=bf*(1-r.off/100),cut=bf-val;
+    var r=pct(),P2=r.p,bf=cardPer(P2.k)?cardUp(cur,full):full,val=r.val,cut=bf-val;
     var sm=el('div',{class:'pp-card pp-sum'});
     sm.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('sum',L)));
     sm.append(el('div',{class:'r'},[el('span',{},p.nome),el('span',{},money(cur,bf))]));
     if(cut>0.004)sm.append(el('div',{class:'r d'},[
-      el('span',{},r.via==='dupla'?(L==='es'?'Pareja de estudio (10%)':'Dupla (10%)'):P2.label+' ('+P2.off+'%)'),
+      el('span',{},r.via==='dupla'?(L==='es'?'Pareja de estudio (':'Dupla (')+pc1(r.off)+'%)':P2.label+' ('+P2.off+'%)'),
       el('span',{},'−'+money(cur,cut))]));
     sm.append(el('div',{class:'r t'},[el('span',{},tx('total',L)),el('span',{},money(cur,val))]));
+    if(P2.fid)sm.append(el('div',{class:'r'},[el('span',{},fidTx(P2.fid,L)),el('span',{},money(cur,val*P2.fid))]));
     if(P2.months>1)sm.append(el('div',{class:'r'},[
       el('span',{},tx('once',L)+' ('+P2.months+(L==='es'?' meses':' meses')+')'),
       el('span',{},money(cur,val*P2.months))]));
-    if(cur==='EUR'&&cardPer(P2.k))sm.append(el('p',{class:'pp-note'},tx('xfer',L)+money(cur,full*(1-r.off/100))+tx('month',L)));
+    if(cur==='EUR'&&cardPer(P2.k))sm.append(el('p',{class:'pp-note'},tx('xfer',L)+money(cur,r.via==='dupla'?duplaVal(cur,false):full*(1-P2.off/100))+tx('month',L)));
     sm.append(el('p',{class:'pp-note'},tx('nostack',L)));
     sm.append(el('p',{class:'pp-note'},tx('first',L)));
     body.append(sm);
@@ -358,7 +369,7 @@ function draw(wrap,rows,sb,L,o){
       busy=false;go.removeAttribute('disabled');h3.hidden=true;
       window.Checkout.open(body,{sb:sb,L:L,plan:p,per:per,period:P2,val:val,off:r.off,
         offLabel:r.via==='dupla'?(L==='es'?'Pareja de estudio':'Dupla'):P2.label,
-        dupla:!!dupla&&fam(p.slug)==='fluency-club',code:code,desc:r.off?(r.via==='dupla'?'dupla-10':P2.k+'-'+P2.off):null,
+        dupla:!!dupla&&fam(p.slug)==='fluency-club',code:code,desc:r.off?(r.via==='dupla'?'dupla':P2.k+'-'+P2.off):null,
         profile:o.profile,base:o.base!=null?o.base:(L==='es'?'../':''),
         onBack:function(){h3.hidden=false;render();},
         onDone:function(){h3.hidden=false;if(o.onDone)o.onDone();}});
@@ -370,7 +381,7 @@ function draw(wrap,rows,sb,L,o){
     sb.from('plan_requests').insert({
       slug:p.slug,plano:p.nome,periodo:per,moeda:cur,
       valor_centavos:Math.round(val*100),
-      desconto:r.off?(r.via==='dupla'?'dupla-10':P2.k+'-'+P2.off):null,
+      desconto:r.off?(r.via==='dupla'?'dupla':P2.k+'-'+P2.off):null,
       codigo:code?String(code).slice(0,40):null,
       tipo:o.current?'troca':'novo'
     }).then(function(q){

@@ -20,8 +20,10 @@ const PRICE: Record<string, Record<string, number>> = {
 const PERIODO: Record<string, { label: string; months: number }> = {
   mensal: { label: "Mês a mês, sem permanência mínima", months: 1 },
   cartao6: { label: "Plano 6 meses no cartão, cobrança mensal, com fidelidade de 6 meses", months: 6 },
+  cartao12: { label: "Plano 12 meses no cartão, cobrança mensal, com fidelidade de 12 meses", months: 12 },
   avista3: { label: "Plano trimestral, 3 meses pagos de forma antecipada, em pagamento único", months: 3 },
   avista6: { label: "Plano semestral, 6 meses pagos de forma antecipada, em pagamento único", months: 6 },
+  avista12: { label: "Plano anual, 12 meses pagos de forma antecipada, em pagamento único", months: 12 },
   fid6: { label: "Fidelidade de 6 meses com pagamento automático e valor da mensalidade mantido (condição de 2027 para alunos atuais)", months: 6 },
 };
 function money(cur: string, v: number) {
@@ -155,7 +157,7 @@ Deno.serve(async (req) => {
       XDISC[q.EUR] = q.xfer;
     }
     /* valores da tabela para o texto do contrato (clausula 2.10 e Anexo I): {{preco_essential_brl}}, {{transf_vip_eur}}, {{desc_avista6}} etc. */
-    const PD = (pr?.data || {}) as { plans?: Record<string, { BRL: number; EUR: number; xfer: number }>; disc?: Record<string, number> };
+    const PD = (pr?.data || {}) as { plans?: Record<string, { BRL: number; EUR: number; xfer: number }>; disc?: Record<string, number>; dupla?: { BRL: number; EUR: number; xfer: number } };
     const tv: Record<string, string> = {};
     for (const [k, q] of Object.entries(PD.plans || {})) {
       const id = k.replace("fluency-club", "fluency").replace("vip-intensive", "vip");
@@ -164,6 +166,7 @@ Deno.serve(async (req) => {
       tv[`transf_${id}_eur`] = money("EUR", Number(q.xfer));
     }
     for (const [k, v] of Object.entries(PD.disc || {})) tv[`desc_${k.toLowerCase()}`] = String(v).replace(".", ",") + "%";
+    if (PD.dupla) { tv.dupla_brl = money("BRL", Number(PD.dupla.BRL)); tv.dupla_eur = money("EUR", Number(PD.dupla.EUR)); tv.dupla_transf_eur = money("EUR", Math.round((Number(PD.dupla.EUR) - Number(PD.dupla.xfer || 0)) * 100) / 100); }
     /* valor mantido (oferta 2027 para alunos atuais): a mensalidade e a do aluno, sem tabela nem desconto */
     const fixo = c.valor_fixo != null ? Number(c.valor_fixo) : null;
     const full = fixo ?? PRICE[c.plan]?.[c.currency];

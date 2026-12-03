@@ -11,7 +11,7 @@ var TX={
   s1:{en:'Plano',es:'Plan'},s2:{en:'Pagamento',es:'Pago'},s3:{en:'Pronto',es:'Listo'},
   how:{en:'Como você quer pagar?',es:'¿Cómo quieres pagar?'},
   pix:{en:'Pix',es:'Pix'},pixS:{en:'Na hora, com QR Code ou copia e cola',es:'Al instante, con código QR o copia y pega'},
-  card:{en:'Cartão',es:'Tarjeta'},cardS:{en:'Mensal ou fidelidade de 6 meses',es:'Mensual o permanencia de 6 meses'},
+  card:{en:'Cartão',es:'Tarjeta'},cardS:{en:'Mensal ou com fidelidade',es:'Mensual o con permanencia'},
   cardE:{en:'Crédito ou débito, pagamento seguro',es:'Crédito o débito, pago seguro'},
   wise:{en:'Wise',es:'Wise'},wiseS:{en:'Transferência; o professor envia o link',es:'Transferencia; tu profesor te envía el enlace'},
   other:{en:'Outra forma',es:'Otra forma'},otherS:{en:'Revolut ou outro meio, com comprovante',es:'Revolut u otro medio, con comprobante'},
@@ -38,6 +38,7 @@ var TX={
   phone:{en:'Telefone',es:'Teléfono'},cep:{en:'CEP',es:'CEP'},hnum:{en:'Número da casa',es:'Número de la casa'},
   acc:{en:'Li e aceito o contrato',es:'Leí y acepto el contrato'},
   acc6:{en:'Li e aceito o contrato e a fidelidade de 6 meses',es:'Leí y acepto el contrato y la permanencia de 6 meses'},
+  acc12:{en:'Li e aceito o contrato e a fidelidade de 12 meses',es:'Leí y acepto el contrato y la permanencia de 12 meses'},
   accEU:{en:' e peço para começar as aulas antes do fim do prazo de 14 dias para desistir',es:' y pido empezar las clases antes de que terminen los 14 días para desistir'},
   needAcc:{en:'Marque que aceita o contrato para continuar.',es:'Marca que aceptas el contrato para continuar.'},
   pay:{en:'Pagar ',es:'Pagar '},
@@ -201,16 +202,18 @@ function open(box,o){
       w.append(el('div',{class:'s'+(k<n?' dn':k===n?' on':'')},[nb,t]));});
     return w;}
 
+  function pf(n){return String(n).replace('.',',');}
   function summary(){
     var sm=el('div',{class:'pp-card pp-sum',style:'margin-top:14px'});
     if(months>1){
       sm.append(el('div',{class:'r'},[el('span',{},months+' × '+money(cur,full)),el('span',{},money(cur,full*months))]));
-      if(off)sm.append(el('div',{class:'r d'},[el('span',{},o.offLabel+' ('+off+'%)'),el('span',{},'−'+money(cur,(full-val)*months))]));
+      if(off)sm.append(el('div',{class:'r d'},[el('span',{},o.offLabel+' ('+pf(off)+'%)'),el('span',{},'−'+money(cur,(full-val)*months))]));
       sm.append(el('div',{class:'r t'},[el('span',{},tx('total',L)),el('span',{},money(cur,total))]));
     }else{
       sm.append(el('div',{class:'r'},[el('span',{},p.nome),el('span',{},money(cur,full))]));
-      if(off)sm.append(el('div',{class:'r d'},[el('span',{},o.offLabel+' ('+off+'%)'),el('span',{},'−'+money(cur,full-val))]));
+      if(off)sm.append(el('div',{class:'r d'},[el('span',{},o.offLabel+' ('+pf(off)+'%)'),el('span',{},'−'+money(cur,full-val))]));
       sm.append(el('div',{class:'r t'},[el('span',{},tx('perMonth',L)),el('span',{},money(cur,val))]));
+      if(P2.fid)sm.append(el('div',{class:'r'},[el('span',{},(L==='es'?'Permanencia de ':'Compromisso de ')+P2.fid+' meses'),el('span',{},money(cur,val*P2.fid))]));
     }
     return sm;}
   function priceLine(){if(C)return money(cur,val);return months>1?money(cur,total):money(cur,val)+tx('month',L);}
@@ -227,12 +230,12 @@ function open(box,o){
       M.push({k:'proof',t:tx('proof',L),s:tx('proofS',L),on:true});
       return M;}
     if(cur==='BRL'){
-      var pixOk=per!=='cartao6',cardOk=per==='mensal'||per==='cartao6';
+      var pixOk=per!=='cartao6'&&per!=='cartao12',cardOk=per==='mensal'||per==='cartao6'||per==='cartao12';
       M.push({k:'pix',t:tx('pix',L),s:pixOk?tx('pixS',L):tx('onlyAv',L),on:pixOk&&cfg.asaas,soon:pixOk&&!cfg.asaas});
       M.push({k:'card',t:tx('card',L),s:cardOk?tx('cardS',L):tx('onlyCard',L),on:cardOk&&cfg.asaas,soon:cardOk&&!cfg.asaas});
     }else{
       /* euro: trimestral e semestral so por transferencia (o desconto nao cobre a taxa do cartao) */
-      var cOk=per==='mensal'||per==='cartao6';
+      var cOk=per==='mensal'||per==='cartao6'||per==='cartao12';
       M.push({k:'card',t:tx('card',L),s:cOk?tx('cardE',L):tx('onlyCard',L),on:cOk&&cfg.stripe,soon:cOk&&!cfg.stripe});
     }
     M.push({k:'wise',t:tx('wise',L),s:tx('wiseS',L),on:true});
@@ -274,7 +277,7 @@ function open(box,o){
     bk.addEventListener('click',choose);
     box.append(steps(2),el('div',{class:'co-top'},[bk,el('h2',{},title)]));
     var sub=el('p',{class:'co-sub'},[p.nome+' · '+P2.label+' · ',el('b',{},priceLine())]);
-    if(off)sub.append(el('span',{class:'pp-off'},'−'+off+'%'));
+    if(off)sub.append(el('span',{class:'pp-off'},'−'+pf(off)+'%'));
     box.append(sub);top();}
 
   function start(body){
@@ -374,7 +377,7 @@ function open(box,o){
       bx.append(el('b',{class:'co-auto-t'},tx(fid?'adT6':'adT',L)),el('p',{},tx(fid?'adB6':'adB',L).replace('{d}',dueNow||'—').replace('{f}',fid||'')),lc);
       return {node:bx,ok:function(){return true;}};}
     var lb=el('label',{class:'co-acc'}),ck=el('input',{type:'checkbox'});
-    lb.append(ck,el('span',{},tx(per==='cartao6'?'acc6':'acc',L)+(eu?tx('accEU',L):'')));
+    lb.append(ck,el('span',{},tx(per==='cartao6'?'acc6':per==='cartao12'?'acc12':'acc',L)+(eu?tx('accEU',L):'')));
     return {node:lb,ok:function(){return ck.checked;}};}
   function cardBR(){
     head(tx('cardT',L));

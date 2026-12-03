@@ -24,8 +24,8 @@ const STRIPE_PK = Deno.env.get("STRIPE_PUBLISHABLE_KEY") || "";
 
 /* ---------- regras de preco: lidas da tabela public.pricing (aba Precos do painel); espelho de js/planpick.js ---------- */
 const fam = (slug: string) => slug.replace(/-(brl|eur)$/, "");
-type Pricing = { plans: Record<string, { BRL: number; EUR: number; xfer: number }>; disc: Record<string, number>; promo: { until?: string; cartao6_BRL?: number; avista6?: number } };
-let PRICING: Pricing = { plans: {}, disc: { cartao6_BRL: 5, cartao6_EUR: 10, avista3: 5, avista6: 10 }, promo: {} };
+type Pricing = { dupla?: { BRL: number; EUR: number; xfer: number }; plans: Record<string, { BRL: number; EUR: number; xfer: number }>; disc: Record<string, number>; promo: { until?: string; cartao6_BRL?: number; avista6?: number } };
+let PRICING: Pricing = { plans: {}, disc: { cartao6_BRL: 6, cartao6_EUR: 6, cartao12_BRL: 10, cartao12_EUR: 10, avista3: 5, avista6: 10, avista12: 15 }, promo: {}, dupla: { BRL: 441, EUR: 105, xfer: 5.1 } };
 async function loadPricing() {
   const { data } = await admin.from("pricing").select("data").eq("id", 1).maybeSingle();
   if (data?.data) PRICING = data.data as Pricing;
@@ -36,15 +36,17 @@ function periodOf(k: string, cur: string) {
   switch (k) {
     case "mensal": return { off: 0, months: 1 };
     case "cartao6": return { off: cur === "BRL" ? (promo() ? p.cartao6_BRL ?? d.cartao6_BRL : d.cartao6_BRL) : d.cartao6_EUR, months: 1 };
+    case "cartao12": return { off: cur === "BRL" ? d.cartao12_BRL : d.cartao12_EUR, months: 1 };
     case "avista3": return { off: d.avista3, months: 3 };
     case "avista6": return { off: promo() ? p.avista6 ?? d.avista6 : d.avista6, months: 6 };
+    case "avista12": return { off: d.avista12, months: 12 };
   }
   return null;
 }
 /* formas aceitas por moeda e periodo: cartao so no mes a mes e no plano 6 meses no cartao */
 function allowed(cur: string, per: string, metodo: string) {
-  if (metodo === "card") return per === "mensal" || per === "cartao6";
-  if (cur === "BRL" && metodo === "pix") return per === "mensal" || per === "avista3" || per === "avista6";
+  if (metodo === "card") return per === "mensal" || per === "cartao6" || per === "cartao12";
+  if (cur === "BRL" && metodo === "pix") return per === "mensal" || per === "avista6" || per === "avista12";
   return false;
 }
 /* EUR: billing_plans guarda o preco por transferencia; o cartao usa o preco cheio da tabela pricing */
@@ -162,17 +164,22 @@ Deno.serve(async (req) => {
     const P = periodOf(per, cur);
     if (!P) return out({ error: "periodo" }, 400);
     if (!allowed(cur, per, metodo)) return out({ error: "forma" }, 400);
-    /* dupla: 10% so no Fluency Club; descontos nao acumulam, vale o maior */
-    let dupla = 0;
+    /* dupla: preco fixo por aluno (tabela pricing, campo dupla), so no Fluency Club; descontos nao acumulam, vale o menor preco */
+    let dupla = false;
     if (b.dupla && fam(slug) === "fluency-club") { // so com o vinculo ativo que o professor criou em Pagamentos
       const { data: dl } = await admin.from("promo_links").select("id").eq("kind", "dupla").eq("active", true).or(`owner_id.eq.${user.id},partner_id.eq.${user.id}`).limit(1);
-      if (dl?.length) dupla = 10;
+      if (dl?.length) dupla = true;
     }
-    const off = Math.max(P.off, dupla);
-    via = dupla > P.off ? "dupla-10" : (P.off ? `${per}-${P.off}` : null);
+    const cardBasis = per === "mensal" || per === "cartao6" || per === "cartao12";
+    const baseCents = cur === "EUR" && cardBasis ? cardCents(slug, plan.valor_centavos) : plan.valor_centavos;
+    const dd = PRICING.dupla;
+    const duplaCents = !dupla || !dd ? 0 : cur === "BRL" ? Math.round(Number(dd.BRL) * 100) : Math.round((Number(dd.EUR) - (cardBasis ? 0 : Number(dd.xfer || 0))) * 100);
+    const periodCents = Math.round(baseCents * (1 - P.off / 100));
+    const useDupla = duplaCents > 0 && duplaCents < periodCents;
+    const off = useDupla ? Math.round((1 - duplaCents / baseCents) * 1000) / 10 : P.off;
+    via = useDupla ? "dupla" : (P.off ? `${per}-${P.off}` : null);
     months = P.months; plano = plan.nome;
-    const baseCents = cur === "EUR" && (per === "mensal" || per === "cartao6") ? cardCents(slug, plan.valor_centavos) : plan.valor_centavos;
-    mensal = Math.round(baseCents * (1 - off / 100));
+    mensal = useDupla ? duplaCents : periodCents;
     total = mensal * months;
     /* convite (Ambassador): 10% na 1a mensalidade de quem e novo (sem pagamento nem matricula) e nao e o proprio indicador.
        Nao acumula: se o desconto do periodo ja for igual ou maior, o convite nao se aplica. */
@@ -195,7 +202,7 @@ Deno.serve(async (req) => {
     }
     ref = `${user.id}|${slug}|${per}`;
     desc = `Britland Academy · ${plan.nome}` + (months > 1 ? ` · ${months} meses` : "");
-    once = per === "avista3" || per === "avista6";
+    once = per === "avista6" || per === "avista12";
   }
   if (cur === "BRL" && !ASAAS_KEY) return out({ error: "asaas-off" }, 503);
   if (cur === "EUR" && !(STRIPE_KEY && STRIPE_PK)) return out({ error: "stripe-off" }, 503);
@@ -284,7 +291,7 @@ Deno.serve(async (req) => {
           method: "POST",
           body: {
             customer, billingType: "CREDIT_CARD", value: (mensal - refCents) / 100, nextDueDate: todayBR(), cycle: "MONTHLY",
-            description: desc + (per === "cartao6" ? " · fidelidade 6 meses" : ""), externalReference: ref, ...cardInfo,
+            description: desc + (per === "cartao6" ? " · fidelidade 6 meses" : per === "cartao12" ? " · fidelidade 12 meses" : ""), externalReference: ref, ...cardInfo,
           },
         });
         await upd({ gateway_ref: s.id });
@@ -310,7 +317,7 @@ Deno.serve(async (req) => {
     if (chargeId) meta.charge_id = String(chargeId);
     if (wantAuto) meta.autopay = "1";
 
-    if (!once && (per === "mensal" || per === "cartao6")) {
+    if (!once && (per === "mensal" || per === "cartao6" || per === "cartao12")) {
       const price = await stripe("/prices", { currency: "eur", unit_amount: mensal, recurring: { interval: "month" }, product_data: { name: plano } });
       const cp = refCents ? await stripe("/coupons", { amount_off: refCents, currency: "eur", duration: "once", name: "Convite Britland" }) : null;
       const sub = await stripe("/subscriptions", {
