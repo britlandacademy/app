@@ -13,3 +13,6 @@ supabase/.temp/
 .env
 raw_books/
 data/
+public/assets/grammar/
+supabase/migrations/20261203_create_grammar_bank.sql
+__pycache__/
