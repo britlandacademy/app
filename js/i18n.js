@@ -290,7 +290,7 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 /* ---- top bar ---- */
 ['Signed in:','Conectado:','Sesión iniciada:'],
 ['Home','Início','Inicio'],
-['Privacy','Privacidade','Privacidad'],['Spanish app','App em espanhol','App en español'],
+['Ambassador','Embaixador','Embajador'],['Invite friends, earn a month','Convide amigos, ganhe um mês','Invita a tus amigos, gana un mes'],['Privacy','Privacidade','Privacidad'],['Spanish app','App em espanhol','App en español'],
 ['English app','App em inglês','App en inglés'],
 ['Teacher panel','Painel do professor','Panel del profesor'],
 ['Text size {0}/{1}','Tamanho do texto {0}/{1}','Tamaño del texto {0}/{1}'],
