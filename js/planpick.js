@@ -43,6 +43,7 @@ var TX={
   cancel:{en:'Cancelar pedido',es:'Cancelar pedido'},
   close:{en:'Fechar',es:'Cerrar'},
   err:{en:'Não foi possível enviar. Tente de novo.',es:'No se pudo enviar. Inténtalo de nuevo.'},
+  usd:{en:'Cobrado em dólar (US$) por transferência Wise. O valor em moeda local é uma referência do dia.',es:'Se cobra en dólares (US$) por transferencia Wise. El valor en moneda local es una referencia del día.'},
   nop:{en:'Os planos não estão disponíveis agora.',es:'Los planes no están disponibles ahora.'}
 };
 
@@ -85,7 +86,8 @@ var META={
 
 /* periodos de pagamento. off = desconto em %; months = ciclos cobrados de uma vez */
 function periods(cur,L){
-  var via=cur==='BRL'?{en:' por Pix ou Wise',es:' por Pix o Wise'}:{en:' por Wise, Revolut ou IBAN',es:' por Wise, Revolut o IBAN'};
+  var intl=cur!=='BRL'&&cur!=='EUR';
+  var via=intl?{en:' por transferência Wise',es:' por transferencia Wise'}:cur==='BRL'?{en:' por Pix ou Wise',es:' por Pix o Wise'}:{en:' por Wise, Revolut ou IBAN',es:' por Wise, Revolut o IBAN'};
   var P=[{k:'mensal',off:0,months:1,fid:0,
       t:{en:'Mês a mês',es:'Mes a mes'},s:{en:'Sem compromisso, cancele quando quiser',es:'Sin permanencia, cancela cuando quieras'}}];
   P.push({k:'cartao6',off:cur==='BRL'?promoCard():PR.disc.cartao6_EUR,months:1,fid:6,
@@ -100,6 +102,7 @@ function periods(cur,L){
       t:{en:'Plano anual',es:'Plan anual'},s:via});
   if(promoOn()){var tp={en:promoTip('en'),es:promoTip('es')};P[3].tip=tp;
     if(cur==='BRL')P[1].tip=tp;}
+  if(intl)P=P.filter(function(x){return x.k==='mensal'||x.k==='avista6'||x.k==='avista12';});
   P.forEach(function(p){p.label=p.t[L]||p.t.en;p.note=p.s[L]||p.s.en;});
   return P;
 }
@@ -113,6 +116,7 @@ function promoTip(L){var d=new Date(Date.parse(PR.promo.until)-4*3600e3),t=('0'+
 /* dupla: preco fixo por aluno, so no Fluency Club (tabela pricing, campo dupla). EUR: cartao e cartao - xfer (Wise, Revolut, IBAN) */
 function duplaVal(cur,card){var d=PR.dupla||{};
   if(cur==='BRL')return d.BRL!=null?+d.BRL:null;
+  if(INTL&&INTL.cur===cur){var b=INTL.basis==='local'?(d.BRL!=null?+d.BRL*INTL.fx[cur]/INTL.fx.BRL:null):INTL.basis==='brl'?(d.BRL!=null?+d.BRL/INTL.brlPerUsd:null):(d.EUR!=null?(+d.EUR-(+d.xfer||0))*INTL.fx[cur]:null);return b==null?null:INTL.basis==='local'?nice(b):p9(b);}
   if(d.EUR==null)return null;return card?+d.EUR:+d.EUR-(+d.xfer||0);}
 function pc1(n){return String(n).replace('.',',');}
 function fidTx(n,L){return (L==='es'?'Permanencia de ':'Compromisso de ')+n+' meses';}
@@ -124,17 +128,57 @@ function cardUp(cur,v){
 }
 function cardPer(k){return k==='mensal'||k==='cartao6'||k==='cartao12';}
 
+
+/* ---------- moedas internacionais (so transferencia Wise) ----------
+   GBP, CAD e USD fora da America Latina: preco por transferencia em euro x cambio do dia.
+   America Latina: preco em real convertido para dolar. Sempre termina em ,90. */
+var INTL=null;
+/* moedas locais da America Latina: simbolo mais usado no pais, e nome para o aviso */
+var LOCALS={MXN:{s:'$ ',pt:'pesos mexicanos',es:'pesos mexicanos'},ARS:{s:'$ ',pt:'pesos argentinos',es:'pesos argentinos'},CLP:{s:'$ ',pt:'pesos chilenos',es:'pesos chilenos'},COP:{s:'$ ',pt:'pesos colombianos',es:'pesos colombianos'},UYU:{s:'$ ',pt:'pesos uruguaios',es:'pesos uruguayos'},PEN:{s:'S/ ',pt:'soles peruanos',es:'soles'},BOB:{s:'Bs ',pt:'bolivianos',es:'bolivianos'},PYG:{s:'₲ ',pt:'guaranis',es:'guaraníes'},CRC:{s:'₡ ',pt:'colones costarriquenhos',es:'colones'},GTQ:{s:'Q ',pt:'quetzales',es:'quetzales'},HNL:{s:'L ',pt:'lempiras',es:'lempiras'},NIO:{s:'C$ ',pt:'córdobas',es:'córdobas'},DOP:{s:'RD$ ',pt:'pesos dominicanos',es:'pesos dominicanos'},VES:{s:'Bs.S ',pt:'bolívares',es:'bolívares'}};
+/* arredonda para cima mantendo 2 algarismos significativos (ex.: 626 -> 630, 51.700 -> 52.000) */
+function nice(n){var d=Math.pow(10,Math.max(String(Math.floor(n)).length-2,0));return Math.ceil(n/d)*d;}
+var EURO={AT:1,BE:1,BG:1,CH:1,CY:1,CZ:1,DE:1,DK:1,EE:1,ES:1,FI:1,FR:1,GR:1,HR:1,HU:1,IE:1,IS:1,IT:1,LI:1,LT:1,LU:1,LV:1,MC:1,MT:1,NL:1,NO:1,PL:1,PT:1,RO:1,SE:1,SI:1,SK:1,SM:1,VA:1,AD:1};
+var LATAM={AR:'ARS',BO:'BOB',CL:'CLP',CO:'COP',CR:'CRC',CU:'',DO:'DOP',EC:'',SV:'',GT:'GTQ',HN:'HNL',MX:'MXN',NI:'NIO',PA:'',PY:'PYG',PE:'PEN',UY:'UYU',VE:'VES',HT:'',PR:''};
+function p9(x){return Math.max(Math.ceil(x)-0.10,0.90);}
+function zone(cc){
+  if(!cc||cc==='BR')return{cur:'BRL'};
+  if(EURO[cc])return{cur:'EUR'};
+  if(cc==='GB'||cc==='UK')return{cur:'GBP',basis:'eur'};
+  if(cc==='CA')return{cur:'CAD',basis:'eur'};
+  if(LATAM.hasOwnProperty(cc))return LATAM[cc]?{cur:LATAM[cc],basis:'local'}:{cur:'USD',basis:'brl'};
+  return{cur:'USD',basis:'eur'};
+}
+function intlRows(rows,z,fx){
+  if(!fx||!fx.USD||!fx.BRL||((z.basis==='eur'||z.basis==='local')&&!fx[z.cur]))return null;
+  var brlPerUsd=fx.BRL/fx.USD,out=[];
+  ORDER.forEach(function(f){
+    var src=rows.filter(function(x){return x.moeda===(z.basis==='brl'||z.basis==='local'?'BRL':'EUR')&&fam(x.slug)===f;})[0];
+    if(!src)return;
+    var base=src.valor_centavos/100,loc=z.basis==='local',v=z.basis==='brl'?base/brlPerUsd:loc?base*fx[z.cur]/fx.BRL:base*fx[z.cur];
+    out.push({slug:f+'-'+z.cur.toLowerCase(),nome:src.nome,moeda:z.cur,valor_centavos:Math.round((loc?nice(v):p9(v))*100),ativo:false,intl:true});
+  });
+  INTL=out.length?{cur:z.cur,basis:z.basis,fx:fx,brlPerUsd:brlPerUsd}:null;
+  return out.length?out:null;
+}
+/* referencia em moeda local (so America Latina), arredondada para parecer aproximada */
+function locRef(v){
+  if(!INTL||!INTL.loc||!INTL.fx[INTL.loc])return '';
+  var n=v/INTL.fx.USD*INTL.fx[INTL.loc];
+  n=n>=10000?Math.round(n/100)*100:n>=1000?Math.round(n/10)*10:Math.round(n);
+  return '≈ '+INTL.loc+' '+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
 function money(cur,v){
   var s=Number(v||0).toFixed(2),i=s.split('.')[0],d=s.split('.')[1];
   i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-  return (cur==='BRL'?'R$ ':'€ ')+i+','+d;
+  if(LOCALS[cur]){var w=String(Math.round(Number(v||0))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');return LOCALS[cur].s+w;}
+  return ({BRL:'R$ ',EUR:'€ ',GBP:'£ ',USD:'US$ ',CAD:'CA$ '}[cur]||(cur+' '))+i+','+d;
 }
 function el(t,a,c){var n=document.createElement(t);if(a)Object.keys(a).forEach(function(k){
   if(a[k]!=null)n.setAttribute(k,a[k]);});
   (Array.isArray(c)?c:[c]).forEach(function(x){if(x==null||x===false)return;
     n.append(x.nodeType?x:document.createTextNode(String(x)));});return n;}
 function tx(k,L){return (TX[k]||{})[L]||(TX[k]||{}).en||k;}
-function fam(slug){return String(slug||'').replace(/-(brl|eur)$/,'');}
+function fam(slug){return String(slug||'').replace(/-[a-z]{3}$/,'');}
 
 function css(){
   if(document.getElementById('pp-css'))return;
@@ -212,11 +256,16 @@ function mount(box,o){
     .then(function(r){
       var rows=(r&&r.data)||[];
       if(r&&r.error||!rows.length){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));return;}
-      duplaCheck(sb).then(function(ok){wrap.removeAttribute('aria-busy');o.duplaOk=ok;draw(wrap,rows,sb,L,o);});
+      Promise.all([duplaCheck(sb),fxLoad(sb)]).then(function(a){wrap.removeAttribute('aria-busy');o.duplaOk=a[0];o.fx=a[1];draw(wrap,rows,sb,L,o);});
     },function(){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));});
 }
 
 /* a dupla so vale para quem o professor ligou em Pagamentos ("estuda junto com"); a tabela fica no schema public (vale para o app ES) */
+function fxLoad(sb){
+  return new Promise(function(done){
+    try{var q=sb.rpc('intl_fx');if(!q||!q.then){done(null);return;}q.then(function(r){var m={EUR:1};((r&&r.data)||[]).forEach(function(x){m[x.cur]=+x.per_eur;});done(m.USD?m:null);},function(){done(null);});}catch(e){done(null);}
+  });
+}
 function duplaCheck(sb){
   return new Promise(function(done){
     try{(sb.schema?sb.schema('public'):sb).from('promo_links').select('id').eq('kind','dupla').eq('active',true).limit(1)
@@ -228,7 +277,11 @@ function draw(wrap,rows,sb,L,o){
   wrap.textContent='';
   /* moeda: a do plano atual; se nao houver, Brasil paga em real e o resto em euro */
   var cc=String((o.profile&&o.profile.country)||'').toUpperCase();
-  var cur=o.currency||(cc==='BR'?'BRL':cc?'EUR':'BRL');
+  INTL=null;
+  var cur=o.currency;
+  if(cur&&cur!=='BRL'&&cur!=='EUR')cur=null;
+  if(!cur){var z=zone(cc);cur=z.cur;
+    if(z.basis){var ir=intlRows(rows,z,o.fx);if(ir)rows=rows.concat(ir);else cur=(z.basis==='brl'?'BRL':'EUR');}}
   if(!rows.some(function(x){return x.moeda===cur;}))cur=rows[0].moeda;
 
   var plans=ORDER.map(function(f){
@@ -277,7 +330,7 @@ function draw(wrap,rows,sb,L,o){
     var P=periods(cur,L),ref=cardUp(cur,full);
     function priceOf(x){return Math.round((cardPer(x.k)?cardUp(cur,full):full)*(1-x.off/100)*100)/100;}
     function saveOf(x){return x.k==='mensal'?0:(ref-priceOf(x))*(x.fid||x.months);}
-    var F=P[4],fv=priceOf(F),fs=saveOf(F);
+    var F=P[P.length-1],fv=priceOf(F),fs=saveOf(F);
     var fb=el('button',{type:'button',class:'pp-feat','aria-pressed':per===F.k?'true':'false'});
     var top=el('div',{class:'pp-ft'},[el('span',{class:'pp-best'},tx('best',L))]);
     if(fs>0.004)top.append(el('span',{class:'pp-sv'},tx('save',L)+money(cur,fs)));
@@ -294,7 +347,7 @@ function draw(wrap,rows,sb,L,o){
     fb.addEventListener('click',function(){per=F.k;render();});
     hc.append(fb);
     hc.append(el('div',{class:'pp-oth'},tx('others',L)));
-    [P[1],P[2],P[3],P[0]].forEach(function(x){
+    P.slice(1,-1).concat([P[0]]).forEach(function(x){
       var v=priceOf(x),sv=saveOf(x);
       var b=el('button',{type:'button',class:'pp-row','aria-pressed':x.k===per?'true':'false'});
       var nm=el('span',{class:'n'},x.label);
@@ -341,6 +394,7 @@ function draw(wrap,rows,sb,L,o){
       el('span',{},tx('once',L)+' ('+P2.months+(L==='es'?' meses':' meses')+')'),
       el('span',{},money(cur,val*P2.months))]));
     if(cur==='EUR'&&cardPer(P2.k))sm.append(el('p',{class:'pp-note'},tx('xfer',L)+money(cur,r.via==='dupla'?duplaVal(cur,false):full*(1-P2.off/100))+tx('month',L)));
+    if(LOCALS[cur])sm.append(el('p',{class:'pp-note'},(L==='es'?'Precios en ':'Preços em ')+LOCALS[cur][L==='es'?'es':'pt']+(L==='es'?'. Pago por transferencia Wise.':'. Pagamento por transferência Wise.')));
     sm.append(el('p',{class:'pp-note'},tx('nostack',L)));
     sm.append(el('p',{class:'pp-note'},tx('first',L)));
     body.append(sm);

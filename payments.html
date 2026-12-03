@@ -172,7 +172,7 @@ td input[type=number]{width:7em}
     <div><label for="f-st">Aluno com conta</label><select id="f-st"></select></div>
     <div><label for="f-nm">Nome (se não tem conta)</label><input type="text" id="f-nm"></div>
     <div><label for="f-pl">Plano</label><select id="f-pl"><option>Essential</option><option selected>Fluency Club</option><option>VIP Intensive</option><option>Outro</option></select></div>
-    <div><label for="f-cu">Moeda</label><select id="f-cu"><option value="EUR">Euro (€)</option><option value="BRL">Real (R$)</option></select></div>
+    <div><label for="f-cu">Moeda</label><select id="f-cu"><option value="EUR">Euro (€)</option><option value="BRL">Real (R$)</option><option value="GBP">Libra (£)</option><option value="USD">Dólar (US$)</option><option value="CAD">Dólar canadense (CA$)</option><option value="MXN">Peso mexicano (MXN)</option><option value="ARS">Peso argentino (ARS)</option><option value="CLP">Peso chileno (CLP)</option><option value="COP">Peso colombiano (COP)</option><option value="UYU">Peso uruguaio (UYU)</option><option value="PEN">Sol peruano (PEN)</option><option value="BOB">Boliviano (BOB)</option><option value="PYG">Guarani (PYG)</option><option value="CRC">Colón (CRC)</option><option value="GTQ">Quetzal (GTQ)</option><option value="HNL">Lempira (HNL)</option><option value="NIO">Córdoba (NIO)</option><option value="DOP">Peso dominicano (DOP)</option><option value="VES">Bolívar (VES)</option></select></div>
     <div><label for="f-am">Valor mensal</label><input type="number" id="f-am" min="0" step="0.01"></div>
     <div><label for="f-dd">Dia do vencimento</label><input type="number" id="f-dd" min="1" max="28" value="5"></div>
     <div><label for="f-sm">Começa em</label><input type="month" id="f-sm"></div>
@@ -189,13 +189,16 @@ td input[type=number]{width:7em}
 Gate.start({admin:true,kinds:[]},function(ctx){
 'use strict';
 const sb=Gate.sb,el=Gate.el,$=id=>document.getElementById(id);
-const SYM={EUR:'€',BRL:'R$'};
+const CURN={EUR:'Euro (€)',BRL:'Real (R$)',GBP:'Libra (£)',USD:'Dólar (US$)',CAD:'Dólar canadense (CA$)',MXN:'Peso mexicano (MXN)',ARS:'Peso argentino (ARS)',CLP:'Peso chileno (CLP)',COP:'Peso colombiano (COP)',UYU:'Peso uruguaio (UYU)',PEN:'Sol peruano (PEN)',BOB:'Boliviano (BOB)',PYG:'Guarani (PYG)',CRC:'Colón (CRC)',GTQ:'Quetzal (GTQ)',HNL:'Lempira (HNL)',NIO:'Córdoba (NIO)',DOP:'Peso dominicano (DOP)',VES:'Bolívar (VES)'};
+const CUROPT=Object.keys(CURN);
+let FXM={};
+const SYM={EUR:'€',BRL:'R$',GBP:'£',USD:'US$',CAD:'CA$',MXN:'$',ARS:'$',CLP:'$',COP:'$',UYU:'$',PEN:'S/',BOB:'Bs',PYG:'₲',CRC:'₡',GTQ:'Q',HNL:'L',NIO:'C$',DOP:'RD$',VES:'Bs.S'};
 /* valores de tabela por plano e moeda (ver claude/planos-e-precos.md) */
 const PRESET={'Essential':{EUR:50,BRL:260},'Fluency Club':{EUR:168,BRL:790},'VIP Intensive':{EUR:360,BRL:1800}};
 function preset(){const p=PRESET[$('f-pl').value];return p?p[$('f-cu').value]:undefined;}
 let PRQ=[];
 let SUBS=[],CH=[],PROF=[];
-function money(v,c){return (SYM[c]||'')+'\u00a0'+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(v,c){return (SYM[c]||(c?c:''))+'\u00a0'+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function today(){return iso(new Date());}
 function br(s){if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
@@ -258,7 +261,7 @@ function renderSumOld(){
   const box=$('sum');box.textContent='';const t=totals(monthCh($('mes').value));const ks=Object.keys(t);
   if(!ks.length){box.append(el('p',{class:'hint'},'Nenhuma mensalidade neste mês. Cadastre os alunos e clique em "Gerar mensalidades do mês".'));return;}
   ks.sort().forEach(c=>{const o=t[c];
-    box.append(el('div',{class:'cur'},c==='EUR'?'Euro (€)':'Real (R$)'),
+    box.append(el('div',{class:'cur'},CURN[c]||c),
       el('div',{class:'kp'},
         el('div',{class:'ok'},el('small',{},'Recebido'),el('b',{},money(o.paid,c))),
         el('div',{class:'wt'},el('small',{},'A receber'),el('b',{},money(o.open,c))),
@@ -294,10 +297,10 @@ function renderLate(){
 }
 function renderChart(){
   const box=$('chart');box.textContent='';const cur=$('mes').value,ms=[];for(let i=5;i>=0;i--)ms.push(addM(cur,-i));
-  ['EUR','BRL'].forEach(c=>{
+  CUROPT.forEach(c=>{
     const data=ms.map(m=>{const o=totals(monthCh(m).filter(x=>x.currency===c))[c]||{paid:0,open:0};return o;});
     const mx=Math.max(1,...data.map(o=>o.paid+o.open));if(data.every(o=>!o.paid&&!o.open))return;
-    box.append(el('div',{class:'cur'},(c==='EUR'?'Euro (€)':'Real (R$)')+' — maior mês: '+money(mx,c)));
+    box.append(el('div',{class:'cur'},(CURN[c]||c)+' — maior mês: '+money(mx,c)));
     const ch=el('div',{class:'ch',role:'img','aria-label':'Gráfico de recebimentos em '+c});
     data.forEach(o=>{const col=el('div',{title:'Recebido '+money(o.paid,c)+' · A receber '+money(o.open,c)});
       col.append(el('i',{style:'height:'+(o.open/mx*100)+'%'}),el('u',{style:'height:'+(o.paid/mx*100)+'%'}));ch.append(col);});
@@ -315,7 +318,7 @@ function renderSubs(){
   const t=$('subs');t.textContent='';t.append(th(['Aluno','Plano','Valor mensal','Vence dia','Forma de pagamento','Observações','Desde','Ativo','Ações']));const b=el('tbody');
   const pend=PROF.filter(p=>p.status==='approved'&&!p.is_admin&&!SUBS.some(x=>x.user_id===p.id));
   pend.forEach(p=>{
-    const pl=el('select',{'aria-label':'Plano'}),cu=el('select',{'aria-label':'Moeda'},el('option',{value:'EUR'},'€'),el('option',{value:'BRL'},'R$'));
+    const pl=el('select',{'aria-label':'Plano'}),cu=el('select',{'aria-label':'Moeda'},el('option',{value:'EUR'},'€'),el('option',{value:'BRL'},'R$'),el('option',{value:'GBP'},'£'),el('option',{value:'USD'},'US$'),el('option',{value:'CAD'},'CA$'),el('option',{value:'MXN'},'MXN'),el('option',{value:'ARS'},'ARS'),el('option',{value:'CLP'},'CLP'),el('option',{value:'COP'},'COP'),el('option',{value:'UYU'},'UYU'),el('option',{value:'PEN'},'PEN'),el('option',{value:'BOB'},'BOB'),el('option',{value:'PYG'},'PYG'),el('option',{value:'CRC'},'CRC'),el('option',{value:'GTQ'},'GTQ'),el('option',{value:'HNL'},'HNL'),el('option',{value:'NIO'},'NIO'),el('option',{value:'DOP'},'DOP'),el('option',{value:'VES'},'VES'));
     ['Grupo','VIP','Intensivo','Outro'].forEach(x=>pl.append(el('option',{value:x,selected:x==='VIP'?'selected':null},x)));
     const am=el('input',{type:'number',min:'0',step:'0.01',placeholder:'0,00','aria-label':'Valor mensal'});
     const dd=el('input',{type:'number',min:'1',max:'28',value:'5','aria-label':'Dia do vencimento'});
@@ -379,9 +382,10 @@ $('gen').addEventListener('click',async()=>{
 let RATE=null,RATE_AT='';
 const nm=c=>subOf(c.sub_id).student_name||c.title||'?';
 const flgS=s=>{try{const p=PROF.find(x=>x.id===s.user_id);return p?BL_FLAG.el(p,{w:18,base:'',round:true}):null;}catch(e){return null;}};
-const toBRL=c=>c.currency==='BRL'?+c.amount:(RATE?+c.amount*RATE:null);
+const toBRL=c=>c.currency==='BRL'?+c.amount:!RATE?null:c.currency==='EUR'?+c.amount*RATE:FXM[c.currency]?+c.amount/FXM[c.currency]*RATE:null;
 const fmBRL=v=>v==null?'—':money(v,'BRL');
 async function loadRate(force){
+  try{const q=await sb.rpc('intl_fx');FXM={};((q&&q.data)||[]).forEach(x=>{FXM[x.cur]=+x.per_eur;});}catch(e){}
   const key='bl-eurbrl';let cached=null;try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
   if(cached&&!force&&cached.d===today()){RATE=cached.r;RATE_AT=cached.t;renderAll();return;}
   for(const u of ['https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL','https://api.frankfurter.app/latest?from=EUR&to=BRL']){
@@ -395,7 +399,7 @@ function renderSum(){
   if(!L.length){box.append(el('p',{class:'hint'},'Nenhuma mensalidade neste mês. Cadastre os alunos e clique em "Gerar mensalidades do mês".'));return;}
   const td=today(),m0=$('mes').value,prior=CH.filter(c=>!c.paid_on&&c.due_date<m0+'-01'),isLate=c=>!c.paid_on&&c.due_date<td;
   const sumBRL=l=>l.reduce((n,c)=>n+(toBRL(c)||0),0);
-  const perCur=l=>{const o={};l.forEach(c=>{o[c.currency]=(o[c.currency]||0)+ +c.amount;});const p=['EUR','BRL'].filter(k=>o[k]).map(k=>money(o[k],k));return p.length?p.join(' · '):'—';};
+  const perCur=l=>{const o={};l.forEach(c=>{o[c.currency]=(o[c.currency]||0)+ +c.amount;});const p=CUROPT.filter(k=>o[k]).map(k=>money(o[k],k));return p.length?p.join(' · '):'—';};
   const card=(cls,t,l)=>el('div',{class:cls},el('small',{},t),el('b',{},fmBRL(sumBRL(l))),el('span',{class:'pc'},perCur(l)));
   box.append(el('div',{class:'kp big k4'},
     card('lt','Em atraso',L.filter(isLate).concat(prior)),
@@ -450,7 +454,7 @@ function renderTable(){
 }
 (function(){
   const box=$('avl'),btn=$('avbtn');if(!box||!btn)return;
-  const d=el('input',{type:'text',id:'av-d','aria-label':'Descrição'}),cu=el('select',{id:'av-c','aria-label':'Moeda'},el('option',{value:'BRL'},'Real (R$)'),el('option',{value:'EUR'},'Euro (€)')),
+  const d=el('input',{type:'text',id:'av-d','aria-label':'Descrição'}),cu=el('select',{id:'av-c','aria-label':'Moeda'},el('option',{value:'BRL'},'Real (R$)'),el('option',{value:'EUR'},'Euro (€)'),el('option',{value:'GBP'},'Libra (£)'),el('option',{value:'USD'},'Dólar (US$)'),el('option',{value:'CAD'},'Dólar canadense (CA$)'),el('option',{value:'MXN'},'Peso mexicano (MXN)'),el('option',{value:'ARS'},'Peso argentino (ARS)'),el('option',{value:'CLP'},'Peso chileno (CLP)'),el('option',{value:'COP'},'Peso colombiano (COP)'),el('option',{value:'UYU'},'Peso uruguaio (UYU)'),el('option',{value:'PEN'},'Sol peruano (PEN)'),el('option',{value:'BOB'},'Boliviano (BOB)'),el('option',{value:'PYG'},'Guarani (PYG)'),el('option',{value:'CRC'},'Colón (CRC)'),el('option',{value:'GTQ'},'Quetzal (GTQ)'),el('option',{value:'HNL'},'Lempira (HNL)'),el('option',{value:'NIO'},'Córdoba (NIO)'),el('option',{value:'DOP'},'Peso dominicano (DOP)'),el('option',{value:'VES'},'Bolívar (VES)')),
     am=el('input',{type:'number',min:'0',step:'0.01',id:'av-a'}),dt=el('input',{type:'date',id:'av-t',value:today()}),go=el('button',{type:'button'},'Adicionar');
   const L=(t,x)=>el('div',{},el('label',{},t),x);
   box.append(L('Descrição',d),L('Moeda',cu),L('Valor',am),L('Vencimento',dt),el('div',{},go));

@@ -26,9 +26,11 @@ const PERIODO: Record<string, { label: string; months: number }> = {
   avista12: { label: "Plano anual, 12 meses pagos de forma antecipada, em pagamento único", months: 12 },
   fid6: { label: "Fidelidade de 6 meses com pagamento automático e valor da mensalidade mantido (condição de 2027 para alunos atuais)", months: 6 },
 };
+const LOCAL_CURS = ["MXN", "ARS", "CLP", "COP", "UYU", "PEN", "BOB", "PYG", "CRC", "GTQ", "HNL", "NIO", "DOP", "VES"];
 function money(cur: string, v: number) {
   const s = v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return (cur === "BRL" ? "R$ " : cur === "USD" ? "US$ " : "€") + s;
+  const sym: Record<string, string> = { BRL: "R$ ", USD: "US$ ", GBP: "£ ", CAD: "CA$ ", MXN: "$ ", ARS: "$ ", CLP: "$ ", COP: "$ ", UYU: "$ ", PEN: "S/ ", BOB: "Bs ", PYG: "₲ ", CRC: "₡ ", GTQ: "Q ", HNL: "L ", NIO: "C$ ", DOP: "RD$ ", VES: "Bs.S " };
+  return (sym[cur] ?? "€") + s;
 }
 
 function fill(body: string, v: Record<string, string>) {
@@ -169,17 +171,23 @@ Deno.serve(async (req) => {
     if (PD.dupla) { tv.dupla_brl = money("BRL", Number(PD.dupla.BRL)); tv.dupla_eur = money("EUR", Number(PD.dupla.EUR)); tv.dupla_transf_eur = money("EUR", Math.round((Number(PD.dupla.EUR) - Number(PD.dupla.xfer || 0)) * 100) / 100); }
     /* valor mantido (oferta 2027 para alunos atuais): a mensalidade e a do aluno, sem tabela nem desconto */
     const fixo = c.valor_fixo != null ? Number(c.valor_fixo) : null;
-    const full = fixo ?? PRICE[c.plan]?.[c.currency];
+    let full = fixo ?? PRICE[c.plan]?.[c.currency];
+    /* moedas internacionais (GBP, USD, CAD; pagamento so por Wise): o valor ja calculado no pedido do aluno e o valor mensal do contrato */
+    let intlVal = false;
+    if (full == null && ["GBP", "USD", "CAD", ...LOCAL_CURS].includes(c.currency)) {
+      const { data: rq } = await db.from("plan_requests").select("valor_centavos").eq("user_id", uid).eq("moeda", c.currency).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (rq?.valor_centavos) { full = rq.valor_centavos / 100; intlVal = true; }
+    }
     if (full == null) return json({ ok: false, error: "no_price_for_plan_currency" });
     const per = PERIODO[c.periodo || "mensal"] || PERIODO.mensal;
-    const off = fixo != null ? 0 : Math.max(0, Math.min(50, Number(c.desconto) || 0));
+    const off = fixo != null || intlVal ? 0 : Math.max(0, Math.min(50, Number(c.desconto) || 0));
     /* EUR: a tabela e o preco do cartao; Wise, Revolut e IBAN tem o desconto por transferencia (clausula 2.10) */
     const base = fixo == null && c.currency === "EUR" && c.pay_method !== "Cartão" ? full - (XDISC[full] ?? 0) : full;
     const net = Math.round(base * (100 - off)) / 100;
     const text = fill(tpl.body, {
       ...tv,
       nome, email, pais: c.country, curso: c.course, plano: c.plan, valor: money(c.currency, net),
-      valor_tabela: money(c.currency, full), desconto: fixo != null ? "valor atual mantido (sem reajuste durante a fidelidade)" : off ? off + "%" : "sem desconto",
+      valor_tabela: money(c.currency, full), desconto: fixo != null ? "valor atual mantido (sem reajuste durante a fidelidade)" : intlVal ? "já incluído no valor acima" : off ? off + "%" : "sem desconto",
       periodo: per.label, total_periodo: (c.periodo || "mensal") === "mensal" ? "não se aplica (cobrança mensal)" : money(c.currency, Math.round(net * per.months * 100) / 100),
       moeda: c.currency, pagamento: c.pay_method, vencimento: String(c.due_day), inicio: ini, data: hoje,
     });
