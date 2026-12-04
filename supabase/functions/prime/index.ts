@@ -64,6 +64,11 @@ Deno.serve(async (req) => {
     const { data: p } = await admin.from("prime").select("*").eq("user_id", user.id).maybeSingle();
     if (!p || p.status !== "active") return out({ error: "nada" }, 404);
     if (today > p.window_ends) return out({ error: "prazo" }, 409);
+    if (p.via === "avista") {
+      await admin.from("prime").update({ status: "withdrawn", withdrawn_at: new Date().toISOString() }).eq("user_id", user.id);
+      await tell(`Britland Prime (à vista) CANCELADO dentro do prazo: ${nome} · ${p.months} meses · DEVOLVER o valor pago`);
+      return out({ ok: true });
+    }
     const { data: sl } = await admin.from("subs").select("id").eq("user_id", user.id).eq("active", true).eq("currency", "BRL").order("id", { ascending: false }).limit(1);
     if (sl?.[0] && p.full_cents) await admin.from("subs").update({ amount: p.full_cents / 100 }).eq("id", sl[0].id);
     await admin.from("autopay").update({ active: false, canceled_at: new Date().toISOString() }).eq("user_id", user.id).eq("gateway", "asaas");

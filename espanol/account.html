@@ -421,7 +421,8 @@ async function pays0(flash){
       Checkout.swapCard(h,{sb,L:'es',gateway:a.gateway,card:a,profile:ctx.profile,onBack:()=>{box.textContent='';pays0();},onDone:r=>{box.textContent='';pays0(r);}});});
     w.append(l,b);box.append(w);});
   let PRM=null;if(window.Prime){try{PRM=await Prime.load(sb);}catch(e){}}
-  const primeSub=PRM?(subs.filter(q=>q.active!==false&&q.currency==='BRL')[0]||null):null;
+  if(PRM&&PRM.via==='avista')box.append(Prime.card(PRM,{sb,profile:ctx.profile},()=>{box.textContent='';pays0();}));
+  const primeSub=PRM&&PRM.via!=='avista'?(subs.filter(q=>q.active!==false&&q.currency==='BRL')[0]||null):null;
   subs.forEach(s=>{if(PRM&&primeSub&&s.id===primeSub.id)box.append(Prime.card(PRM,{sb,profile:ctx.profile},()=>{box.textContent='';pays0();}));else box.append(subCard(s));});
   /* eleccion de plan (sin plan) o cambio de plan (con plan); la pantalla vive en js/planpick.js */
   (function(){

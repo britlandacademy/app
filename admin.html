@@ -417,7 +417,7 @@ function loadGroups(){return Promise.all([sb.from('class_groups').select('id,nam
 function loadProfiles(){
   return loadGroups().then(()=>sb.from('profiles').select('*').order('created_at',{ascending:true}).then(r=>{
     if(r.error)throw r.error;PROFILES=r.data||[];
-    return Promise.all([sb.from('subs').select('id,user_id,plan,amount,currency,due_day,pay_method,active').eq('active',true),sb.from('autopay').select('user_id,gateway,brand,last4,active').eq('active',true)]).then(q=>{SUBS=(q[0]&&q[0].data)||[];APAY=(q[1]&&q[1].data)||[];},()=>{SUBS=[];APAY=[];}).then(()=>sb.from('prime').select('user_id,months,since_year').eq('status','active').then(r=>{PRIMES={};((r&&r.data)||[]).forEach(x=>{PRIMES[x.user_id]=x;});},()=>{PRIMES={};})).then(()=>
+    return Promise.all([sb.from('subs').select('id,user_id,plan,amount,currency,due_day,pay_method,active').eq('active',true),sb.from('autopay').select('user_id,gateway,brand,last4,active').eq('active',true)]).then(q=>{SUBS=(q[0]&&q[0].data)||[];APAY=(q[1]&&q[1].data)||[];},()=>{SUBS=[];APAY=[];}).then(()=>sb.from('prime').select('user_id,months,since_year,via,ends_at').eq('status','active').then(r=>{PRIMES={};((r&&r.data)||[]).forEach(x=>{PRIMES[x.user_id]=x;});},()=>{PRIMES={};})).then(()=>
     (window.ContractAdmin?ContractAdmin.load(sb):Promise.resolve()).then(()=>{renderPend();renderStu();renderMat();if(typeof renderPlan==="function")renderPlan();renderWho();if(typeof renderHome==='function')renderHome();}));
   }));
 }
@@ -749,6 +749,18 @@ function loadStuPag(p,host){
     chCard.append(el('div',{class:'tw'},el('table',{},th(['Vencimento','Valor','Situação']),tb)));
   },()=>{sk.remove();chCard.append(el('p',{class:'hint'},'Não foi possível carregar as mensalidades.'));});
 }
+function primeCtl(p){
+  const w=el('div',{style:'display:flex;flex-direction:column;gap:8px'}),pr=PRIMES[p.id];
+  if(pr){w.append(el('div',{},'Prime de '+pr.months+' meses, desde '+pr.since_year+', até '+String(pr.ends_at||'').split('-').reverse().join('/')+(pr.via==='avista'?' · à vista':' · cartão')));
+    const b=el('button',{type:'button',class:'ghost'},'Encerrar Prime');
+    b.addEventListener('click',async()=>{if(!(await BL_DLG.confirm('Encerrar o Britland Prime deste aluno? O valor da mensalidade não muda sozinho.',{title:'Britland Prime'})))return;
+      b.disabled=true;await sb.from('prime').update({status:'released'}).eq('user_id',p.id);await loadProfiles();});w.append(b);}
+  else{w.append(el('div',{class:'hint'},'Para quem pagou 6 ou 12 meses à vista fora do app (transferência, Wise, Revolut). Quem paga à vista no app já entra sozinho.'));
+    const r=el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
+    [6,12].forEach(m=>{const b=el('button',{type:'button',class:'ghost'},'Conceder Prime de '+m+' meses (à vista)');
+      b.addEventListener('click',async()=>{if(!(await BL_DLG.confirm('Conceder o Britland Prime de '+m+' meses (à vista) a '+(p.name||'este aluno')+'?',{title:'Britland Prime'})))return;
+        b.disabled=true;const q=await sb.rpc('prime_grant',{p_uid:p.id,p_months:m});if(q.error){BL_DLG.alert('Não foi possível conceder agora.');b.disabled=false;return;}await loadProfiles();});r.append(b);});w.append(r);}
+  return w;}
 function renderStuDetail(p,opts){
   opts=opts||{};
   const det=$('stuDetail');if(!det)return;
@@ -798,7 +810,8 @@ function renderStuDetail(p,opts){
     fc('Turma e WhatsApp',el('div',{style:'display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center'},turmaBlock(p),waBlock(p)),pauseBlock(p)),
     fcFull('Planilha de aulas',planBlock(p)),
     fc('Acesso à plataforma',accRow),
-    CON?fc('Contrato',ContractAdmin.cell({el:el,sb:sb,profile:p,reload:loadProfiles})):null
+    CON?fc('Contrato',ContractAdmin.cell({el:el,sb:sb,profile:p,reload:loadProfiles})):null,
+    fc('Britland Prime',primeCtl(p))
   );
 
   /* Sub-aba 2: Progresso e Estágios */
@@ -1339,9 +1352,27 @@ function examCard(p,st){
     return {rows:[el('div',{class:'sub2'},'Prova e teste'),provaRow,testeRow,el('div',{class:'sub2'},'Passagem e nota'),passRow,notaRow].filter(Boolean),info:el('div',{},el('div',{class:'bar2'},el('i',{style:'width:'+pc+'%'})),el('div',{class:'m'},m1,el('span',{},bits.join(' · ')))),acts:act};
 }
 /* Aprovado no exame do Stage: cria a aba do proximo Stage em Planos de Aula (copia o modelo) e liga ao aluno (plan_links) */
+/* turma (class_groups): quando TODOS passam, cria uma aba so da turma no Stage seguinte (3ª edição), liga os alunos e renomeia a turma */
+async function nextTabGroup(g,p,st){
+  const nx=st+1,ids=GMEM.filter(m=>m.group_id===g.id).map(m=>m.user_id),mem=ids.map(id=>PROFILES.find(x=>x.id===id)).filter(Boolean);
+  const passed=q=>{if(q.id===p.id)return true;const r=XRES.find(x=>x.user_id===q.id&&x.stage===st);return !!(r&&r.submitted_at&&r.score_visible&&BL_EXAM.compose(r.scores,r.maxes,r.oral,crsOf(q)).ok);};
+  const wait=mem.filter(q=>!passed(q));
+  if(wait.length){setMsg('xmsg','Turma '+g.name+': faltam '+wait.map(q=>(q.display_name||q.name||'').split(' ')[0]).join(' e ')+' (nota liberada e aprovado) para mover a turma ao Stage '+nx+'.','');return;}
+  const base=String(g.name||'').replace(/\s*-\s*(STG|Stage|Stg)\s*\d+.*$/i,'').trim(),tab=base+' - Stage '+nx+' 3rd Edition',novo=base+' - Stg '+nx;
+  const nomes=mem.map(q=>String(q.display_name||q.name||'').split(' ')[0]);
+  if(!await BL_DLG.confirm(nomes.join(' e ')+' foram aprovados no Estágio '+st+'. Criar a aba "'+tab+'" (3ª edição), ligar os alunos a ela e renomear a turma para "'+novo+'"?',{danger:false,title:'Turma no próximo Estágio',ok:'Mover a turma',cancel:'Agora não'}))return;
+  setMsg('xmsg','Criando a aba '+tab+'…','');
+  BL_NS.create(sb,{uid:mem[0].id,name:base,stage:nx,course:'en',tabName:tab,start_at:new Date().toISOString(),fee:'',groupLabel:'Group',students:mem.map((q,i)=>({uid:q.id,first:nomes[i]}))},async(e,t)=>{
+    if(e){setMsg('xmsg',e,'bad');return;}
+    const u=await sb.from('class_groups').update({name:novo}).eq('id',g.id);
+    for(const q of mem){await sb.from('student_msgs').insert({user_id:q.id,body:'Parabéns! Vocês foram aprovados no Estágio '+st+' e a turma já está no Estágio '+nx+'. Bons estudos!',url:'index.html',skip_list:false}).then(()=>{},()=>{});}
+    setMsg('xmsg','Aba criada e ligada à turma: '+t+(u.error?' (não consegui renomear a turma: '+u.error.message+')':'. Turma renomeada para '+novo+'.')+' Se a aba nova mostrar só o nome do 1º aluno, o Apps Script ainda é o antigo: cole o Webhook.gs novo.','ok');
+    loadProfiles();});
+}
 async function nextTab(p,st){
   const ES=crsOf(p)==='es',nx=st+1;
   if(nx>(ES?6:12)||!window.BL_NS||!BL_NS.create)return;
+  {const g=(typeof GMEM!=='undefined'&&GMEM.find(m=>m.user_id===p.id))?GRPS.find(x=>x.id===GMEM.find(m=>m.user_id===p.id).group_id):null;if(g&&!ES&&nx<=12){return nextTabGroup(g,p,st);}}
   const q=await sb.from('plan_links').select('sheet_name').eq('user_id',p.id).limit(1);
   const cur=q&&q.data&&q.data[0]&&q.data[0].sheet_name||'';
   let tab=cur&&/(STG|ETP)\s*\d+\s*$/i.test(cur)?cur.replace(/(STG|ETP)\s*\d+\s*$/i,(m,a)=>a+' '+nx):'';
@@ -1413,8 +1444,9 @@ function xOralCard(p,st,res,card){
   const O=res.oral&&res.oral.q?JSON.parse(JSON.stringify(res.oral)):{q:[]};
   const box=el('div',{class:'orq'});card.append(el('h4',{},'Conversa (15 pontos, fora dos '+BL_EXAM.compose(res.scores,res.maxes,null,crsOf(p)).M+' da prova)'),el('p',{class:'hint'},'Três perguntas do livro, com pequena troca de palavra. Todas as palavras já foram estudadas até o fim do Estágio. Edite o texto se quiser. Dê a nota de cada critério enquanto ouve o aluno.'),box);
   const CR=BL_EXAM.CRIT,sumEl=el('p',{}),msg=el('p',{class:'hint'}),warn={};
+  let _t=null;const autosave=()=>{clearTimeout(_t);msg.textContent='Salvando…';msg.className='hint';_t=setTimeout(()=>save(),600);};
   function save(){
-    O.at=new Date().toISOString();
+    clearTimeout(_t);O.at=new Date().toISOString();
     return sb.from('exam_results').update({oral:O}).eq('user_id',p.id).eq('stage',st).then(r=>{
       if(r.error){msg.textContent='Não foi possível salvar: '+r.error.message+(/oral/i.test(r.error.message)?' (a coluna da nota oral ainda não existe no Supabase)':'');msg.className='msg bad';return;}
       res.oral=JSON.parse(JSON.stringify(O));msg.textContent='Nota oral salva.';msg.className='msg ok';});
@@ -1433,26 +1465,29 @@ function xOralCard(p,st,res,card){
     O.q.forEach((x,i)=>{
       const qi=el('input',{type:'text',value:x.q,'aria-label':'Pergunta '+(i+1)}),ei=el('input',{type:'text',value:x.e,'aria-label':'Resposta esperada '+(i+1)});
       const wl=el('div',{class:'orw'});warn[i]=wl;
-      qi.addEventListener('change',()=>{x.q=qi.value;check(i,x.q,x.e);});ei.addEventListener('change',()=>{x.e=ei.value;check(i,x.q,x.e);});
+      qi.addEventListener('change',()=>{x.q=qi.value;check(i,x.q,x.e);autosave();});ei.addEventListener('change',()=>{x.e=ei.value;check(i,x.q,x.e);autosave();});
       const sc=el('td',{class:'c'},'');
       const upd=()=>{sc.textContent=((x.s||[]).reduce((a,v)=>a+(v||0),0))+'/5';};
       const cells=CR.map((c,j)=>{const g=el('span',{class:'ob',role:'group','aria-label':c[0]});
         for(let v=0;v<=c[1];v++){const b=el('button',{type:'button',class:x.s[j]===v?'on':'','aria-pressed':String(x.s[j]===v)},String(v));
-          b.addEventListener('click',()=>{x.s[j]=(x.s[j]===v)?null:v;g.querySelectorAll('button').forEach((bb,k)=>{bb.classList.toggle('on',x.s[j]===k);bb.setAttribute('aria-pressed',String(x.s[j]===k));});upd();refresh();});g.append(b);}
+          b.addEventListener('click',()=>{x.s[j]=(x.s[j]===v)?null:v;g.querySelectorAll('button').forEach((bb,k)=>{bb.classList.toggle('on',x.s[j]===k);bb.setAttribute('aria-pressed',String(x.s[j]===k));});upd();refresh();autosave();});g.append(b);}
         return el('td',{},g);});
       const re=el('button',{type:'button',class:'ghost',title:'Trocar esta pergunta'},'↻');
-      re.addEventListener('click',async()=>{re.disabled=true;try{const n=await BL_ORAL.gen(sb,st,1,O.q.map(y=>y.q));if(n[0]){O.q[i]=n[0];draw();refresh();}}catch(er){msg.textContent='Erro ao sortear: '+(er.message||er);msg.className='msg bad';}re.disabled=false;});
+      re.addEventListener('click',async()=>{re.disabled=true;try{const n=await BL_ORAL.gen(sb,st,1,O.q.map(y=>y.q));if(n[0]){O.q[i]=n[0];draw();refresh();autosave();}}catch(er){msg.textContent='Erro ao sortear: '+(er.message||er);msg.className='msg bad';}re.disabled=false;});
       upd();
       tb.append(el('tr',{},el('td',{},el('div',{},el('b',{},(i+1)+'. '),x.alt?el('span',{class:'pl'},'com troca'):el('span',{class:'pl'},'do livro'),' ',x.lesson?el('span',{class:'exp'},'lição '+x.lesson):null),qi,el('div',{class:'exp'},'Esperada:'),ei,wl),...cells,sc,el('td',{},re)));
       check(i,x.q,x.e);
     });
     const t=el('table');t.append(th(['Pergunta','Entendeu 0-1','Completa 0-1','Gramática 0-2','Pronúncia 0-1','Nota','']),tb);const w=el('div',{class:'tw'});w.append(t);box.append(w,sumEl,el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0'},
-      (()=>{const b=el('button',{type:'button',class:'ghost'},'Sortear outras perguntas');b.addEventListener('click',async()=>{b.disabled=true;try{O.q=await BL_ORAL.gen(sb,st,3,O.q.map(y=>y.q),crsOf(p));draw();refresh();}catch(er){msg.textContent='Erro ao sortear: '+(er.message||er);msg.className='msg bad';}b.disabled=false;});return b;})(),
+      (()=>{const b=el('button',{type:'button',class:'ghost'},'Sortear outras perguntas');b.addEventListener('click',async()=>{if(O.q.some(y=>(y.s||[]).some(v=>v!=null))&&!(await BL_DLG.confirm('Já há notas lançadas nesta conversa. Sortear outras perguntas apaga essas notas. Continuar?',{title:'Prova oral'})))return;b.disabled=true;try{O.q=await BL_ORAL.gen(sb,st,3,O.q.map(y=>y.q),crsOf(p));O.q.forEach(y=>{y.s=y.s||[null,null,null,null];});draw();refresh();autosave();}catch(er){msg.textContent='Erro ao sortear: '+(er.message||er);msg.className='msg bad';}b.disabled=false;});return b;})(),
       (()=>{const b=el('button',{type:'button'},'Salvar nota oral');b.addEventListener('click',()=>save());return b;})()),msg);
     refresh();
   }
   if(O.q.length){draw();}
-  else{box.append(el('p',{class:'hint'},'Sorteando perguntas…'));BL_ORAL.gen(sb,st,3,[],crsOf(p)).then(q=>{O.q=q;draw();return sb.from('exam_results').update({oral:{q:O.q,at:new Date().toISOString()}}).eq('user_id',p.id).eq('stage',st).then(r=>{if(!r.error)res.oral={q:O.q};});}).catch(er=>{box.textContent='';box.append(el('p',{class:'msg bad'},'Não foi possível sortear as perguntas: '+(er.message||er)));});}
+  else{box.append(el('p',{class:'hint'},'Carregando…'));
+    sb.from('exam_results').select('oral').eq('user_id',p.id).eq('stage',st).maybeSingle().then(r0=>{const o0=r0&&r0.data&&r0.data.oral;
+    if(o0&&o0.q&&o0.q.length){res.oral=JSON.parse(JSON.stringify(o0));O.q=o0.q;O.at=o0.at;box.textContent='';draw();return null;}
+    box.textContent='';box.append(el('p',{class:'hint'},'Sorteando perguntas…'));return BL_ORAL.gen(sb,st,3,[],crsOf(p)).then(q=>{O.q=q;draw();return sb.from('exam_results').update({oral:{q:O.q,at:new Date().toISOString()}}).eq('user_id',p.id).eq('stage',st).then(r=>{if(!r.error)res.oral={q:O.q};});});}).catch(er=>{box.textContent='';box.append(el('p',{class:'msg bad'},'Não foi possível sortear as perguntas: '+(er.message||er)));});}
 }
 async function xReview(uid,st,n,accept){
   const res=XRES.find(x=>x.user_id===uid&&x.stage===st);if(!res)return;
