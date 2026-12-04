@@ -113,7 +113,7 @@ begin
         a := lower(coalesce(p_ans->'yesno'->>n, ''));
         if a = '' or a = '?' then null;
         elsif a = lower(keyv) then s := s + 1;
-        else s := s - 1; end if;
+        end if;
       end loop;
       s := greatest(0, s);
     elsif pid in ('oral','mc') then
