@@ -2,6 +2,7 @@
 // weekly-confirm: confirmacao semanal das aulas pelo WhatsApp.
 // Quinta 14h (alunos fora do Brasil) e sexta 11h (alunos no Brasil) gera uma mensagem por aluno/turma com as aulas da proxima semana.
 // Sexta 14h e sabado 10h pede ao Power Automate para ler as respostas; o Gemini classifica; o professor recebe aviso no app e e-mail.
+// Tambem entrega os avisos extremamente importantes (tabela wa_outbox) pelo mesmo caminho.
 // Chamada pelo Apps Script "Semanal.gs" a cada 5 min com o cabecalho x-invite-key (INVITE_KEY ou teacher_cfg.weekly_key).
 // Deploy com "Verify JWT" DESLIGADO (a autenticacao e a chave).
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -181,13 +182,31 @@ async function build(phase: "thu" | "fri", dry = false, onlyTarget?: string) {
 }
 
 // ---------- leitura das respostas ----------
-async function classify(sent: string, replies: string[]) {
+const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const EN_DAY: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+// o aluno citou um dia ou horario diferente dos propostos (ou pediu para mudar)? Usado para NUNCA criar aula com horario errado.
+function mentionsChange(text: string, slots: any[], tz: string) {
+  const t = norm(text);
+  const okDays = new Set<string>(), okHours = new Set<number>();
+  for (const s of slots || []) for (const z of [tz || SP, SP]) { const x = parts(Date.parse(s.start), z); okDays.add(norm(WD[x.wd])); okHours.add(x.h); }
+  for (const m of t.matchAll(/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/g)) {
+    const w = EN_DAY[m[1]] !== undefined ? norm(WD[EN_DAY[m[1]]]) : m[1];
+    if (!okDays.has(w)) return true;
+  }
+  for (const m of t.matchAll(/\b(\d{1,2})(?::\d{2})?\s?(?:h|hs|hrs|horas?|am|pm)\b|\b(\d{1,2}):\d{2}\b/g)) {
+    const h = +(m[1] || m[2]);
+    if (h < 24 && !okHours.has(h) && !okHours.has((h + 12) % 24)) return true;
+  }
+  return /(outro (dia|horario)|mais (cedo|tarde)|trocar|mudar|adiantar|remarc|nao (posso|consigo|vou|da)|can'?t|cannot)/.test(t);
+}
+
+async function classify(sent: string, replies: string[], ctx: any = null) {
   const txt = replies.join("\n");
   if (GEM) {
     try {
       const prompt = "Um professor de idiomas mandou esta mensagem num grupo de WhatsApp com aluno(s):\n\"\"\"" + sent + "\"\"\"\n\nRespostas recebidas depois (em ordem):\n\"\"\"" + txt + "\"\"\"\n\n" +
-        "Classifique as respostas. \"confirmed\": aceitam todos os horários. \"declined\": não podem em algum dia/horário, pedem para mudar, cancelar ou remarcar. \"unclear\": não dá para saber (pergunta, assunto diferente, resposta ambígua). " +
-        "Responda só JSON: {\"class\":\"confirmed|declined|unclear\",\"note\":\"resumo curto em português do que o aluno disse, se não for só uma confirmação\"}";
+        "Classifique as respostas. \"confirmed\": aceitam TODOS os horários exatamente como foram propostos, sem sugerir outro dia ou horário. \"declined\": não podem em algum dia/horário, pedem para mudar, cancelar ou remarcar, ou propõem outro dia ou horário (mesmo que educadamente, por exemplo \"pode ser terça\" quando o proposto era segunda). \"unclear\": não dá para saber (pergunta, assunto diferente, resposta ambígua). " +
+        "Responda só JSON: {\"class\":\"confirmed|declined|unclear\",\"note\":\"resumo curto em português do que o aluno disse, se não for só uma confirmação (por exemplo, qual outro dia ou horário pediu)\"}";
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + GEM, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
       const j = await r.json();
@@ -196,6 +215,7 @@ async function classify(sent: string, replies: string[]) {
     } catch (_) { /* cai na regra simples */ }
   }
   const t = txt.toLowerCase();
+  if (ctx && mentionsChange(txt, ctx.slots, ctx.tz)) return { class: "declined", note: "Citou outro dia/horário ou pediu mudança." };
   if (/(n[aã]o (posso|consigo|vou)|remarc|cancel|outro hor|mudar|can'?t|cannot)/.test(t)) return { class: "declined", note: "" };
   if (/(sim|pode|confirm|ok|certo|combinado|perfeito|beleza|yes|sure|claro|👍|✅)/.test(t)) return { class: "confirmed", note: "" };
   return { class: "unclear", note: "" };
@@ -203,11 +223,11 @@ async function classify(sent: string, replies: string[]) {
 
 async function createLessons(c: any) {
   const g = await gToken();
-  if (!g) return "agenda do Google não conectada";
+  if (!g) return { fails: "agenda do Google não conectada", made: [] as string[] };
   const { data: profs } = await db.from("profiles").select("id,email").in("id", c.uids);
   const { data: busy } = await db.from("lessons").select("start_at,end_at").gte("start_at", c.slots[0].start).lte("start_at", new Date(Date.parse(c.slots[c.slots.length - 1].end) + DAY).toISOString());
   const Hh = { Authorization: "Bearer " + g.tok, "Content-Type": "application/json" };
-  const fails: string[] = [];
+  const fails: string[] = [], made: string[] = [];
   for (const s of c.slots) {
     const a = Date.parse(s.start), b = Date.parse(s.end);
     if ((busy || []).some((x: any) => a < Date.parse(x.end_at) && b > Date.parse(x.start_at))) { fails.push(dayLabel(a, SP) + " " + timeLabel(a, SP) + " (horário ocupado)"); continue; }
@@ -216,9 +236,10 @@ async function createLessons(c: any) {
     const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(g.cal)}/events?sendUpdates=none`, { method: "POST", headers: Hh, body: JSON.stringify(ev) });
     if (!r.ok) { fails.push(dayLabel(a, SP) + " (erro " + r.status + ")"); continue; }
     const e = await r.json();
+    made.push(dayLabel(a, SP) + " " + timeLabel(a, SP));
     for (const u of c.uids) await db.from("lessons").upsert({ id: e.id + ":" + u, user_id: u, title: ev.summary, start_at: s.start, end_at: s.end, meet_url: ZOOM, is_group: c.uids.length > 1, updated_at: new Date().toISOString() });
   }
-  return fails.length ? "não criei: " + fails.join(", ") : "";
+  return { fails: fails.length ? "não criei: " + fails.join(", ") : "", made };
 }
 
 async function replies(b: any) {
@@ -236,20 +257,30 @@ async function replies(b: any) {
   if (!ins.length) return { ok: true, replies: 0 };
   const all = ins.join("\n");
   if (c.reply_text && c.reply_text === all) return { ok: true, same: true };
-  const k = await classify(c.text, ins);
-  const status = k.class === "confirmed" ? "confirmed" : k.class === "declined" ? "declined" : "unclear";
-  const upd: any = { reply_text: all, reply_class: k.class, reply_note: k.note, replied_at: new Date().toISOString(), status };
+  const k = await classify(c.text, ins, c.kind === "none" ? { slots: c.slots, tz: c.tz } : null);
+  let cls = k.class, knote = k.note;
+  // trava de seguranca: se a resposta cita outro dia/horario, nao cria aula sozinho (o professor confere)
+  let guarded = false;
+  if (cls === "confirmed" && c.kind === "none" && !c.created_lessons && mentionsChange(all, c.slots, c.tz)) {
+    cls = "unclear"; guarded = true;
+    knote = (knote ? knote + " " : "") + "Citou dia/horário diferente do proposto: não criei as aulas, confira.";
+  }
+  const status = cls === "confirmed" ? "confirmed" : cls === "declined" ? "declined" : "unclear";
+  const upd: any = { reply_text: all, reply_class: cls, reply_note: knote, replied_at: new Date().toISOString(), status };
   if (!c.thanked) {
     upd.thanked = true;
     await db.from("weekly_confirm_out").insert({ confirm_id: c.id, kind: "thanks", target: c.target, text: thanksText(c.course), send_at: new Date(inWindow(Date.now(), c.tz || SP)).toISOString() });
   }
-  let extra = "";
-  if (status === "confirmed" && c.kind === "none" && !c.created_lessons) { extra = await createLessons(c); upd.created_lessons = true; if (extra) await note("Confirmação semanal: " + c.target + " confirmou, mas " + extra + "."); }
+  if (status === "confirmed" && c.kind === "none" && !c.created_lessons) {
+    const r = await createLessons(c); upd.created_lessons = true;
+    if (r.made.length) await note("Confirmação semanal: criei na agenda as aulas de " + c.target + ": " + r.made.join(", ") + ".", c.uids[0]);
+    if (r.fails) await note("Confirmação semanal: " + c.target + " confirmou, mas " + r.fails + ".", c.uids[0]);
+  }
   await db.from("weekly_confirm").update(upd).eq("id", c.id);
   const short = all.length > 140 ? all.slice(0, 137) + "…" : all;
-  if (status === "declined") await note(c.target + " não pode em algum horário da próxima semana: \"" + short + "\"", c.uids[0]);
-  if (status === "unclear") await note(c.target + " respondeu a confirmação, confira: \"" + short + "\"", c.uids[0]);
-  return { ok: true, class: k.class };
+  if (status === "declined") await note(c.target + " não pode em algum horário da próxima semana" + (knote ? " (" + knote + ")" : "") + ": \"" + short + "\"", c.uids[0]);
+  if (status === "unclear") await note(c.target + (guarded ? " respondeu citando outro dia/horário, NÃO criei as aulas. Confira" : " respondeu a confirmação, confira") + ": \"" + short + "\"", c.uids[0]);
+  return { ok: true, class: cls, guarded };
 }
 
 // ---------- resumo ----------
@@ -280,7 +311,7 @@ async function tick(b: any) {
   // teacher_cfg.weekly_mode = {"on":true|false,"test_group":"Teste Britland"|null}; desligado = nada acontece; test_group = tudo vai para o grupo de teste
   const { data: md } = await db.from("teacher_cfg").select("value").eq("key", "weekly_mode").maybeSingle();
   const mode = md?.value || { on: false };
-  if (!mode.on) return { off: true, send: [], read: [] };
+  if (!mode.on) return { off: true, send: await waSend(mode.test_group || ""), read: [] }; // avisos importantes saem mesmo com a confirmacao semanal desligada
   return await tick2(b, mode.test_group || "");
 }
 // modo teste: nao roda o calendario (quinta/sexta/leituras) e so entrega a fila do grupo de teste
@@ -332,7 +363,32 @@ async function tick2(b: any, test: string) {
     const { data: rm } = await db.from("weekly_confirm_out").select("text").eq("confirm_id", r.confirm_id);
     read.push({ key: "r|" + r.id, group: c.target, marks: [c.text, ...(rm || []).map((m: any) => m.text)].map((t: string) => t.split("\n")[1] || t.split("\n")[0]).map((t: string) => t.slice(0, 40)) });
   }
+  send.push(...await waSend(test));
   return { ws, log, send, read };
+}
+
+// avisos extremamente importantes (fila wa_outbox): so entre 9h e 19h no fuso do aluno; quem nao tem grupo vira aviso para o professor
+async function waSend(test: string) {
+  const now = Date.now(), send: any[] = [];
+  const { data: q } = await db.from("wa_outbox").select("id,target,tz,text").eq("status", "queued").order("id").limit(40);
+  for (const w of q || []) {
+    if (test && w.target !== test) continue;
+    const h = parts(now, w.tz || SP).h;
+    if (h < 9 || h >= 19) continue;
+    const { data: up } = await db.from("wa_outbox").update({ status: "out" }).eq("id", w.id).eq("status", "queued").select("id");
+    if (up && up.length) send.push({ key: "w|" + w.id, group: w.target, text: w.text });
+  }
+  if (!test) {
+    const { data: ng } = await db.from("wa_outbox").select("id,user_id").eq("status", "nogroup").eq("noted", false).limit(40);
+    if (ng && ng.length) {
+      const ids = [...new Set(ng.map((x: any) => x.user_id))];
+      const { data: ps } = await db.from("profiles").select("id,name,display_name").in("id", ids);
+      const nm = (ps || []).map((p: any) => first(p)).filter(Boolean).join(", ");
+      await note("Aviso importante NÃO foi pelo WhatsApp (sem grupo cadastrado): " + nm + ". Eles viram só no sino e no push.");
+      await db.from("wa_outbox").update({ noted: true }).in("id", ng.map((x: any) => x.id));
+    }
+  }
+  return send;
 }
 
 async function mark(b: any) {
@@ -342,6 +398,10 @@ async function mark(b: any) {
     if (!ok) { const { data: c } = await db.from("weekly_confirm").select("target,uids").eq("id", id).maybeSingle(); if (c) await note("Confirmação semanal NÃO enviada para " + c.target + ". Confira o grupo do WhatsApp.", c.uids[0]); }
   }
   if (t === "o") await db.from("weekly_confirm_out").update(ok ? { status: "sent", sent_at: now } : { status: "missed" }).eq("id", id);
+  if (t === "w") {
+    await db.from("wa_outbox").update(ok ? { status: "sent", sent_at: now } : { status: "missed" }).eq("id", id);
+    if (!ok) { const { data: w } = await db.from("wa_outbox").select("target").eq("id", id).maybeSingle(); if (w) await note("Aviso importante NÃO enviado para o grupo " + w.target + ". Confira o WhatsApp."); }
+  }
   if (t === "r" && !ok) await db.from("weekly_confirm_reads").update({ status: "error", done_at: now }).eq("id", id);
   return { ok: true };
 }
