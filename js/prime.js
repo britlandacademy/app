@@ -11,6 +11,7 @@ var TX={
  pt:{tag:'Britland Prime · {n} meses',guar:'{d} dias de garantia · até {a}',sub:'cartão final {l} · desconto de {o}% ativo',save:'você economiza {o}%',mo:'/ mês',plan:'Meu plano',cancel:'Cancelar',
   title:'Meu plano e minhas vantagens',cyc:'Ciclo Prime até {a}',r1:'Plano',r2:'Valor mensal',r3:'Valor sem desconto',r4:'Contratado em',r5:'Ciclo até',r6:'Cartão',
   a1:'Desconto de {o}% na mensalidade durante todo o ciclo',a2:'Medalha Britland Prime no seu perfil',pub:'Mostrar a medalha no meu perfil público',
+  avista:'Você pagou à vista e economizou {o}% · válido até {a}',paid:'pago à vista',rT:'Total pago',rP:'Pagamento',pV:'À vista',a1v:'Desconto de {o}% já aplicado no valor do ciclo',w1v:'Você está dentro do prazo de garantia. O cancelamento é gratuito e o valor pago é devolvido pelo professor.',w2v:'Tem certeza? O valor pago será devolvido e o Prime termina agora.',
   late:'Seu compromisso vai até {a}. Para pedir a liberação antes do fim, fale com o professor.',talk:'Falar com o professor',close:'Fechar',
   wd:'Cancelar a contratação',keep:'Quero continuar com o plano',yes:'Sim, cancelar a contratação',
   w1:'Você está dentro do prazo de garantia. O cancelamento é gratuito: o cartão guardado é removido e a mensalidade volta ao valor de {f}.',
@@ -20,6 +21,7 @@ var TX={
  es:{tag:'Britland Prime · {n} meses',guar:'{d} días de garantía · hasta {a}',sub:'tarjeta terminada en {l} · descuento del {o}% activo',save:'ahorras el {o}%',mo:'/ mes',plan:'Mi plan',cancel:'Cancelar',
   title:'Mi plan y mis ventajas',cyc:'Ciclo Prime hasta {a}',r1:'Plan',r2:'Valor mensual',r3:'Valor sin descuento',r4:'Contratado el',r5:'Ciclo hasta',r6:'Tarjeta',
   a1:'Descuento del {o}% en la mensualidad durante todo el ciclo',a2:'Medalla Britland Prime en tu perfil',pub:'Mostrar la medalla en mi perfil público',
+  avista:'Pagaste al contado y ahorraste el {o}% · válido hasta el {a}',paid:'pagado al contado',rT:'Total pagado',rP:'Pago',pV:'Al contado',a1v:'Descuento del {o}% ya aplicado en el valor del ciclo',w1v:'Estás dentro del plazo de garantía. La cancelación es gratuita y el profesor te devuelve el valor pagado.',w2v:'¿Seguro? Se devolverá el valor pagado y el Prime termina ahora.',
   late:'Tu compromiso va hasta el {a}. Para pedir la liberación antes del final, habla con el profesor.',talk:'Hablar con el profesor',close:'Cerrar',
   wd:'Cancelar la contratación',keep:'Quiero continuar con el plan',yes:'Sí, cancelar la contratación',
   w1:'Estás dentro del plazo de garantía. La cancelación es gratuita: la tarjeta guardada se elimina y la mensualidad vuelve al valor de {f}.',
@@ -84,9 +86,9 @@ function withdraw(sb,p,done){
   dialog(function(dl,close){
     function draw(){dl.textContent='';
       dl.appendChild(el('h3','',step===1?T('wd'):T('wt2')));
-      if(step===1){dl.appendChild(el('p','',T('w1',{f:brl(p.full_cents||0)})));
-        dl.appendChild(el('p','',p.plan+' · Britland Prime '+p.months+' · '+brl(p.value_cents||0)+' '+T('mo')+' · '+fd(String(p.started_at).slice(0,10))));}
-      else dl.appendChild(el('p','',T('w2',{o:p.discount})));
+      if(step===1){dl.appendChild(el('p','',(p.via==='avista'?T('w1v'):T('w1',{f:brl(p.full_cents||0)}))));
+        dl.appendChild(el('p','',p.plan+' · Britland Prime '+p.months+(p.via==='avista'?'':' · '+brl(p.value_cents||0)+' '+T('mo'))+' · '+fd(String(p.started_at).slice(0,10))));}
+      else dl.appendChild(el('p','',p.via==='avista'?T('w2v'):T('w2',{o:p.discount})));
       var msg=el('p','');msg.style.color='var(--bad,#ff8a80)';dl.appendChild(msg);
       var row=el('div','pr-b');
       row.appendChild(btn('gold',T('keep'),close));
@@ -106,10 +108,11 @@ function plan(ctx,p,done){
   var md=el('div','md');md.innerHTML=medal(p.months,p.since_year);inn.appendChild(md);
   inn.appendChild(el('div','cy',T('cyc',{a:fd(p.ends_at)})));
   var rows=el('div','pr-rows');
-  [[T('r1'),p.plan+' · Britland Prime '+p.months],[T('r2'),brl(p.value_cents||0)+' '+T('mo')],[T('r3'),brl(p.full_cents||0)],[T('r4'),fd(String(p.started_at).slice(0,10))],[T('r5'),fd(p.ends_at)],[T('r6'),(p.card_brand?String(p.card_brand).toUpperCase()+' ':'')+(p.card_last4?'· '+p.card_last4:'')]].forEach(function(r){
+  (p.via==='avista'?[[T('r1'),p.plan+' · Britland Prime '+p.months],[T('rP'),T('pV')]].concat(p.value_cents?[[T('rT'),brl(p.value_cents)]]:[]).concat([[T('r4'),fd(String(p.started_at).slice(0,10))],[T('r5'),fd(p.ends_at)]]):
+   [[T('r1'),p.plan+' · Britland Prime '+p.months],[T('r2'),brl(p.value_cents||0)+' '+T('mo')],[T('r3'),brl(p.full_cents||0)],[T('r4'),fd(String(p.started_at).slice(0,10))],[T('r5'),fd(p.ends_at)],[T('r6'),(p.card_brand?String(p.card_brand).toUpperCase()+' ':'')+(p.card_last4?'· '+p.card_last4:'')]]).forEach(function(r){
     var d=el('div');d.appendChild(el('span','',r[0]));d.appendChild(el('b','',r[1]));rows.appendChild(d);});inn.appendChild(rows);
   var ul=el('ul','pr-adv'),ck='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  [T('a1',{o:p.discount}),T('a2')].forEach(function(t){var li=el('li');li.innerHTML=ck;li.appendChild(el('span','',t));ul.appendChild(li);});inn.appendChild(ul);
+  [T(p.via==='avista'?'a1v':'a1',{o:p.discount}),T('a2')].forEach(function(t){var li=el('li');li.innerHTML=ck;li.appendChild(el('span','',t));ul.appendChild(li);});inn.appendChild(ul);
   var tg=el('label','pr-tg'),cb=el('input');cb.type='checkbox';cb.checked=!p.hide_public;tg.appendChild(cb);tg.appendChild(el('span','',T('pub')));inn.appendChild(tg);
   cb.addEventListener('change',function(){try{sb.rpc('prime_set_hidden',{p_hide:!cb.checked});}catch(e){}p.hide_public=!cb.checked;});
   var row=el('div','pr-b');
@@ -125,8 +128,9 @@ function card(p,ctx,done){
   css();var c=el('div','pr-card');c.setAttribute('data-noi18n','1');
   if(inWindow(p))c.appendChild(el('div','pr-g',T('guar',{d:p.window_days,a:fd(p.window_ends)})));
   var t=el('div','pr-t');t.appendChild(el('b','',p.plan));t.appendChild(tag(p.months));c.appendChild(t);
-  c.appendChild(el('div','pr-s',T('sub',{l:p.card_last4||'····',o:p.discount})));
-  var pr=el('div','pr-p');pr.appendChild(el('b','',brl(p.value_cents||0)));pr.appendChild(el('small','',T('mo')));pr.appendChild(el('span','pr-sv',T('save',{o:p.discount})));c.appendChild(pr);
+  var av=p.via==='avista';
+  c.appendChild(el('div','pr-s',av?T('avista',{o:p.discount,a:fd(p.ends_at)}):T('sub',{l:p.card_last4||'····',o:p.discount})));
+  if(!av||p.value_cents){var pr=el('div','pr-p');pr.appendChild(el('b','',brl(p.value_cents||0)));pr.appendChild(el('small','',av?T('paid'):T('mo')));if(!av)pr.appendChild(el('span','pr-sv',T('save',{o:p.discount})));c.appendChild(pr);}
   var row=el('div','pr-b');row.appendChild(btn('gold',T('plan'),function(){plan(ctx,p,done);}));
   if(inWindow(p))row.appendChild(btn('out',T('cancel'),function(){withdraw(ctx.sb,p,done);}));
   c.appendChild(row);return c;}

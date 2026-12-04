@@ -16,12 +16,13 @@ var ERR={ja_existe:'Já existe uma aba com esse nome.',modelo_nao_encontrado:'Ab
 function onb(rows,es){var r=(rows||[]).slice();if(es&&r.length&&!/^\s*ONBOARDING/i.test(r[0].c||'')){r[0]=Object.assign({},r[0],{c:'ONBOARDING / '+r[0].c});}return r;}
 function create(sb,c,done){
   var ES=c.course==='es',PP=ES?window.BL_PLANS_ES:window.BL_PLANS,P=PP&&PP[c.stage];if(!P){done('Plano '+(ES?'da Etapa ':'do Estágio ')+c.stage+' indisponível.');return;}
-  var tab=c.name+(c.vip?' VIP':'')+(ES?' - ETP ':' - STG ')+c.stage,first=String(c.name).split(' ')[0];
+  var tab=c.tabName||(c.name+(c.vip?' VIP':'')+(ES?' - ETP ':' - STG ')+c.stage),first=String(c.name).split(' ')[0],gs=c.students&&c.students.length?c.students:null;
   var pl={sheetName:tab,lesson:1,action:'newStudent',tabName:tab,template:ES?TPL_ES:TPL_EN,firstName:first,vip:!!c.vip,stage:c.stage,lessonsText:P.lessons,plan:onb(P.rows,ES),start:ymd(c.start_at)+'T'+hm(c.start_at)};
+  if(gs){pl.students=gs.map(function(x){return x.first;});pl.groupLabel=c.groupLabel||'Group';}
   if(c.fee)pl.fee=c.fee;
   sb.functions.invoke('sheet-push',{body:pl}).then(function(r){var q=r&&r.data;
     if(q&&q.ok){var fin=function(){done(null,tab);},gd=function(){if(!q.gid)return Promise.resolve();return Promise.resolve(sb.from('teacher_cfg').select('value').eq('key','plans_gids').limit(1)).then(function(g){var v=Object.assign({},(g&&g.data&&g.data[0]&&g.data[0].value)||{});v[tab]=q.gid;return sb.from('teacher_cfg').upsert({key:'plans_gids',value:v},{onConflict:'key'});}).catch(function(){});};
-      Promise.resolve(sb.from('plan_links').upsert({user_id:c.uid,sheet_name:tab,student_col:first})).catch(function(){}).then(gd).then(fin,fin);return;}
+      Promise.resolve(sb.from('plan_links').upsert(gs?gs.map(function(x){return {user_id:x.uid,sheet_name:tab,student_col:x.first};}):{user_id:c.uid,sheet_name:tab,student_col:first})).catch(function(){}).then(gd).then(fin,fin);return;}
     done(ERR[q&&q.error]||('Falhou'+(q&&q.error?' ('+q.error+')':'')));
   },function(){done('Falhou ao falar com a planilha.');});
 }

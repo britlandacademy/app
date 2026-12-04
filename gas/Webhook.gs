@@ -217,7 +217,7 @@ function newStudent(d) {
   const first = String(d.firstName || '').trim();
   const mine = stuCols.length ? stuCols[0] : 0;                 // 1ª coluna de aluno = o aluno novo
   // o cabeçalho do aluno pode ser fórmula (nome vem da tabela lateral): só escreve texto se NÃO for fórmula
-  if (mine && first && !sh.getRange(CAB, mine).getFormula()) sh.getRange(CAB, mine).setValue(txt_(first));
+  if (mine && first && !(Array.isArray(d.students) && d.students.length) && !sh.getRange(CAB, mine).getFormula()) sh.getRange(CAB, mine).setValue(txt_(first));
   for (let i = 0; i < need; i++) {
     const r = CAB + 1 + i, p = d.plan[i];
     sh.getRange(r, c.lesson).setValue(i + 1);
@@ -252,7 +252,16 @@ function newStudent(d) {
   put(/^(STAGE|ETAPA|ETP|STG)\s*\d+\s*(PROGRESS|PROGRESO)$|^PROGRESO\s*(ETAPA|ETP)\s*\d+$/i, s => s.replace(/\d+/, String(d.stage)), 'STAGE N PROGRESS');
   // tabela de presença lateral: aluno novo na 1ª linha
   const hdrRow = (() => { for (let r = 0; r < top.length; r++) for (let k = 0; k < top[r].length; k++) if (/^(student|alumno)$/i.test(String(top[r][k]).trim())) return [r + 1, k + 1]; return null; })();
-  if (hdrRow && first) {
+  // turma: d.students = ['Renato','Renata',...] preenche a tabela lateral (1 por linha) e o cabeçalho de cada coluna de aluno
+  const gente = Array.isArray(d.students) && d.students.length ? d.students.map(x => String(x || '').trim()).filter(Boolean) : null;
+  if (hdrRow && gente) {
+    gente.forEach((n, i) => {
+      sh.getRange(hdrRow[0] + 1 + i, hdrRow[1]).setValue(txt_(n));
+      sh.getRange(hdrRow[0] + 1 + i, hdrRow[1] + 1).setValue(String(d.groupLabel || 'Group'));
+      const k = stuCols[i];
+      if (k && !sh.getRange(CAB, k).getFormula()) sh.getRange(CAB, k).setValue(txt_(n));
+    });
+  } else if (hdrRow && first) {
     sh.getRange(hdrRow[0] + 1, hdrRow[1]).setValue(txt_(first));
     sh.getRange(hdrRow[0] + 1, hdrRow[1] + 1).setValue(d.vip ? 'VIP' : 'Individual');
   } else if (!hdrRow) avisos.push('não achei: tabela lateral Student/Alumno');

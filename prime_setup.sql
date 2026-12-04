@@ -15,3 +15,7 @@ create or replace function public.prime_set_hidden(p_hide boolean) returns void 
   update public.prime set hide_public = coalesce(p_hide,false) where user_id = auth.uid(); $$;
 create or replace function public.prime_public(p_uids uuid[]) returns table(user_id uuid, months int, since_year int) language sql stable security definer set search_path=public as $$
   select p.user_id, p.months, p.since_year from public.prime p where auth.uid() is not null and p.user_id = any(p_uids) and p.status='active' and not p.hide_public; $$;
+
+-- Prime à vista (aplicado em 2026-12-04): coluna via, emissão por trigger em checkouts (avista6/avista12 pagos) e RPC prime_grant (admin, para transferência/Wise/Revolut).
+alter table public.prime add column if not exists via text not null default 'card' check (via in ('card','avista'));
+-- funções prime_issue, prime_from_checkout (trigger trg_prime_from_checkout) e prime_grant: ver migração britland_prime_avista no projeto.
