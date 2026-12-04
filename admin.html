@@ -23,6 +23,7 @@ h2{font-size:1.25rem;margin:0 0 10px}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
 th{background:var(--surface);font-weight:700}
+.dq{border-radius:12px;padding:10px 14px;margin:10px 0}.dq h5{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}.dq p{margin:0;line-height:1.7}.dq-ok{background:#e8f0fb;border:1px solid #b9cdea;color:#12284a}.dq-ok p{font-family:Georgia,'Times New Roman',serif;font-size:1.05rem}.dq-al{background:#f3f1ec;border:1px solid #d8d3c8;color:#333}.dq-al p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
 .tw{overflow-x:auto;margin:8px 0;background:var(--surface)}
 input[type=number],input[type=text],select{min-height:44px;padding:6px 8px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:3px}
 input[type=number]{width:5.2em}
@@ -1204,7 +1205,7 @@ function up(){document.querySelectorAll('a.mkl').forEach(a=>{a.href='exam.html?t
 st.addEventListener('change',up);ed.addEventListener('change',up);up();})();
 /* ----- Stage Exams ----- */
 const XSTG=XST.en;
-let XREL=[],XRES=[],XDEF={},XED={},XKEY={},XOK=false;
+let XREL=[],XRES=[],XDEF={},XED={},XKEY={},XQ={},XOK=false;
 function xnorm(t){return String(t||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();}
 function xdiff(key,ans){
   const A=xnorm(key).split(' ').filter(Boolean),B=xnorm(ans).split(' ').filter(Boolean),n=A.length,m=B.length;
@@ -1403,6 +1404,8 @@ async function showExam(p,st){
   const box=$('xdet');box.textContent='';
   const res=XRES.find(x=>x.user_id===p.id&&x.stage===st);if(!res)return;
   const ed=res.edition||'3rd',kc=crsOf(p)+st+ed;if(!XKEY[kc]){let kq=sb.course(crsOf(p)).from('exam_keys').select('keys').eq('stage',st);if(crsOf(p)==='en')kq=kq.eq('edition',ed);const k=await kq.maybeSingle();if(k.error||!k.data){box.append(el('p',{class:'msg bad'},'Não foi possível ler o gabarito.'));return;}XKEY[kc]=k.data.keys;}
+  if(!XQ[kc]){let dq=sb.course(crsOf(p)).from('exam_defs').select('items').eq('stage',st);if(crsOf(p)==='en')dq=dq.eq('edition',ed);const dd=await dq.maybeSingle();const m={};((dd&&dd.data&&dd.data.items&&dd.data.items.parts)||[]).forEach(x=>{const o={};(x.items||[]).forEach(it=>{o[it.n]=it;});m[x.id]=o;});XQ[kc]=m;}
+  const Q=XQ[kc]||{};
   const K={};XKEY[kc].parts.forEach(x=>{K[x.id]=x;});const A=res.answers||{};
   const card=el('div',{class:'card'},el('h3',{},flg(p),p.name+' · '+SW(crsOf(p))+' '+st+(ed==='2nd'?' (2ª edição)':'')+' · '+fmt(res.submitted_at)));
   const sc=res.scores||{},mx=res.maxes||{};
@@ -1415,20 +1418,28 @@ async function showExam(p,st){
       else if(x[0]==='sub'){p1.append(el('span',{style:'background:var(--bad-bg);color:var(--bad);font-weight:700;padding:0 3px'},x[1]),el('span',{style:'color:var(--ok);font-weight:700'},'['+x[2]+'] '));}
       else if(x[0]==='ins')p1.append(el('span',{style:'background:var(--bad-bg);color:var(--bad);text-decoration:line-through;padding:0 3px'},x[1]),' ');
       else p1.append(el('span',{style:'color:var(--ok);font-weight:700'},'['+x[1]+'] '));});
-    const dIn=el('input',{type:'number',min:'0',max:String(mx.dictation),step:'0.5',value:String(sc.dictation||0),'aria-label':'Nota do ditado',style:'width:5.5em'}),dBt=el('button',{type:'button'},'Salvar nota do ditado');
+    const dIn=el('input',{type:'number',min:'0',max:String(mx.dictation),step:'0.5',value:String(sc.dictation||0),'aria-label':'Nota do ditado',style:'width:5.5em'}),dBt=el('button',{type:'button'},'Salvar nota do ditado'),relBt=el('button',{type:'button',class:res.score_visible?'ghost':'gold'},res.score_visible?'Nota liberada ao aluno · ocultar':'Liberar nota ao aluno');
+    relBt.addEventListener('click',async()=>{const on=!res.score_visible,nrev=Object.values(res.review||{}).reduce((n,l)=>n+(l||[]).length,0);
+      if(on&&nrev&&!await BL_DLG.confirm('Ainda há '+nrev+' resposta(s) para você revisar. Liberar a nota assim mesmo?'))return;
+      relBt.disabled=true;const r=await sb.from('exam_results').update({score_visible:on}).eq('user_id',p.id).eq('stage',st);
+      if(r.error){relBt.disabled=false;setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
+      await loadExams();const pp=PROFILES.find(x=>x.id===p.id);if(pp){showExam(pp,st);if(on&&BL_EXAM.compose(res.scores,res.maxes,res.oral,crsOf(p)).ok)nextTab(pp,st);}});
     dBt.addEventListener('click',async()=>{const v=parseFloat(String(dIn.value).replace(',','.'));
       if(isNaN(v)||v<0||v>mx.dictation){setMsg('xmsg','A nota do ditado vai de 0 a '+mx.dictation+'.','bad');return;}
       dBt.disabled=true;const ns=Object.assign({},res.scores,{dictation:v});
       const r=await sb.from('exam_results').update({scores:ns}).eq('user_id',p.id).eq('stage',st);
       if(r.error){dBt.disabled=false;setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
       setMsg('xmsg','Nota do ditado salva: '+v+'/'+mx.dictation+'.','ok');await loadExams();const pp=PROFILES.find(x=>x.id===p.id);if(pp)showExam(pp,st);});
-    card.append(el('h4',{},'Ditado: '+d.mistakes+' erro(s) → '+(sc.dictation||0)+'/'+mx.dictation),el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px'},el('label',{},'Nota do professor (0 a '+mx.dictation+') '),dIn,dBt),el('p',{class:'hint'},'Vermelho: palavra do aluno errada ou a mais; verde entre colchetes: o que faltava ou o certo. Se a mesma palavra foi escrita errada duas vezes, conte só 1 erro e ajuste a nota se quiser.'),p1,
-      el('details',{},el('summary',{},'Texto do ditado e texto do aluno'),el('p',{},K.dictation.text),el('p',{},A.dictation||'(em branco)')));}
-  ['yesno','oral','mc'].forEach(id=>{if(!K[id])return;const rows=[];
-    Object.keys(K[id].keys).sort((a,b)=>a-b).forEach(n=>{const got=(A[id]||{})[n],ok=got&&got.toLowerCase()===K[id].keys[n].toLowerCase();if(ok)return;
-      rows.push(el('tr',{},el('td',{class:'c'},n),id==='yesno'?el('td',{},(K[id].teacher&&K[id].teacher[n])||''):null,el('td',{class:'c'},got||'(em branco)'),el('td',{class:'c'},K[id].keys[n])));});
+    card.append(el('h4',{},'Ditado: '+d.mistakes+' erro(s) → '+(sc.dictation||0)+'/'+mx.dictation),el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px'},el('label',{},'Nota do professor (0 a '+mx.dictation+') '),dIn,dBt,relBt),el('p',{class:'hint'},'Vermelho: palavra do aluno errada ou a mais; verde entre colchetes: o que faltava ou o certo. Se a mesma palavra foi escrita errada duas vezes, conte só 1 erro e ajuste a nota se quiser.'),p1,
+      el('div',{class:'dq dq-ok'},el('h5',{},'Ditado correto (o que você ditou)'),el('p',{},K.dictation.text)),
+      el('div',{class:'dq dq-al'},el('h5',{},'O que o aluno escreveu'),el('p',{},A.dictation||'(em branco)')));}
+  ['yesno','oral','mc'].forEach(id=>{if(!K[id])return;const rows=[];let okN=0,badN=0,blkN=0;const qs=Q[id]||{};
+    const qtxt=n=>{const it=qs[n];if(!it)return (K[id].teacher&&K[id].teacher[n])||'';return it.q||'';},otxt=(n,v)=>{const it=qs[n];return it&&it.opts&&v&&it.opts[String(v).toLowerCase()]?String(v)+' – '+it.opts[String(v).toLowerCase()]:(v||'');};
+    Object.keys(K[id].keys).sort((a,b)=>a-b).forEach(n=>{const got=(A[id]||{})[n],blank=!got||got==='?',ok=got&&got.toLowerCase()===K[id].keys[n].toLowerCase();if(ok){okN++;return;}if(blank)blkN++;else badN++;
+      rows.push(el('tr',{},el('td',{class:'c'},n),id!=='oral'?el('td',{},qtxt(n)):null,el('td',{class:'c'},blank?'(em branco)':(id==='mc'?otxt(n,got):got)),el('td',{class:'c'},id==='mc'?otxt(n,K[id].keys[n]):K[id].keys[n])));});
     card.append(el('h4',{},({yesno:'Sim/Não',oral:'Oral',mc:'Múltipla escolha'})[id]+': '+(sc[id]||0)+'/'+mx[id]));
-    if(rows.length){const tb=el('table');tb.append(th(id==='yesno'?['#','Pergunta','Aluno','Certo']:['#','Aluno','Certo']),el('tbody',{},rows));const w=el('div',{class:'tw'});w.append(tb);card.append(w);}else card.append(el('p',{class:'hint'},'Tudo certo.'));});
+    if(id==='yesno'||id==='mc')card.append(el('p',{class:'hint'},okN+' certa'+(okN===1?'':'s')+' de '+mx[id]+'. Cada resposta certa vale 1 ponto; errar não desconta.'));
+    if(rows.length){const tb=el('table');tb.append(th(id==='oral'?['#','Aluno','Certo']:['#','Pergunta','Aluno','Certo']),el('tbody',{},rows));const w=el('div',{class:'tw'});w.append(tb);card.append(w);}else card.append(el('p',{class:'hint'},'Tudo certo.'));});
   if(K.err){const pend=(res.review||{}).err||[];card.append(el('h4',{},'Correção de erros: '+(sc.err||0)+'/'+mx.err));
     const tb=el('tbody',{});
     Object.keys(K.err.accept).sort((a,b)=>a-b).forEach(n=>{const got=(A.err||{})[n]||'',want=K.err.accept[n][0],isP=pend.includes(parseInt(n,10)),ok=xnorm(got)!==''&&K.err.accept[n].some(x=>xnorm(x)===xnorm(got));
