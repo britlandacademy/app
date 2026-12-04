@@ -39,6 +39,7 @@ var TX={
   pixDoneB:{en:'Na mensalidade de {f} você recebe aqui o código já com {v}. Ao pagar esse código, você autoriza os débitos seguintes, sempre com {o}% de desconto.',es:'En la mensualidad del {f} recibes aquí el código ya con {v}. Al pagar ese código, autorizas los débitos siguientes, siempre con {o}% de descuento.'},
   cardDoneT:{en:'Cartão guardado',es:'Tarjeta guardada'},
   cardDoneB:{en:'A partir da próxima mensalidade, a cobrança acontece sozinha todo dia {d}.',es:'Desde la próxima mensualidad, el cobro se hace solo cada día {d}.'},
+  primeOk:{en:'Britland Prime ativado: fidelidade de {n} meses com {o}% de desconto. Veja em Pagamentos, em Meu plano.',es:'Britland Prime activado: permanencia de {n} meses con {o}% de descuento. Míralo en Pagos, en Mi plan.'},
   cardDoneF:{en:' Pedido de fidelidade de {n} meses enviado ao professor.',es:' Pedido de permanencia de {n} meses enviado a tu profesor.'}
 };
 function tx(k,L){return (TX[k]||{})[L]||(TX[k]||{}).en||k;}
@@ -200,9 +201,17 @@ function offer(host,o){
           card:{number:dig(num.value),exp:exp.value,cvc:dig(cvc.value),name:nm.value},holder:{name:nm.value,cpf:c||undefined,phone:dig(ph.value),cep:dig(cep.value),number:hn.value}}})).then(function(r){
           var d=r&&r.data;if(!d||!d.ok){var er=r&&r.error&&r.error.context&&r.error.context.json?r.error.context.json().catch(function(){return {};}):Promise.resolve({});
             return er.then(function(j){msg.textContent=j&&j.error==='cpf'?tx('badCpf',L):(j&&j.message)||tx('err',L);go.removeAttribute('disabled');});}
-          b.textContent='';b.append(el('div',{class:'pn-ok'},[el('b',{},tx('cardDoneT',L)),
-            el('p',{},tx('cardDoneB',L).replace('{d}',o.dueDay||'—')+(pr!=='mensal'?tx('cardDoneF',L).replace('{n}',pr==='cartao6'?6:12):''))]));
-          if(o.onChange)o.onChange();
+          var fid=pr==='cartao6'||pr==='cartao12';
+          function fin(pm){
+            b.textContent='';b.append(el('div',{class:'pn-ok'},[el('b',{},tx('cardDoneT',L)),
+              el('p',{},pm?tx('primeOk',L).replace('{n}',pr==='cartao6'?6:12).replace('{o}',pm.discount):tx('cardDoneB',L).replace('{d}',o.dueDay||'—')+(fid?tx('cardDoneF',L).replace('{n}',pr==='cartao6'?6:12):''))]));
+            if(o.onChange)o.onChange();}
+          if(!fid){fin(null);return;}
+          /* fidelidade: ativa o Britland Prime (funcao prime); se falhar, fica o pedido ao professor, como antes */
+          Promise.resolve(sb.functions.invoke('prime',{body:{action:'activate',periodo:pr}})).then(function(a){
+            var pm=a&&a.data&&a.data.ok?a.data.prime:null;
+            if(pm&&window.Prime)Prime.activated(pm);
+            fin(pm);},function(){fin(null);});
         },function(){msg.textContent=tx('err',L);go.removeAttribute('disabled');});});
     }
     render();
