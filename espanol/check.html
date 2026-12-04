@@ -231,17 +231,17 @@ function norm(s){
 function sig(s){return s.replace(/[^.,;?!]/g,'').replace(/;/g,'.').replace(/\.+/g,'.');}
 function evalAns(val,answers){
   const t=val.trim();
-  if(!t) return {ok:false,msg:'No answer.'};
+  if(!t) return {ok:false,msg:'Sin respuesta.'};
   const nt=norm(t);
   for(let i=0;i<answers.length;i++){
     if(norm(answers[i])===nt){
-      const warn=sig(t)!==sig(answers[i])?'Check the punctuation: it is part of the model answer (comma, semicolon, full stop or question mark).':'';
+      const warn=sig(t)!==sig(answers[i])?'Revisa la puntuación: forma parte de la respuesta modelo (coma, punto y coma, punto o signo de interrogación).':'';
       return {ok:true,warn:warn};
     }
   }
   const w=nt.split(' ').filter(Boolean);
-  const short=w.length<=1||(w.length<=3&&/^(yes|no)\b/.test(nt));
-  return {ok:false,msg:short?'In the Callan Method, the answer must be a full sentence.':'Check the model answer.'};
+  const short=w.length<=1||(w.length<=3&&/^(si|sí|no)\b/.test(nt));
+  return {ok:false,msg:short?'En el Método Callan, la respuesta debe ser una frase completa.':'Revisa la respuesta correcta.'};
 }
 function ctxEl(c){
   if(!c)return null;
@@ -288,8 +288,8 @@ function bTransform(it,id,n){
 }
 function bCloze(it,id,n){
   const parts=it.tpl.split('___');
-  const inp=it.opts?el('select',{id:id,class:'inl','aria-label':'Missing word'},el('option',{value:''},'Elige…'),...it.opts.map(o=>el('option',{value:o},o)))
-    :el('input',{type:'text',id:id,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Missing word',enterkeyhint:'done'});
+  const inp=it.opts?el('select',{id:id,class:'inl','aria-label':'Palabra faltante'},el('option',{value:''},'Elige…'),...it.opts.map(o=>el('option',{value:o},o)))
+    :el('input',{type:'text',id:id,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Palabra faltante',enterkeyhint:'done'});
   const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',{class:'cloze'},parts[0],inp,parts[1])];
   return {nodes,get:()=>{
     const t=inp.value.trim(),nt=norm(t);
@@ -347,30 +347,30 @@ function pickOf(id,label,opts,badge){
   return box;
 }
 function bMatch(it,id,n,pool){
-  const sel=pickOf(id,'Answer for: '+it.q,pool.map((t,i)=>[String(i),t]),false);
+  const sel=pickOf(id,'Respuesta para: '+it.q,pool.map((t,i)=>[String(i),t]),false);
   return {nodes:[ctxEl(it.ctx),el('label',{class:'q',for:id},it.q),sel],get:()=>{
-    if(sel.value==='')return {ok:false,msg:'Choose an answer.',model:it.a};
-    return pool[+sel.value]===it.a?{ok:true,model:it.a}:{ok:false,msg:'Check the model answer.',model:it.a};
+    if(sel.value==='')return {ok:false,msg:'Elige una respuesta.',model:it.a};
+    return pool[+sel.value]===it.a?{ok:true,model:it.a}:{ok:false,msg:'Revisa la respuesta correcta.',model:it.a};
   },lock:()=>{sel.disabled=true;}};
 }
 function bOrder(it,id,n){
   const ans=it.ans[0];
   const toks=ans.split(' ').map((t,i)=>({t:t,i:i}));
   let pool=shuffle(toks),built=[],locked=false;
-  const area=el('div',{class:'area','aria-label':'Your answer',role:'group'});
-  const poolEl=el('div',{class:'pool',role:'group','aria-label':'Available words'});
-  const clear=el('button',{type:'button',class:'small',onclick:()=>{if(locked)return;pool=shuffle(toks);built=[];draw();}},'Clear');
+  const area=el('div',{class:'area','aria-label':'Tu respuesta',role:'group'});
+  const poolEl=el('div',{class:'pool',role:'group','aria-label':'Palabras disponibles'});
+  const clear=el('button',{type:'button',class:'small',onclick:()=>{if(locked)return;pool=shuffle(toks);built=[];draw();}},'Borrar');
   function draw(){
     area.textContent='';poolEl.textContent='';
-    built.forEach((o,k)=>area.append(el('button',{type:'button',class:'chip',disabled:locked,onclick:()=>{built.splice(k,1);pool.push(o);draw();},'aria-label':'Remove '+o.t},o.t)));
+    built.forEach((o,k)=>area.append(el('button',{type:'button',class:'chip',disabled:locked,onclick:()=>{built.splice(k,1);pool.push(o);draw();},'aria-label':'Quitar '+o.t},o.t)));
     pool.forEach((o,k)=>poolEl.append(el('button',{type:'button',class:'chip',disabled:locked,onclick:()=>{pool.splice(k,1);built.push(o);draw();}},o.t)));
-    if(!built.length)area.append(el('span',{class:'hint'},'Tap the words below.'));
+    if(!built.length)area.append(el('span',{class:'hint'},'Toca las palabras de abajo.'));
   }
   draw();
   return {nodes:[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),area,poolEl,clear],get:()=>{
-    if(!built.length)return {ok:false,msg:'No answer.',model:ans};
+    if(!built.length)return {ok:false,msg:'Sin respuesta.',model:ans};
     const r=evalAns(built.map(o=>o.t).join(' '),it.ans);r.model=ans;r.warn='';
-    if(!r.ok)r.msg='Check the model answer.';
+    if(!r.ok)r.msg='Revisa la respuesta correcta.';
     return r;
   },lock:()=>{locked=true;clear.disabled=true;draw();}};
 }
@@ -384,7 +384,7 @@ function bYn(it,id,n){
   return {nodes:[fs],get:()=>{
     const k=rs.find(r=>r.checked),model=it.ok?'Sí':'No';
     if(!k)return {ok:false,msg:'Elige Sí o No.',model:model};
-    return (k.value==='y')===it.ok?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
+    return (k.value==='y')===it.ok?{ok:true,model:model}:{ok:false,msg:'Revisa la respuesta correcta.',model:model};
   },lock:()=>rs.forEach(r=>{r.disabled=true;})};
 }
 function bRw(it,id,n){
@@ -535,19 +535,20 @@ function updateLesson(L){
 function refreshAfterAttempt(L){updateLesson(L);renderTabs();renderHistory();setTimeout(()=>cvCele(Covers.stageOf(L.id)),700);}
 
 /* ---------- one question at a time (js/duo.js) ---------- */
-const _auto={};
-function gameAuto(L){if(!L||!window.Duo||!Duo.game()||_auto[L.id]||(window.Review&&Review.params())||(window.LevelTest&&LevelTest.stage()))return;_auto[L.id]=1;setTimeout(()=>duoLesson(L,true),300);}
+let _autoT=null,_autoSkip=null;
+function gameAuto(L){clearTimeout(_autoT);if(!L||!window.Duo||!Duo.game()||(window.Review&&Review.params())||(window.LevelTest&&LevelTest.stage()))return;if(_autoSkip===L.id){_autoSkip=null;return;}_autoT=setTimeout(()=>{if(curTab===String(L.id)&&!document.getElementById('bl-duo'))duoLesson(L,true);},260);}
 function duoLesson(L,auto){
+  clearTimeout(_autoT);
   let exs=auto?L.ex.filter(ex=>best(ex.id)===undefined):L.ex;if(!exs.length)exs=L.ex;
   if(!exs.length)return;
-  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('Madrid',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n&&unlocked(n)?()=>showTab(String(n.id)):null;},groups:exs.map(ex=>{
+  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('Madrid',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n&&unlocked(n)?()=>{_autoSkip=null;showTab(String(n.id));}:null;},groups:exs.map(ex=>{
     const pool=ex.type==='match'?shuffle(ex.items.map(i=>i.a)):null;
     if(ex.type==='mixed'&&!ex.fixed){const mcs=ex.items.filter(x=>x.k==='mc');let bag=[];mcs.forEach(x=>{if(!bag.length)bag=shuffle(x.opts.map((_,j)=>j));x._pos=bag.pop();});}
     return {title:ex.title,
-      pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
+      pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Datos'),ex.facts):null],
       items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'duo'+ex.id+'i'+(i+1),i+1,pool)})),
       save:(r,t)=>{const att={l:L.id,e:ex.id,s:r,t:t,at:Date.now()};me().attempts.push(att);return Gate.saveAttempt('check',att);}};
-  }),onDone:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,false));refreshAfterAttempt(L);}});
+  }),onDone:()=>{_autoSkip=L.id;L.ex.forEach((ex,k)=>place(L,ex,k,false));refreshAfterAttempt(L);}});
 }
 
 /* ---------- Review station (?rev=from-to&rid=n, js/review.js) ---------- */
@@ -604,7 +605,7 @@ function renderTabs(){
   });
   const lockedL=LESSONS.find(L=>!unlocked(L));
   lockNote.hidden=!lockedL;
-  if(lockedL)lockNote.textContent='Complete Lesson '+(lockedL.id-1)+' Check to unlock Lesson '+lockedL.id+' Check.';
+  if(lockedL)lockNote.textContent='Completa el ejercicio de repaso anterior para desbloquear el ejercicio '+lockedL.rep+'.';
 }
 function showStage(n){
   const ls=stageLessons(STAGES[n-1]);

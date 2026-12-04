@@ -1,0 +1,176 @@
+/* Britland Academy - Game Mode visual layer (depth, light, tactile controls, parallax).
+   Purely visual: it only restyles existing classes of #bl-duo.game (practice) and #bl-metro (map).
+   No IDs/classes of the game scripts are renamed. Loaded automatically by js/duo.js and js/metro.js.
+   Animations use transform/opacity/translate only. Disabled by html.fx-off and prefers-reduced-motion;
+   flat fallbacks on low-power phones (html.gx-lite). */
+
+:root{--gx-gold:#e8b923;--gx-gold2:#c9a13b;--gx-ease:cubic-bezier(.22,1,.36,1);--gx-spring:cubic-bezier(.3,1.5,.5,1)}
+
+/* =====================================================================
+   PRACTICE SCREEN  (#bl-duo.game)   - G = #bl-duo#bl-duo.game (wins over inline CSS)
+   ===================================================================== */
+
+/* 1. Background: directional light + soft vignette instead of a flat fill */
+#bl-duo#bl-duo.game{
+  background:
+    radial-gradient(120% 62% at 10% -10%,rgba(232,185,35,.17),transparent 58%),
+    radial-gradient(90% 70% at 105% 108%,rgba(79,195,247,.11),transparent 62%),
+    radial-gradient(140% 90% at 50% 120%,rgba(0,0,0,.30),transparent 60%),
+    var(--bg,#0b1733);
+}
+:root[data-theme="light"] #bl-duo#bl-duo.game{
+  background:
+    radial-gradient(120% 62% at 10% -10%,rgba(232,185,35,.22),transparent 58%),
+    radial-gradient(90% 70% at 105% 108%,rgba(79,195,247,.10),transparent 62%),
+    var(--bg,#faf8f3);
+}
+#bl-duo#bl-duo.game::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5}
+#bl-duo#bl-duo.game.bl-hit::after{background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(255,91,91,.38));animation:gx-flash .65s ease-out both}
+#bl-duo#bl-duo.game.bl-okflash::after{background:radial-gradient(120% 90% at 50% 50%,transparent 58%,rgba(88,204,2,.30));animation:gx-flash .7s ease-out both}
+
+/* 2. Top bar: glass strip, 3D progress track, glossy fill, gold XP pill */
+#bl-duo#bl-duo.game .dz-top{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#bl-duo#bl-duo.game .dz-bar{height:20px;border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 3px 6px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.09)}
+#bl-duo#bl-duo.game .dz-fill{background:linear-gradient(180deg,#9bee47 0%,#58cc02 48%,#3b9a00 100%);box-shadow:0 0 14px rgba(88,204,2,.55),inset 0 -2px 0 rgba(0,0,0,.2);overflow:hidden}
+#bl-duo#bl-duo.game .dz-fill::before{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-120%);animation:gx-sheen 2.8s ease-in-out infinite;pointer-events:none}
+#bl-duo#bl-duo.game .dz-hud-xp{background:linear-gradient(180deg,#f8d977,#c9a13b);color:#2a2000;border:0;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:0 3px 0 #8a6a14,0 7px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+#bl-duo#bl-duo.game .dz-lives{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#bl-duo#bl-duo.game .dz-x,#bl-duo#bl-duo.game .dz-snd,#bl-duo#bl-duo.game .dz-help{transition:translate .18s var(--gx-ease),background-color .18s,color .18s}
+@media (hover:hover){#bl-duo#bl-duo.game .dz-x:hover,#bl-duo#bl-duo.game .dz-snd:hover,#bl-duo#bl-duo.game .dz-help:hover{background:rgba(255,255,255,.09);translate:0 -1px}}
+
+/* 3. Combo / streak counter: raised gold capsule (only when it has text) */
+#bl-duo#bl-duo.game .dz-combo:not(:empty){display:table;margin:0 auto 10px;padding:5px 16px;border-radius:999px;font-weight:800;letter-spacing:.02em;color:var(--gold-ink,#f6d36b);background:linear-gradient(180deg,rgba(232,185,35,.30),rgba(232,185,35,.10));border:1px solid rgba(232,185,35,.55);box-shadow:0 3px 0 rgba(0,0,0,.32),0 0 18px rgba(232,185,35,.25),inset 0 1px 0 rgba(255,255,255,.28)}
+:root[data-theme="light"] #bl-duo#bl-duo.game .dz-combo:not(:empty){color:#7d5800;background:linear-gradient(180deg,rgba(232,185,35,.35),rgba(232,185,35,.14))}
+
+/* 4. Question bubble: layered glass card, high-contrast text */
+#bl-duo#bl-duo.game .dz-bub{background-image:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 48%,rgba(0,0,0,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 26px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2)}
+:root:not([data-theme="light"]) #bl-duo#bl-duo.game .dz-bub b{color:var(--ink,#f4f1e8);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+:root[data-theme="light"] #bl-duo#bl-duo.game .dz-bub{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 22px rgba(60,45,10,.14),0 2px 3px rgba(60,45,10,.12)}
+#bl-duo#bl-duo.game .dz-peep,#bl-duo#bl-duo.game .dz-fam{filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+
+/* 5. Answer keys: tactile, raised, lift on hover (uses `translate`, which does not fight the entry animation) */
+#bl-duo#bl-duo.game .dz-q .opt,#bl-duo#bl-duo.game .dz-q .chip,#bl-duo#bl-duo.game .dz-q button.cho{
+  position:relative;font-weight:600;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.02) 55%,rgba(0,0,0,.12));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 7px 16px rgba(0,0,0,.28),0 2px 3px rgba(0,0,0,.25);
+  animation-fill-mode:backwards;
+  transition:translate .2s var(--gx-ease),box-shadow .2s,border-color .2s,background-color .2s,transform .08s;
+}
+:root[data-theme="light"] #bl-duo#bl-duo.game .dz-q .opt,:root[data-theme="light"] #bl-duo#bl-duo.game .dz-q .chip,:root[data-theme="light"] #bl-duo#bl-duo.game .dz-q button.cho{box-shadow:inset 0 1px 0 #fff,0 6px 12px rgba(60,45,10,.13),0 1px 2px rgba(60,45,10,.15)}
+@media (hover:hover){
+  #bl-duo#bl-duo.game .dz-q .opt:hover:not(.dz-right):not(.dz-wrongpick):not(.dz-dim),
+  #bl-duo#bl-duo.game .dz-q .chip:hover:not(.dz-right):not(.dz-wrongpick):not(.dz-dim):not(:disabled),
+  #bl-duo#bl-duo.game .dz-q button.cho:hover:not(.dz-right):not(.dz-wrongpick):not(.dz-dim):not(:disabled){translate:0 -3px;border-color:var(--gx-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 22px rgba(0,0,0,.32),0 0 0 1px rgba(232,185,35,.35),0 0 18px rgba(232,185,35,.22)}
+}
+/* selected (before Check) */
+#bl-duo#bl-duo.game .dz-q .opt:has(input:checked),#bl-duo#bl-duo.game .dz-q .chip.on,#bl-duo#bl-duo.game .dz-q button.cho.on,#bl-duo#bl-duo.game .dz-q button.cho[aria-pressed="true"]{border-color:var(--gx-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 2px rgba(232,185,35,.5),0 0 22px rgba(232,185,35,.3),0 7px 14px rgba(0,0,0,.3)}
+/* correct */
+#bl-duo#bl-duo.game .dz-q .opt.dz-right,#bl-duo#bl-duo.game .dz-q .chip.dz-right,#bl-duo#bl-duo.game .dz-q button.cho.dz-right,#bl-duo#bl-duo.game .dz-q .pk button.dz-right,#bl-duo#bl-duo.game .dz-q .wdrow .wd.dz-right{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #1f5a0c,0 0 26px rgba(88,204,2,.5);animation:gx-pop .55s var(--gx-spring) both}
+#bl-duo#bl-duo.game .dz-q .opt.dz-right::before,#bl-duo#bl-duo.game .dz-q .chip.dz-right::before,#bl-duo#bl-duo.game .dz-q button.cho.dz-right::before,#bl-duo#bl-duo.game .dz-q .pk button.dz-right::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid rgba(140,240,60,.9);pointer-events:none;animation:gx-ring .75s ease-out both}
+/* wrong */
+#bl-duo#bl-duo.game .dz-q .opt.dz-wrongpick,#bl-duo#bl-duo.game .dz-q .chip.dz-wrongpick,#bl-duo#bl-duo.game .dz-q button.cho.dz-wrongpick,#bl-duo#bl-duo.game .dz-q .pk button.dz-wrongpick,#bl-duo#bl-duo.game .dz-q .wdrow .wd.dz-wrongpick{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 0 #561a22,0 0 26px rgba(255,91,91,.5);animation:gx-shake .46s cubic-bezier(.36,.07,.19,.97) both}
+#bl-duo#bl-duo.game .dz-q .opt.dz-wrongpick::before,#bl-duo#bl-duo.game .dz-q .chip.dz-wrongpick::before,#bl-duo#bl-duo.game .dz-q button.cho.dz-wrongpick::before,#bl-duo#bl-duo.game .dz-q .pk button.dz-wrongpick::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid rgba(255,110,110,.9);pointer-events:none;animation:gx-ring .6s ease-out both}
+#bl-duo#bl-duo.game .dz-q .opt.dz-dim,#bl-duo#bl-duo.game .dz-q .chip.dz-dim,#bl-duo#bl-duo.game .dz-q button.cho.dz-dim{box-shadow:none}
+
+/* 6. Check / Continue button + feedback slab */
+#bl-duo#bl-duo.game .dz-btn:not(:disabled){background-image:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0) 55%,rgba(0,0,0,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 20px rgba(0,0,0,.3);transition:translate .2s var(--gx-ease),filter .2s,box-shadow .2s,transform .08s}
+@media (hover:hover){#bl-duo#bl-duo.game .dz-btn:hover:not(:disabled){translate:0 -2px;filter:brightness(1.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 26px rgba(0,0,0,.35),0 0 20px rgba(232,185,35,.18)}}
+#bl-duo#bl-duo.game .dz-foot{position:relative;background-image:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.16));box-shadow:0 -14px 30px rgba(0,0,0,.32),0 -2px 0 var(--line,#2b4070)}
+#bl-duo#bl-duo.game .dz-foot.ok::before,#bl-duo#bl-duo.game .dz-foot.bad::before{content:"";position:absolute;left:0;right:0;top:-3px;height:3px;pointer-events:none}
+#bl-duo#bl-duo.game .dz-foot.ok::before{background:linear-gradient(90deg,transparent,#58cc02,transparent);box-shadow:0 0 18px 3px rgba(88,204,2,.6)}
+#bl-duo#bl-duo.game .dz-foot.bad::before{background:linear-gradient(90deg,transparent,#ff5b5b,transparent);box-shadow:0 0 18px 3px rgba(255,91,91,.6)}
+#bl-duo#bl-duo.game .dz-foot.ok .dz-fbw,#bl-duo#bl-duo.game .dz-foot.bad .dz-fbw{animation:gx-rise .4s var(--gx-ease) both}
+#bl-duo#bl-duo.game .dz-foot.ok .dz-ic,#bl-duo#bl-duo.game .dz-foot.bad .dz-ic{box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+
+/* 7. Transition between questions */
+#bl-duo#bl-duo.game .dz-in>.dz-scene,#bl-duo#bl-duo.game .dz-in>.dz-pre,#bl-duo#bl-duo.game .dz-in>.dz-lab{animation:gx-qin .45s var(--gx-ease) both}
+
+/* 8. Modal cards (rules, result, game over) - not the white ticket */
+#bl-duo#bl-duo .dz-card:not(.tkc){background-image:linear-gradient(160deg,rgba(255,255,255,.10),transparent 42%);box-shadow:0 26px 64px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(232,185,35,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#bl-duo#bl-duo .dz-pop{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+
+/* particles (spawned by gamefx.js) */
+.gx-p{position:fixed;left:0;top:0;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:99996;will-change:transform,opacity}
+.gx-p.s{border-radius:2px;width:7px;height:11px}
+
+/* =====================================================================
+   MAP / HOME  (#bl-metro)   - M = #bl-metro#bl-metro
+   ===================================================================== */
+
+/* cards: soft top light + multilayer shadow */
+#bl-metro#bl-metro .hd,#bl-metro#bl-metro .rkc,#bl-metro#bl-metro .row,#bl-metro#bl-metro .lnr,#bl-metro#bl-metro .stats div,#bl-metro#bl-metro .d,#bl-metro#bl-metro .gate{
+  background-image:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.01) 55%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 22px rgba(0,0,0,.28),0 2px 3px rgba(0,0,0,.22)}
+:root[data-theme="light"] #bl-metro#bl-metro .hd,:root[data-theme="light"] #bl-metro#bl-metro .rkc,:root[data-theme="light"] #bl-metro#bl-metro .row,:root[data-theme="light"] #bl-metro#bl-metro .lnr,:root[data-theme="light"] #bl-metro#bl-metro .stats div,:root[data-theme="light"] #bl-metro#bl-metro .d,:root[data-theme="light"] #bl-metro#bl-metro .gate{box-shadow:inset 0 1px 0 #fff,0 8px 16px rgba(60,45,10,.12),0 1px 2px rgba(60,45,10,.12)}
+
+/* avatar, flag, medals */
+#bl-metro#bl-metro .av{box-shadow:0 0 0 3px rgba(232,185,35,.22),0 8px 16px rgba(0,0,0,.4);transition:translate .2s var(--gx-ease)}
+#bl-metro#bl-metro .md .c{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.35)}
+
+/* progress tracks (grade, XP, station) */
+#bl-metro#bl-metro .gt,#bl-metro#bl-metro .xpb .bt,#bl-metro#bl-metro .pbar{box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.08)}
+#bl-metro#bl-metro .gt i{background:linear-gradient(180deg,#ffe58a,#e8b923 55%,#b58a10);box-shadow:0 0 10px rgba(232,185,35,.45)}
+
+/* quick actions + station sign + buttons */
+#bl-metro#bl-metro .act{background-image:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 12px rgba(0,0,0,.25);transition:translate .2s var(--gx-ease),box-shadow .2s,transform .1s}
+#bl-metro#bl-metro .act.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(232,185,35,.45),0 0 18px rgba(232,185,35,.25)}
+#bl-metro#bl-metro .plate{background-image:linear-gradient(180deg,#fff,#f4efe0);box-shadow:0 8px 0 rgba(0,0,0,.35),0 22px 44px rgba(0,0,0,.5),inset 0 1px 0 #fff}
+#bl-metro#bl-metro a.mb,#bl-metro#bl-metro button.mb,#bl-metro#bl-metro .plate .ok{background-image:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 55%,rgba(0,0,0,.10));transition:translate .2s var(--gx-ease),filter .2s,transform .1s,box-shadow .1s}
+@media (hover:hover){
+  #bl-metro#bl-metro .act:hover,#bl-metro#bl-metro a.mb:hover,#bl-metro#bl-metro button.mb:hover,#bl-metro#bl-metro .plate .ok:hover,#bl-metro#bl-metro .av:hover{translate:0 -2px;filter:brightness(1.06)}
+  #bl-metro#bl-metro .tab:hover{translate:0 -2px}
+  #bl-metro#bl-metro .sall:hover{translate:0 -1px;filter:brightness(1.08)}
+}
+
+/* bottom tab bar: glass */
+#bl-metro#bl-metro .tabbar{background:linear-gradient(180deg,rgba(24,42,92,.82),rgba(9,19,44,.96));-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 -12px 32px rgba(0,0,0,.42),0 -1px 0 rgba(232,185,35,.28)}
+:root[data-theme="light"] #bl-metro#bl-metro .tabbar{background:linear-gradient(180deg,rgba(255,250,240,.9),rgba(241,234,214,.98));box-shadow:0 -10px 24px rgba(60,45,10,.15),0 -1px 0 rgba(201,161,59,.4)}
+#bl-metro#bl-metro .tab{transition:translate .2s var(--gx-ease),background-color .2s,transform .12s}
+#bl-metro#bl-metro .tab[aria-selected="true"]{background:linear-gradient(180deg,rgba(79,195,247,.20),rgba(79,195,247,0));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+
+/* route map: inner vignette that does not scroll, tracks/stations lit */
+#bl-metro#bl-metro .mapscroll{box-shadow:inset 0 16px 20px -14px rgba(0,0,0,.6),inset 0 -16px 20px -14px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06)}
+#bl-metro#bl-metro .lion{filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+#bl-metro#bl-metro .stg{transition:filter .2s}
+#bl-metro#bl-metro .stg:hover,#bl-metro#bl-metro .stg:focus-visible{filter:drop-shadow(0 0 7px rgba(232,185,35,.85))}
+:root:not([data-theme="light"]) #bl-metro#bl-metro .map path[stroke]:not([stroke="none"]){stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- parallax scenery (desktop sides; created by gamefx.js, only when the map is open) ---------- */
+.gx-px{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;
+  background:radial-gradient(70% 45% at 50% 100%,rgba(232,185,35,.16),transparent 70%),radial-gradient(60% 40% at 80% 8%,rgba(79,195,247,.10),transparent 70%)}
+body.bl-mg .gx-px{display:block}
+:root[data-theme="light"] .gx-px{display:none!important}
+.gx-px .l{position:absolute;left:-6%;right:-6%;bottom:0;height:46vh;will-change:transform;
+  transform:translate3d(calc(var(--gx-x,0)*1px*var(--k,1)),calc(var(--gx-y,0)*1px*var(--k,1)),0)}
+.gx-px .l i{display:block;position:absolute;top:0;bottom:0;left:0;right:calc(var(--w,600px)*-1);background-repeat:repeat-x;background-position:0 100%;background-size:var(--w,600px) 100%}
+.gx-px .l1{--k:.4;--w:591px;height:300px}.gx-px .l1 i{opacity:.55;animation:gx-drift 120s linear infinite;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='394' height='200' viewBox='0 0 394 200'%3E%3Cpath fill='%2316285a' d='M0 200V120h30V90h28v40h22V70h34v60h26V100h30v30h24V60h30v70h28V95h32v35h26V80h28v50h30V105h26v95z'/%3E%3C/svg%3E")}
+.gx-px .l2{--k:.8;--w:442px;height:240px}.gx-px .l2 i{opacity:.8;animation:gx-drift 80s linear infinite reverse;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='368' height='200' viewBox='0 0 368 200'%3E%3Cpath fill='%230d1b40' d='M0 200V140h40V100h36v44h30V76h40v68h34V112h40v32h36V90h44v54h38V120h30v80z'/%3E%3Cg fill='%23e8b923' opacity='.55'%3E%3Crect x='50' y='112' width='4' height='5'/%3E%3Crect x='120' y='92' width='4' height='5'/%3E%3Crect x='190' y='104' width='4' height='5'/%3E%3Crect x='300' y='100' width='4' height='5'/%3E%3Crect x='390' y='108' width='4' height='5'/%3E%3C/g%3E%3C/svg%3E")}
+.gx-px .l3{--k:1.4;height:90px}.gx-px .l3 i{background-image:linear-gradient(180deg,transparent,rgba(5,10,25,.85))}
+
+/* ---------- keyframes ---------- */
+@keyframes gx-sheen{0%,35%{transform:translateX(-120%)}100%{transform:translateX(260%)}}
+@keyframes gx-flash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+@keyframes gx-pop{0%{transform:scale(.96)}45%{transform:scale(1.045)}100%{transform:scale(1)}}
+@keyframes gx-ring{0%{transform:scale(.98);opacity:.95}100%{transform:scale(1.12);opacity:0}}
+@keyframes gx-shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}30%{transform:translateX(7px)}45%{transform:translateX(-5px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+@keyframes gx-rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes gx-qin{from{transform:translateY(18px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+@keyframes gx-drift{from{transform:translateX(0)}to{transform:translateX(calc(var(--w,600px)*-1))}}
+
+/* ---------- low-power phones: flat equivalents ---------- */
+html.gx-lite #bl-duo#bl-duo .dz-top,html.gx-lite #bl-duo#bl-duo.game .dz-bub,html.gx-lite #bl-duo#bl-duo .dz-card,html.gx-lite #bl-duo#bl-duo .dz-pop,html.gx-lite #bl-metro#bl-metro .tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.gx-lite #bl-duo#bl-duo.game .dz-fill::before,html.gx-lite .gx-px .l i{animation:none}
+html.gx-lite .gx-px .l2,html.gx-lite .gx-px .l3{display:none}
+html.gx-lite #bl-duo#bl-duo.game .dz-peep,html.gx-lite #bl-duo#bl-duo.game .dz-fam{filter:none}
+html.gx-lite #bl-duo#bl-duo.game .dz-q .opt,html.gx-lite #bl-duo#bl-duo.game .dz-q .chip,html.gx-lite #bl-duo#bl-duo.game .dz-q button.cho{box-shadow:0 3px 0 rgba(0,0,0,.25)}
+
+/* ---------- motion off (html.fx-off or reduced motion) ---------- */
+html.fx-off #bl-duo#bl-duo.game .dz-fill::before,html.fx-off .gx-px .l i,html.fx-off #bl-duo#bl-duo.game::after,html.fx-off #bl-duo#bl-duo.game .dz-in>.dz-scene,html.fx-off #bl-duo#bl-duo.game .dz-in>.dz-pre,html.fx-off #bl-duo#bl-duo.game .dz-foot .dz-fbw,html.fx-off #bl-duo#bl-duo.game .dz-q [class*="dz-right"]::before,html.fx-off #bl-duo#bl-duo.game .dz-q [class*="dz-wrongpick"]::before{animation:none!important}
+html.fx-off .gx-p{display:none}
+@media (prefers-reduced-motion:reduce){
+  #bl-duo#bl-duo.game .dz-fill::before,.gx-px .l i,#bl-duo#bl-duo.game::after,#bl-duo#bl-duo.game .dz-in>.dz-scene,#bl-duo#bl-duo.game .dz-in>.dz-pre,#bl-duo#bl-duo.game .dz-foot .dz-fbw,#bl-duo#bl-duo.game .dz-q .opt.dz-right,#bl-duo#bl-duo.game .dz-q .chip.dz-right,#bl-duo#bl-duo.game .dz-q button.cho.dz-right,#bl-duo#bl-duo.game .dz-q .opt.dz-wrongpick,#bl-duo#bl-duo.game .dz-q .chip.dz-wrongpick,#bl-duo#bl-duo.game .dz-q button.cho.dz-wrongpick,#bl-duo#bl-duo.game .dz-q .opt::before,#bl-duo#bl-duo.game .dz-q .chip::before,#bl-duo#bl-duo.game .dz-q button.cho::before{animation:none!important}
+  .gx-p{display:none}
+  #bl-duo#bl-duo.game .dz-q .opt,#bl-duo#bl-duo.game .dz-q .chip,#bl-duo#bl-duo.game .dz-q button.cho,#bl-duo#bl-duo.game .dz-btn,#bl-metro#bl-metro .act,#bl-metro#bl-metro .tab{transition:none;translate:none!important}
+}

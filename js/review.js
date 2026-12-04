@@ -7,7 +7,7 @@
     return r&&id?{from:+r[1],to:+r[2],rid:id}:null;
   }
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-  function back(msg){try{if(msg)sessionStorage.setItem('bl-rev-msg',JSON.stringify(msg));}catch(e){}W.location.href='index.html';}
+  function back(msg){var gm=false;try{if(msg)sessionStorage.setItem('bl-rev-msg',JSON.stringify(msg));gm=localStorage.getItem('bl-game')==='1';if(gm){localStorage.setItem('bl-game','1');localStorage.setItem('bl-seen',String(Date.now()));}}catch(e){}W.location.href=gm?'index.html?gm=1':'index.html';}
   function save(tab,rid,s,t){
     return Gate.sb.from('review_results').insert({tab:tab,rid:rid,score:s,total:t}).then(function(r){if(r&&r.error)throw r.error;});
   }

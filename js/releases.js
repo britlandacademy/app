@@ -2,6 +2,9 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.171',d:['4 de dezembro','4 de diciembre'],t:['Melhorias no painel do professor','Mejoras en el panel del profesor'],p:['',''],c:'en'},
+{v:'2.0.170',d:['4 de dezembro','4 de diciembre'],t:['Modo Jogo mais bonito','Modo Juego más bonito'],p:['O Modo Jogo ganhou novas cores, brilhos e animações: botões com relevo, efeitos ao acertar e um cenário que se move no mapa.','El Modo Juego tiene nuevos colores, brillos y animaciones: botones con relieve, efectos al acertar y un escenario que se mueve en el mapa.']},
+{v:'2.0.169',d:['2 de dezembro','2 de diciembre'],t:['Ambassador no menu','Ambassador en el menú'],p:['Agora você encontra o Ambassador no menu da sua foto: convide amigos e ganhe um mês de aula.','Ahora encuentras Ambassador en el menú de tu foto: invita a tus amigos y gana un mes de clase.']},
 {v:'2.0.167',d:['2 de dezembro','2 de diciembre'],t:['Telas mais fáceis de usar no celular','Pantallas más fáciles de usar en el móvil'],p:['O topo, os botões e as tabelas ficaram mais organizados e fáceis de ler, principalmente no celular.','La parte superior, los botones y las tablas quedaron más ordenados y fáciles de leer, sobre todo en el móvil.']},
 {v:'2.0.166',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.165',d:['2 de dezembro','2 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
