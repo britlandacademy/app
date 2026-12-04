@@ -126,7 +126,7 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}
 </div>
 <script src="js/i18n.js" charset="utf-8"></script>
 <script src="js/config.js" charset="utf-8"></script>
-<script src="js/cardbrand.js" charset="utf-8"></script><script src="js/gate.js" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script><script src="js/profile2.js" charset="utf-8"></script><script src="js/displayname.js" charset="utf-8"></script><script src="js/receipt.js" charset="utf-8"></script><script src="js/qr.js" charset="utf-8"></script><script src="js/certificate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/planpick.js" charset="utf-8"></script><script src="js/checkout.js" charset="utf-8"></script><script src="js/paynow.js" charset="utf-8"></script><script src="js/offer2027.js" charset="utf-8"></script>
+<script src="js/cardbrand.js" charset="utf-8"></script><script src="js/gate.js" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script><script src="js/profile2.js" charset="utf-8"></script><script src="js/displayname.js" charset="utf-8"></script><script src="js/receipt.js" charset="utf-8"></script><script src="js/qr.js" charset="utf-8"></script><script src="js/certificate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/planpick.js" charset="utf-8"></script><script src="js/checkout.js" charset="utf-8"></script><script src="js/prime.js" charset="utf-8"></script><script src="js/paynow.js" charset="utf-8"></script><script src="js/offer2027.js" charset="utf-8"></script>
 <script>
 Gate.start({kinds:[]},function(ctx){
 if(Gate.gameOn()){location.replace('index.html#profile');return;}
@@ -420,7 +420,9 @@ async function pays0(flash){
     b.addEventListener('click',()=>{if(!window.Checkout||!Checkout.swapCard)return;box.textContent='';const h=el('div',{'data-noi18n':'1'});box.append(h);
       Checkout.swapCard(h,{sb,L:'en',gateway:a.gateway,card:a,profile:ctx.profile,onBack:()=>{box.textContent='';pays0();},onDone:r=>{box.textContent='';pays0(r);}});});
     w.append(l,b);box.append(w);});
-  subs.forEach(s=>box.append(subCard(s)));
+  let PRM=null;if(window.Prime){try{PRM=await Prime.load(sb);}catch(e){}}
+  const primeSub=PRM?(subs.filter(q=>q.active!==false&&q.currency==='BRL')[0]||null):null;
+  subs.forEach(s=>{if(PRM&&primeSub&&s.id===primeSub.id)box.append(Prime.card(PRM,{sb,profile:ctx.profile},()=>{box.textContent='';pays0();}));else box.append(subCard(s));});
   /* escolha de plano (sem plano) ou troca de plano (com plano); a tela mora em js/planpick.js */
   (function(){
     if(!window.PlanPick)return;

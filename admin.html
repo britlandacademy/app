@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <title>Painel do professor · Britland Academy</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Britland Academy · Painel do professor"><meta property="og:description" content="Área do professor da Britland Academy."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/admin.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Painel do professor"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Painel do professor"><meta name="twitter:description" content="Área do professor da Britland Academy."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta name="description" content="Área do professor da Britland Academy."><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1733"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Britland"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="js/pwa.js" defer></script>
+<meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Britland Academy · Painel do professor"><meta property="og:description" content="Área do professor da Britland Academy."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/admin.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Painel do professor"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Painel do professor"><meta name="twitter:description" content="Área do professor da Britland Academy."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta name="description" content="Área do professor da Britland Academy."><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1733"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Britland"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="js/prime.js" charset="utf-8"></script><script src="js/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="js/fonts.css"><style>
@@ -375,7 +375,7 @@ Gate.start({admin:true,kinds:[]},function(ctx){
 'use strict';
 const sb=Gate.sb,el=Gate.el;
 const $=id=>document.getElementById(id);
-let PROFILES=[],ATT=[];
+let PROFILES=[],ATT=[],PRIMES={};
 function fmt(ts){try{return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return String(ts);}}
 function setMsg(id,t,cls){const m=$(id);m.textContent=t;m.className='msg'+(cls?' '+cls:'');}
 function th(list){return el('thead',{},el('tr',{},list.map(h=>el('th',{scope:'col'},h))));}
@@ -417,7 +417,7 @@ function loadGroups(){return Promise.all([sb.from('class_groups').select('id,nam
 function loadProfiles(){
   return loadGroups().then(()=>sb.from('profiles').select('*').order('created_at',{ascending:true}).then(r=>{
     if(r.error)throw r.error;PROFILES=r.data||[];
-    return Promise.all([sb.from('subs').select('id,user_id,plan,amount,currency,due_day,pay_method,active').eq('active',true),sb.from('autopay').select('user_id,gateway,brand,last4,active').eq('active',true)]).then(q=>{SUBS=(q[0]&&q[0].data)||[];APAY=(q[1]&&q[1].data)||[];},()=>{SUBS=[];APAY=[];}).then(()=>
+    return Promise.all([sb.from('subs').select('id,user_id,plan,amount,currency,due_day,pay_method,active').eq('active',true),sb.from('autopay').select('user_id,gateway,brand,last4,active').eq('active',true)]).then(q=>{SUBS=(q[0]&&q[0].data)||[];APAY=(q[1]&&q[1].data)||[];},()=>{SUBS=[];APAY=[];}).then(()=>sb.from('prime').select('user_id,months,since_year').eq('status','active').then(r=>{PRIMES={};((r&&r.data)||[]).forEach(x=>{PRIMES[x.user_id]=x;});},()=>{PRIMES={};})).then(()=>
     (window.ContractAdmin?ContractAdmin.load(sb):Promise.resolve()).then(()=>{renderPend();renderStu();renderMat();if(typeof renderPlan==="function")renderPlan();renderWho();if(typeof renderHome==='function')renderHome();}));
   }));
 }
@@ -875,7 +875,7 @@ function renderStu(){
         el('div',{class:'stu-row-top'},
           avThumb(p,dummyN),
           el('div',{class:'stu-row-info'},
-            el('b',{},flg(p),p.name||'(sem nome)',el('span',{class:'crs-tag '+crsOf(p)},crsOf(p)==='es'?'ES':'EN'),p.status==='approved'?null:el('span',{class:'st '+p.status},STATUS[p.status])),
+            el('b',{},flg(p),p.name||'(sem nome)',el('span',{class:'crs-tag '+crsOf(p)},crsOf(p)==='es'?'ES':'EN'),(PRIMES[p.id]&&window.Prime?Prime.mini(PRIMES[p.id].months,PRIMES[p.id].since_year):null),p.status==='approved'?null:el('span',{class:'st '+p.status},STATUS[p.status])),
             el('small',{},p.email))),
         stuMeta(p,sst),
         crCount?el('div',{class:'stu-row-badges'},el('span',{class:'bd warn'},crCount+(crCount===1?' aula a repor':' aulas a repor'))):null));
