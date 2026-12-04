@@ -1309,11 +1309,13 @@ function examCard(p,st){
     else pill=el('span',{class:'pl gr'},'Não liberada');
     const pc=c.total?Math.round(c.done/c.total*100):0;
     const m1=el('span',c.miss.length?{style:'color:var(--bad)'}:{},c.done+'/'+c.total+' '+LCK(crsOf(p))+''+(c.avg!=null?' · média '+Math.round(c.avg*100)+'%':'')+(c.miss.length?' · faltam '+LSN(crsOf(p))+' '+c.miss.join(', '):''));
-    const bits=[];if(sub&&nrev)bits.push(nrev+' resposta(s) para revisar');if(sub&&res.late)bits.push('enviada após o tempo');if(prog)bits.push('desde '+fmt(res.started_at));if(un)bits.push('passagem liberada');
+    const bits=[];if(sub&&nrev)bits.push(nrev+' resposta(s) para revisar');if(sub&&res.late)bits.push('enviada após o tempo');if(sub&&res.paper)bits.push('prova em papel'+(res.paper_date?' · '+String(res.paper_date).split('-').reverse().join('/'):''));if(prog)bits.push('desde '+fmt(res.started_at));if(un)bits.push('passagem liberada');
     if(cert)bits.push('★ '+cert.id+(cert.revoked?' (revogado)':''));
     const act=el('div',{class:'act'});
     const fail=r=>{if(r.error){setMsg('xmsg','Erro: '+r.error.message,'bad');return true;}return false;};
     const reload=r=>{if(!fail(r)){setMsg('xmsg','');loadExams();}};
+    if(def&&!prog)act.append(xbtn('Prova em papel','ghost',()=>{const es=crsOf(p)==='es',ed=(rel&&rel.edition)||(XED['en'+st]||['3rd'])[0];
+      window.open((es?'espanol/':'')+'exam.html?paper=1&uid='+encodeURIComponent(p.id)+'&stage='+st+(es?'':'&ed='+ed),'_blank');}));
     if(sub){
       act.append(xbtn('Ver resultado',res.score_visible?'':'ghost',()=>showExam(p,st)));
     }else if(prog){

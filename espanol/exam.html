@@ -121,6 +121,14 @@ a.btnl{display:inline-flex;align-items:center;min-height:46px;padding:8px 20px;b
 .msg-bad{color:var(--bad);font-weight:700}
 @media (max-width:640px){.who,.sv{display:none}.timer{min-width:96px;padding:2px 10px}.timer b{font-size:1.4rem}.opts,.inwrap,.clr,.src{margin-left:0}.brand img{height:34px}.xnext{padding:10px 14px}.chips .lab{display:none}}
 
+/* paper exam entry (teacher) */
+.px-card{display:block}.px-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}.px-h b{font-family:var(--serif);color:var(--navy);font-size:1.08rem}
+.px-ps{font-size:.9rem;color:var(--muted);font-weight:700}.px-ps.px-done{color:var(--ok)}
+.px-in{font-family:ui-monospace,Consolas,monospace;font-size:1.25rem;letter-spacing:.22em;text-transform:uppercase}
+.px-hint{margin:6px 0 8px;color:var(--muted);font-size:.9rem}.px-msg{margin:4px 0 8px;color:var(--bad);font-weight:700;min-height:0}.px-msg:empty{display:none}
+.px-grid{display:flex;flex-wrap:wrap;gap:6px}.px-chip{min-width:44px;min-height:44px;font-weight:700}.px-chip.px-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}.px-chip.px-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}.px-chip.px-blank{background:#efece2;border-color:var(--line2);color:var(--muted);border-style:dashed}.px-chip.px-none{opacity:.45}
+.px-cf{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700;color:var(--navy);min-height:44px}.px-cf input{width:22px;height:22px}
+.px-t{flex:1;min-width:150px}.px-tot{display:block;font-family:var(--serif);font-size:1.3rem;font-weight:700;color:var(--navy)}.px-sub{display:block;color:var(--muted);font-size:.88rem}
 /* phones and keyboard: 44px targets, visible borders and focus */
 :root{--line2:#8a8271}
 .fs button,.chip{min-width:44px;min-height:44px}
@@ -156,6 +164,7 @@ function logo(){return el('div',{class:'lock',role:'img','aria-label':'Britland 
 function leave(){return el('a',{class:'btnl',href:'index.html'},'Volver a las actividades');}
 
 async function home(){
+  if(new URLSearchParams(location.search).get('paper'))return paperBegin();
   const r=await sb.from('exam_release').select('stage').order('stage');
   const rel=(r.data||[]).map(x=>x.stage);
   if(!rel.length){screen([el('div',{class:'scr center'},logo(),el('h1',{},'Todavía no hay ningún examen abierto'),el('p',{},'Tu profesor abrirá el examen de etapa cuando hayas terminado los ejercicios de repaso de tu etapa.'),el('p',{},leave()))]);return;}
@@ -387,6 +396,139 @@ function finished(st){
   kids.push(el('p',{class:'center'},leave()));
   screen([el('div',{class:'scr'},...kids)]);
 }
+/* ---------- paper exam: the teacher types what the student wrote on paper ---------- */
+async function paperBegin(){
+  const QS=new URLSearchParams(location.search);
+  const uid=QS.get('uid'),n=parseInt(QS.get('stage'),10);
+  let it,keys,sname='';
+  try{
+    if(ctx.profile&&ctx.profile.is_admin===false)throw new Error('Solo el profesor puede abrir esta página.');
+    if(!uid||!n)throw new Error('Abre esta página desde el alumno, en el panel del profesor.');
+    const c=sb;
+    const r=await Promise.all([c.from('exam_defs').select('items').eq('stage',n).maybeSingle(),c.from('exam_keys').select('keys').eq('stage',n).maybeSingle(),sb.from('profiles').select('name').eq('id',uid).maybeSingle()]);
+    if(r[0].error||r[1].error||!r[0].data||!r[1].data)throw new Error('Examen no encontrado o solo el profesor puede abrirlo.');
+    it=r[0].data.items;keys=r[1].data.keys;sname=(r[2].data&&r[2].data.name)||'Alumno';
+  }catch(e){screen([el('div',{class:'scr'},el('h1',{},'No se pudo abrir'),el('p',{class:'msg-bad'},String(e.message||e)),el('p',{},el('a',{class:'btnl',href:'admin.html'},'Volver')))]);return;}
+  const S=keys.parts.map(kp=>{
+    const ip=(it.parts||[]).find(x=>x.id===kp.id)||{};
+    const nums=Object.keys(kp.keys||kp.accept||{}).map(Number).sort((a,b)=>a-b);
+    let type='mark',allow='';
+    if(kp.id==='dictation')type='dict';
+    else if(kp.id==='yesno'){type='seq';allow='SN?';}
+    else if(kp.keys){type='seq';const s=new Set();(ip.items||[]).forEach(i=>Object.keys(i.opts||{}).forEach(k=>s.add(k.toUpperCase())));Object.values(kp.keys).forEach(v=>s.add(String(v).toUpperCase()));allow=[...s].sort().join('')||'AB';}
+    return {kp,ip,id:kp.id,title:ip.title||PART_NAME[kp.id]||kp.id,nums,type,allow,pts:kp.points,seq:'',wrong:new Set(),conf:false,derr:null,chips:[],card:null};
+  });
+  const D={date:new Date().toISOString().slice(0,10)};
+  const keyOf=(p,q)=>String(p.kp.keys[q]).toUpperCase().replace(/^YES$/,'S').replace(/^NO$/,'N');
+  const clean=(p,v)=>{const re=new RegExp('[^'+p.allow.replace(/[?]/g,'\\?')+'\\-]','g');return String(v).toUpperCase().replace(/[\s,.;]/g,'').replace(re,'');};
+  const chars=p=>clean(p,p.seq).split('');
+  const st=(p,i)=>{ // -> 'ok' | 'bad' | 'blank' | 'none'
+    if(p.type==='mark')return p.wrong.has(p.nums[i])?'bad':'ok';
+    const c=chars(p)[i];if(c==null)return 'none';if(c==='-')return 'blank';
+    return c===keyOf(p,p.nums[i])?'ok':'bad';};
+  const done=p=>p.type==='dict'?p.derr!=null:p.type==='mark'?p.conf:chars(p).length===p.nums.length;
+  const score=p=>{
+    if(p.type==='dict')return p.derr==null?0:Math.max(0,p.pts-p.derr);
+    let s=0;p.nums.forEach((q,i)=>{if(st(p,i)==='ok')s++;});return s;};
+  const sc=()=>{const o={},m={};S.forEach(p=>{o[p.id]=score(p);m[p.id]=p.pts;});return {sc:o,mx:m};};
+  const answers=()=>{
+    const a={};
+    S.forEach(p=>{
+      if(p.type==='dict'){a.dictation_errors=p.derr||0;return;}
+      a[p.id]={};
+      p.nums.forEach((q,i)=>{
+        if(p.type==='mark'){if(!p.wrong.has(q))a[p.id][q]=(p.kp.accept[q]||[])[0]||'';return;}
+        const c=chars(p)[i];if(!c||c==='-')return;
+        a[p.id][q]=p.id==='yesno'?(c==='S'?'Yes':c==='N'?'No':'?'):c.toLowerCase();});});
+    return a;};
+  /* header */
+  clear();
+  const sv=el('span',{class:'sv',id:'sv'},'Examen en papel');
+  app.append(el('header',{class:'xh'},el('div',{class:'xh-in'},el('div',{class:'brand'},el('img',{src:'img/britland-shield.svg',alt:''}),BLWordmark({cls:'hl',k:5.94,base:''}),el('div',{},el('b',{},'Etapa '+n+' · Examen en papel'),el('small',{},sname))),el('span',{class:'who'},'Vista del profesor'),sv)));
+  const main=el('main',{});app.append(main);
+  const dtIn=el('input',{type:'date',class:'inp',value:D.date,'aria-label':'Fecha del examen',style:'max-width:200px;min-height:44px'});
+  dtIn.addEventListener('input',()=>{D.date=dtIn.value;});
+  main.append(el('div',{class:'instr'},el('h1',{},'Examen en papel'),el('p',{},'Escribe lo que el alumno respondió en el papel. Todo se corrige con la misma clave del examen de la app.'),el('p',{style:'margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap'},el('span',{},'Fecha del examen'),dtIn)));
+  const foot=el('div',{class:'xf-in'});app.append(el('footer',{class:'xf'},foot));
+  const totEl=el('span',{class:'px-tot'}),subEl=el('span',{class:'px-sub'}),go=el('button',{type:'button',class:'xnext'},'Revisar y guardar');
+  foot.append(el('div',{class:'px-t'},totEl,subEl),go);
+  const refreshers=[];
+  S.forEach((p,pi)=>{
+    const card=el('section',{class:'q px-card'});const head=el('div',{class:'px-h'},el('b',{},(pi+1)+'. '+p.title),el('span',{class:'px-ps'}));card.append(head);
+    const msg=el('p',{class:'px-msg','aria-live':'polite'});
+    if(p.type==='seq'){
+      const alw=p.allow.split('');
+      const inp=el('input',{type:'text',class:'inp px-in',autocomplete:'off',autocapitalize:'characters',spellcheck:'false',inputmode:'text','aria-label':p.title+': respuestas en orden'});
+      const hint=el('p',{class:'px-hint'},'Teclas: '+alw.join(' ')+' y - para en blanco. Una letra por pregunta, en orden.');
+      const grid=el('div',{class:'px-grid'});
+      p.chips=p.nums.map((q,i)=>{const b=el('button',{type:'button',class:'chip px-chip','data-i':String(i)},String(q));
+        b.addEventListener('click',()=>{const cs=chars(p);if(i>=cs.length)return;const cyc=alw.concat(['-']);cs[i]=cyc[(cyc.indexOf(cs[i])+1)%cyc.length];p.seq=cs.join('');inp.value=p.seq;refresh();});grid.append(b);return b;});
+      inp.addEventListener('input',()=>{
+        const raw=String(inp.value).toUpperCase(),v=clean(p,raw),bad=raw.replace(/[\s,.;]/g,'').length!==v.length;
+        p.seq=v;inp.value=v;msg.dataset.bad=bad?'1':'';if(bad)msg.textContent='Aquí solo se aceptan '+alw.join(', ')+' y -.';refresh();});
+      card.append(inp,hint,msg,grid);
+    }else if(p.type==='mark'){
+      const grid=el('div',{class:'px-grid'});
+      p.chips=p.nums.map(q=>{const b=el('button',{type:'button',class:'chip px-chip','aria-pressed':'false'},String(q));
+        b.addEventListener('click',()=>{if(p.wrong.has(q))p.wrong.delete(q);else p.wrong.add(q);refresh();});grid.append(b);return b;});
+      const cb=el('input',{type:'checkbox',id:'cf'+pi}),lb=el('label',{for:'cf'+pi,class:'px-cf'},cb,' He revisado todas las preguntas de esta parte');
+      cb.addEventListener('change',()=>{p.conf=cb.checked;refresh();});
+      card.append(el('p',{class:'px-hint'},'Toca los números que el alumno falló. Lo demás cuenta como correcto.'),grid,lb);
+    }else{
+      const di=el('input',{type:'number',class:'inp',min:'0',max:String(p.pts),step:'1',inputmode:'numeric','aria-label':'Errores del dictado',style:'max-width:140px'});
+      di.addEventListener('input',()=>{const v=di.value===''?null:Math.min(p.pts,Math.max(0,Math.round(Number(di.value))));p.derr=(v==null||isNaN(v))?null:v;msg.textContent='';refresh();});
+      card.append(el('p',{class:'px-hint'},'Número de palabras incorrectas u omitidas en el dictado del alumno (0 si es perfecto). Cada error resta 1 punto de '+p.pts+'.'),el('p',{style:'display:flex;gap:10px;align-items:center'},el('span',{},'Errores'),di));
+    }
+    main.append(card);p.card=card;p.msg=msg;p.head=head.querySelector('.px-ps');
+  });
+  function refresh(){
+    S.forEach(p=>{
+      let t=score(p)+' / '+p.pts;
+      if(p.type==='seq'){const k=chars(p).length;t=k<p.nums.length?(p.nums.length-k)+' por escribir':t;
+        p.chips.forEach((b,i)=>{const s=st(p,i);b.className='chip px-chip px-'+s;b.disabled=s==='none';b.setAttribute('aria-label','Pregunta '+p.nums[i]+': '+({ok:'correcta',bad:'incorrecta',blank:'en blanco',none:'sin escribir'})[s]);});
+        if(k>p.nums.length){t=(k-p.nums.length)+' de más';}
+        if(!p.msg.dataset.bad)p.msg.textContent=k>p.nums.length?'Escribiste '+k+' respuestas, pero esta parte tiene '+p.nums.length+'.':'';
+        else if(k<=p.nums.length&&chars(p).join('')===p.seq&&p.msg.dataset.bad==='1'){}
+      }else if(p.type==='mark'){t=p.conf?t:'sin confirmar';p.chips.forEach((b,i)=>{const w=p.wrong.has(p.nums[i]);b.className='chip px-chip px-'+(w?'bad':'ok');b.setAttribute('aria-pressed',String(w));b.setAttribute('aria-label','Pregunta '+p.nums[i]+': '+(w?'incorrecta':'correcta'));});}
+      else t=p.derr==null?'escribe los errores':t;
+      p.head.textContent=t;p.head.className='px-ps'+(done(p)?' px-done':'');
+    });
+    const r=sc(),c=BL_EXAM.compose(r.sc,r.mx),all=S.every(done);
+    totEl.textContent=BL_EXAM.fmt(c.T)+' / '+c.M;subEl.textContent=all?(c.ok?'Nota mínima alcanzada ('+c.min+')':'Por debajo de la nota mínima ('+c.min+')'):S.filter(p=>!done(p)).length+' parte(s) por terminar';
+  }
+  function bad(m){const x=el('p',{class:'msg-bad','aria-live':'assertive'},m);const old=document.querySelector('.px-err');if(old)old.remove();x.classList.add('px-err');main.append(x);x.scrollIntoView({block:'center'});}
+  go.addEventListener('click',()=>{
+    const old=document.querySelector('.px-err');if(old)old.remove();
+    const open=S.filter(p=>!done(p));
+    if(open.length){bad('Termina primero estas partes: '+open.map(p=>p.title).join(', ')+'.');open[0].card.scrollIntoView({block:'center'});return;}
+    const over=S.find(p=>p.type==='seq'&&chars(p).length>p.nums.length);if(over){bad('Demasiadas respuestas en '+over.title+'.');return;}
+    if(!D.date){bad('Elige la fecha del examen.');return;}
+    review();
+  });
+  function review(){
+    closeModal();const r=sc(),c=BL_EXAM.compose(r.sc,r.mx);
+    const rows=S.map(p=>el('tr',{},el('td',{},p.title),el('td',{class:'r'},BL_EXAM.fmt(score(p))+' / '+p.pts)));
+    const cancel=el('button',{type:'button',class:'xnext ghost'},'Volver a editar'),save=el('button',{type:'button',class:'xnext'},'Guardar examen en papel');
+    const mb=el('div',{class:'mb',role:'dialog','aria-modal':'true','aria-label':'Revisar el examen en papel'},el('h2',{},'Revisar antes de guardar'),el('p',{},sname+' · Etapa '+n+' · examen en papel · '+D.date),el('table',{},...rows,el('tr',{},el('th',{},'Total'),el('th',{class:'r'},BL_EXAM.fmt(c.T)+' / '+c.M))),el('p',{class:c.ok?'good':'msg-bad'},c.ok?'Nota mínima alcanzada ('+c.min+' de '+c.M+').':'Por debajo de la nota mínima ('+c.min+' de '+c.M+').'),el('p',{style:'color:var(--muted);font-size:.9rem'},'La nota queda oculta para el alumno hasta que la liberes en el panel del profesor.'),el('div',{class:'btns'},cancel,save));
+    modal=el('div',{class:'mo'},mb);document.body.append(modal);save.focus();
+    cancel.addEventListener('click',closeModal);
+    save.addEventListener('click',async()=>{
+      save.disabled=true;save.textContent='Guardando…';
+      let res=await sb.rpc('exam_paper_submit',{p_user:uid,p_stage:n,p_answers:answers(),p_date:D.date,p_replace:false});
+      if(res.error&&/already submitted/i.test(res.error.message||'')){
+        if(await BL_DLG.confirm('Este alumno ya tiene un examen enviado de la Etapa '+n+'. ¿Reemplazarlo por este examen en papel? Se perderá el resultado anterior.',{danger:true,ok:'Reemplazar'}))res=await sb.rpc('exam_paper_submit',{p_user:uid,p_stage:n,p_answers:answers(),p_date:D.date,p_replace:true});
+        else{save.disabled=false;save.textContent='Guardar examen en papel';return;}
+      }
+      if(res.error){save.disabled=false;save.textContent='Guardar examen en papel';closeModal();bad('No se pudo guardar: '+res.error.message);return;}
+      closeModal();window.onbeforeunload=null;
+      const g=res.data||{},c2=BL_EXAM.compose(g.scores,g.maxes);
+      screen([el('div',{class:'scr center'},logo(),el('h1',{},'Examen en papel guardado'),el('p',{},sname+' · Etapa '+n),el('p',{class:'big'},BL_EXAM.fmt(c2.T)+' / '+c2.M),el('p',{class:c2.ok?'good':'msg-bad'},c2.ok?'Nota mínima alcanzada.':'Por debajo de la nota mínima.'),el('p',{},'El resultado está en el panel del profesor (Exámenes). Libera la nota allí cuando quieras que el alumno la vea.'),el('p',{style:'display:flex;gap:10px;flex-wrap:wrap;justify-content:center'},el('a',{class:'btnl',href:'admin.html',style:'background:#fff;color:var(--navy);border-color:var(--navy)'},'Volver al panel del profesor')))]);
+    });
+  }
+  window.onbeforeunload=e=>{if(S.some(p=>p.seq||p.wrong.size||p.conf||p.derr!=null)){e.preventDefault();e.returnValue='';}};
+  refresh();
+}
+
 home();
 });
 </script>
