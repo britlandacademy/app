@@ -230,7 +230,11 @@ async function doApply(r: any, link: any, reqId?: string, group?: { name: string
     ev.attendees = [...(ev.attendees || []), ...(ps || []).filter((p: any) => p.email).map((p: any) => ({ email: p.email }))];
     ev.summary = flagEmoji(flagCode(st)) + " " + group.name + " (reposição)";
   }
-  if (r.kind === "weekly") { ev.start.timeZone = "America/Sao_Paulo"; ev.end.timeZone = "America/Sao_Paulo"; ev.recurrence = ["RRULE:FREQ=WEEKLY"]; }
+  // o evento fica no fuso do aluno (em turma, de quem marcou); na agenda do professor o momento e o mesmo
+  let tz = String(st?.tz || "America/Sao_Paulo");
+  try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch (_) { tz = "America/Sao_Paulo"; }
+  ev.start.timeZone = tz; ev.end.timeZone = tz;
+  if (r.kind === "weekly") ev.recurrence = ["RRULE:FREQ=WEEKLY"];
   const cr = await fetch(calUrl(link) + "?sendUpdates=none", { method: "POST", headers: H, body: JSON.stringify(ev) });
   if (!cr.ok) throw new Error("agenda: " + cr.status);
   const c = await cr.json();
