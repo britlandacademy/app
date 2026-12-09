@@ -208,16 +208,28 @@ function loadAll(){
   return C.all;
 }
 async function loadExtra(){
-  var sb=sbx(),x={goal:5,certs:0,top3:false};
-  try{var u=C.uid;if(u){var p=await sb.from('profiles').select('weekly_goal').eq('id',u).maybeSingle();if(p&&p.data&&p.data.weekly_goal)x.goal=+p.data.weekly_goal;}}catch(e){}
-  try{var c=await sb.from('certificates').select('id',{count:'exact',head:true});x.certs=(c&&c.count)||((c&&c.data&&c.data.length)||0);}catch(e){}
-  try{var b=await sb.rpc('streak_board');var rows=(b&&b.data)||[];for(var i=0;i<Math.min(3,rows.length);i++)if(rows[i].me&&rows[i].cur>=3)x.top3=true;}catch(e){}
-  try{var qs=await sb.from('class_suggestions').select('id',{count:'exact',head:true});x.sug=(qs&&qs.count)||0;}catch(e){}
-  try{var qr=await sb.from('class_ratings').select('id',{count:'exact',head:true}).not('reason','is',null).not('can_do','is',null);x.rev=(qr&&qr.count)||0;}catch(e){}
-  try{var u2=C.uid;var q=await sb.from('game_xp').select('xp').eq('user_id',u2).maybeSingle();x.xp=(q&&q.data&&q.data.xp)||0;}catch(e){}
-  try{var q2=await sb.from('game_stats').select('data').eq('user_id',C.uid).maybeSingle();C.gs=(q2&&q2.data&&q2.data.data)||{};}catch(e){C.gs={};}
-  x.g=C.gs||{};
-  try{var q3=await sb.from('level_tests').select('taken_at,passed').eq('user_id',C.uid);((q3&&q3.data)||[]).forEach(function(r){if(r.taken_at){if(r.passed)x.ltPass=true;else x.ltFail=true;}});}catch(e){}
+  var sb=sbx(),x={goal:5,certs:0,top3:false},u=C.uid;
+  var sf=function(p){return Promise.resolve(p).catch(function(){return null;});};
+  var a=await Promise.all([
+    u?sf(sb.from("profiles").select("weekly_goal").eq("id",u).maybeSingle()):null,
+    sf(sb.from("certificates").select("id",{count:"exact",head:true})),
+    sf(sb.rpc("streak_board")),
+    sf(sb.from("class_suggestions").select("id",{count:"exact",head:true})),
+    sf(sb.from("class_ratings").select("id",{count:"exact",head:true})
+      .not("reason","is",null).not("can_do","is",null)),
+    sf(sb.from("game_xp").select("xp").eq("user_id",u).maybeSingle()),
+    sf(sb.from("game_stats").select("data").eq("user_id",u).maybeSingle()),
+    sf(sb.from("level_tests").select("taken_at,passed").eq("user_id",u))
+  ]);
+  if(a[0]&&a[0].data&&a[0].data.weekly_goal)x.goal=+a[0].data.weekly_goal;
+  x.certs=(a[1]&&a[1].count)||((a[1]&&a[1].data&&a[1].data.length)||0);
+  var rw=(a[2]&&a[2].data)||[];
+  for(var i=0;i<Math.min(3,rw.length);i++)if(rw[i].me&&rw[i].cur>=3)x.top3=true;
+  x.sug=(a[3]&&a[3].count)||0;x.rev=(a[4]&&a[4].count)||0;
+  x.xp=(a[5]&&a[5].data&&a[5].data.xp)||0;
+  C.gs=(a[6]&&a[6].data&&a[6].data.data)||{};x.g=C.gs;
+  ((a[7]&&a[7].data)||[]).forEach(function(q){
+    if(q.taken_at){if(q.passed)x.ltPass=true;else x.ltFail=true;}});
   C.extra=x;return x;
 }
 async function loadMine(){

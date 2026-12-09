@@ -114,7 +114,7 @@ function mount(box,opts){
   addCss();var t=T(),sb=window.Gate&&Gate.sb;if(!sb||!box)return;var hd=opts&&opts.head;
   var sk0=!hd&&!!(Gate.skel&&box.hidden);if(sk0){box.hidden=false;Gate.skel(box,2,72);}
   var undo=function(){if(sk0&&box.querySelector('.bl-sk')){box.textContent='';box.hidden=true;}};
-  Promise.all([sb.rpc('my_streak'),sb.rpc('streak_board')]).then(function(r){
+  Promise.all([Gate.once?Gate.once('my_streak',function(){return sb.rpc('my_streak');}):sb.rpc('my_streak'),sb.rpc('streak_board')]).then(function(r){
     var s=r[0].data;
     if(hd&&(r[0].error||!s||typeof s!=='object'))s={cur:0,best:0,active_today:false,freeze_left:0,week:[]};
     if(r[0].error||!s){undo();return;}var rows=(r[1]&&r[1].data)||[];if(!Array.isArray(rows))rows=[];

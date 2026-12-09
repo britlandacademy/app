@@ -174,3 +174,8 @@ html.fx-off .gx-p{display:none}
   .gx-p{display:none}
   #bl-duo#bl-duo.game .dz-q .opt,#bl-duo#bl-duo.game .dz-q .chip,#bl-duo#bl-duo.game .dz-q button.cho,#bl-duo#bl-duo.game .dz-btn,#bl-metro#bl-metro .act,#bl-metro#bl-metro .tab{transition:none;translate:none!important}
 }
+
+/* aparelho fraco (BLLow -> html.gx-lite): sem desfoque de fundo */
+html.gx-lite #bl-duo#bl-duo .dz-top,html.gx-lite #bl-duo#bl-duo.game .dz-bub,
+html.gx-lite #bl-duo#bl-duo .dz-card,html.gx-lite #bl-duo#bl-duo .dz-pop,
+html.gx-lite #bl-metro#bl-metro .tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}

@@ -115,7 +115,7 @@ function mount(o){
     render();if(o.onChange)o.onChange(n);}
   render();
   if(o.sb){try{o.sb.from('certificates').select('id,student_name,stage,hours,exam_pct,distinction,completed_on').then(function(r){CERTS=(r&&!r.error&&r.data)||[];if(CERTS.length)render(true);},function(){});}catch(e){}
-  try{var q=o.sb.from('level_tests').select('stage,taken_at,score,total,passed');if(uid)q=q.eq('user_id',uid);
+  try{var q=(window.Gate&&Gate.once)?Gate.once('level_tests',function(){var x=o.sb.from('level_tests').select('stage,taken_at,score,total,passed');return uid?x.eq('user_id',uid):x;}):o.sb.from('level_tests').select('stage,taken_at,score,total,passed');
     q.then(function(r){LT=(r&&!r.error&&r.data)||[];render(true);},function(){});}catch(e){}}
   return {chosen:function(){return chosen;},real:real,hrefFor:function(a,n){return href(a,n||chosen);}};
 }

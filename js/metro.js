@@ -528,7 +528,7 @@ function mount(c,o){
     scEl.style.height=Math.max(220,Math.min(Math.floor(vh-top-100),760))+'px';
     var ex=(D.documentElement.scrollHeight||0)-(W.innerHeight||vh);if(ex>0&&ex<400)scEl.style.height=Math.max(150,scEl.clientHeight-ex)+'px'; /* trim whatever still makes the page scroll */
   }
-  W.addEventListener('resize',function(){fitMap();});W.addEventListener('orientationchange',function(){setTimeout(fitMap,200);});
+  var _rsT=0;W.addEventListener('resize',function(){clearTimeout(_rsT);_rsT=setTimeout(fitMap,120);});W.addEventListener('orientationchange',function(){setTimeout(fitMap,200);});
   function homeView(box){
     var hd=h('div','rkh rkhome');
     var f=h('div','flag s',flagHTML(C)),t=h('div','tx'),rn=h('div','rnd');
@@ -732,7 +732,7 @@ function mount(c,o){
   root.append(top,vw,signEl,toastEl,bar);
   view();
   /* streak numbers (days in a row) */
-  try{if(W.Gate&&Gate.sb)Gate.sb.rpc('my_streak').then(function(r){var s=r&&r.data;if(!s)return;streak={cur:s.cur||0,best:s.best||s.longest||0,last:s.last||''};D.getElementById('mt-fl').textContent='🔥 '+streak.cur;if(tab!=='home')view();}).catch(function(){});}catch(e){}
+  try{if(W.Gate&&Gate.sb)(Gate.once?Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}):Gate.sb.rpc('my_streak')).then(function(r){var s=r&&r.data;if(!s)return;streak={cur:s.cur||0,best:s.best||s.longest||0,last:s.last||''};D.getElementById('mt-fl').textContent='🔥 '+streak.cur;if(tab!=='home')view();}).catch(function(){});}catch(e){}
 
   /* ----- metro transition: arriving at (Game Mode on) and leaving (Game Mode off) the platform ----- */
   function fxStation(){var ks=[],i,sq;for(i=0;i<Math.min(Math.max(openN,1),N);i++){sq=SEQ[i];if(sq.t==='L')ks.push(stn(sq.l-1));}return ks.length?ks[Math.floor(Math.random()*ks.length)]:C.welcome;}

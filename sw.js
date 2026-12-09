@@ -1,8 +1,8 @@
 /* Britland Academy service worker.
    Change VERSION every time the app is updated, so students always get the new files. */
-const VERSION = '2.0.186';
+const VERSION = '2.0.187';
 const CACHE = 'bl-' + VERSION;
-const CORE = ['offline.html', 'img/britland-shield.svg', 'img/britland-wordmark.svg', 'js/brandmark.css', 'img/britland-shield.png', 'img/icons/icon-192.png', 'favicon-32.png'];
+const CORE = ['offline.html', 'img/britland-shield.svg', 'img/britland-wordmark.svg', 'js/brandmark.css', 'img/icons/icon-192.png', 'favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -11,6 +11,31 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bl-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data === 'version' && e.source) e.source.postMessage({ version: VERSION }); });
+
+/* ---- scripts and styles: served from this version's cache, with ONE small check per page open ----
+   verify() fetches sw.js (a few KB, in parallel with the page) and compares VERSION. Same version -> JS/CSS come straight
+   from the cache (no network round trip per file). Newer version published -> they come from the network, fresh, and the
+   service worker is asked to update. Offline -> cache. ---- */
+let _check = null, _checkAt = 0;
+function verify() {
+  const now = Date.now();
+  if (!_check || now - _checkAt > 30000) {
+    _checkAt = now;
+    _check = fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+      const m = /VERSION\s*=\s*'([^']+)'/.exec(t);
+      const same = !m || m[1] === VERSION;
+      if (!same) { try { self.registration.update(); } catch (x) { } }
+      return same;
+    }).catch(() => true);
+  }
+  return _check;
+}
+function fetchStore(req, mode) {
+  return fetch(req, { cache: mode }).then(r => {
+    if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); }
+    return r;
+  });
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -29,6 +54,15 @@ self.addEventListener('fetch', e => {
       if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); }
       return r;
     })));
+    return;
+  }
+  if (/\/sw\.js$/.test(url.pathname)) return;                                    // the app's own version check must always reach the network
+  if (req.mode === 'navigate' || /\.html?$/i.test(url.pathname) || /\/$/.test(url.pathname)) verify(); // starts the version check in parallel with the page
+  if (/\.(js|css)$/i.test(url.pathname)) {                                         // scripts and styles
+    e.respondWith(verify().then(same => same
+      ? caches.open(CACHE).then(c => c.match(req)).then(hit => hit || fetchStore(req, 'no-cache'))
+      : fetchStore(req, 'reload')
+    ).catch(() => caches.match(req).then(hit => hit || Response.error())));
     return;
   }
   e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {                      // pages, scripts, styles: network first, always revalidated (no 10-minute browser cache)

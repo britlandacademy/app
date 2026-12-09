@@ -252,11 +252,11 @@ select.pk{width:auto;min-height:40px;margin:2px 4px;padding:4px 8px}
 <script src="../js/gate.js" charset="utf-8"></script><script src="../js/sheet.js" charset="utf-8"></script><script src="../js/motion.js" charset="utf-8"></script><script src="../js/medals.js" charset="utf-8"></script><script src="../js/reviews.js" charset="utf-8"></script>
 <script src="../js/home2.js" charset="utf-8"></script>
 <script src="../js/protect.js" charset="utf-8"></script>
-<script src="js/gram-data.js" charset="utf-8"></script>
+<script src="js/gram-index.js" charset="utf-8"></script>
 <script>
 Gate.start({kinds:[],attempts:'ex'},function(ctx){
 if(window.Protect)Protect.on((ctx.profile&&ctx.profile.name||'')+' · '+(ctx.user&&ctx.user.email||''),{wm:false});
-const UNITS=window.GRAM||[];
+const UNITS=window.GRAM_INDEX||[];const UCACHE={};
 /* ---------- utilidades ---------- */
 function el(tag,props){
   const e=document.createElement(tag);
@@ -275,12 +275,12 @@ const store={name:ctx.profile.name||ctx.user.email,attempts:ctx.attempts.filter(
 function best(exId){let b;store.attempts.forEach(a=>{if(a.e===exId&&(b===undefined||a.s>b))b=a.s;});return b;}
 function exTotal(e){return e.items.reduce((n,it)=>n+(it.perBlank?it.blanks:1),0);}
 function unitStats(U){let pts=0,tot=0,done=0;U.ex.forEach(e=>{tot+=exTotal(e);const b=best(e.id);if(b!==undefined){pts+=b;done++;}});return {pts:pts,tot:tot,done:done,n:U.ex.length};}
-let curU=UNITS[0],curEx=0,curTab='e';
+let curU=null,curEx=0,curTab='e';
 const $=id=>document.getElementById(id);
 /* ---------- teoría ---------- */
 function blockNode(b){
   switch(b.k){
-    case 'img':return el('img',{class:'gimg',src:b.src,alt:b.alt,loading:'lazy'});
+    case 'img':return el('img',{class:'gimg',src:b.src,alt:b.alt,loading:'lazy',decoding:'async'});
     case 'h':return el('h3',{class:'th',html:b.t});
     case 'p':return el('p',{html:b.t});
     case 'eg':return el('p',{class:'geg',html:b.t});
@@ -485,9 +485,20 @@ function applyTab(){$('gtheory').hidden=curTab!=='t';$('gwork').hidden=curTab!==
 /* ---------- arranque ---------- */
 const sel=$('unit');
 UNITS.forEach(U=>sel.append(el('option',{value:String(U.id)},'Unidad '+U.id+' · '+U.name)));
-sel.addEventListener('change',()=>{curU=UNITS.find(U=>String(U.id)===sel.value)||UNITS[0];curEx=0;renderTheory(curU);renderWork();renderMeta();});
+async function openUnit(id){
+  const k=String(id);
+  if(!UCACHE[k]){
+    const r=await fetch("data/gram/u"+k+".json");
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    UCACHE[k]=await r.json();
+  }
+  curU=UCACHE[k];curEx=0;
+  renderTheory(curU);renderWork();renderMeta();
+}
+sel.addEventListener('change',()=>{openUnit(sel.value).catch(()=>{});});
 $('who').textContent=store.name;
 $('app').hidden=false;
-renderTheory(curU);renderWork();renderMeta();renderTabs();applyTab();
+renderTabs();applyTab();
+if(UNITS[0])openUnit(UNITS[0].id).catch(()=>{});
 });
 </script>

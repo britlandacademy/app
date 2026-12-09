@@ -47,8 +47,8 @@ a{color:var(--accent)}
 
 
 /* Britland: texto real */
-@font-face{font-family:BLSerif;src:url(fonts/bl-serif.woff) format("woff");font-weight:700;font-display:swap}
-@font-face{font-family:BLSans;src:url(fonts/bl-sans.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:BLSerif;src:url(fonts/bl-serif.woff2) format("woff2"),url(fonts/bl-serif.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:BLSans;src:url(fonts/bl-sans.woff2) format("woff2"),url(fonts/bl-sans.woff) format("woff");font-weight:500;font-display:swap}
 .bl-lock{display:flex;align-items:center;gap:14px;justify-content:center}
 .bl-lock img{height:84px;width:auto;flex:none}
 .bl-lock.stack{flex-direction:column;gap:8px}

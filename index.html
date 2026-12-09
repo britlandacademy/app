@@ -144,7 +144,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <script src="js/home2.js" charset="utf-8"></script>
 <script src="js/landmarks.js" charset="utf-8"></script>
 <script src="js/obra.js" charset="utf-8"></script>
-<script src="js/metro.js" charset="utf-8"></script>
+<script>try{if(localStorage.getItem('bl-game')==='1')document.write('<script src="js/metro.js" charset="utf-8"><\/script>');}catch(e){}</script>
 <script>
 var STAGES=[[1,12],[13,27],[28,44],[45,63],[64,82],[83,101],[102,120],[121,138],[139,156],[157,174],[175,190],[191,206]];
 Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
@@ -163,13 +163,13 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var SUB=['Every lesson brings you closer to fluency.','Small steps every day build fluent English.','Practice a little today. Your future self will thank you.','Choose an activity.'];
     hi.textContent=tod+c+'!';sub.textContent=SUB[seed%SUB.length];
     if(first&&!(ctx.attempts||[]).length){hi.textContent='Welcome to Britland Academy'+c+'!';sub.textContent='We\u2019re glad you\u2019re here. Choose an activity.';return;}
-    try{Gate.sb.rpc('my_streak').then(function(r){var s=r&&r.data;if(!s)return;var cur=s.cur||0,gap=0;
+    try{Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}).then(function(r){var s=r&&r.data;if(!s)return;var cur=s.cur||0,gap=0;
       try{if(s.last)gap=Math.round((Date.now()-new Date(s.last+'T12:00:00'))/864e5);}catch(e){}
       if(gap>=3){hi.textContent='Welcome back'+c+'!';sub.textContent='Let\u2019s pick up where you left off.';}
       else if(cur>=3){hi.textContent='Day '+cur+' in a row'+c+'!';sub.textContent='Keep it going.';}
     }).catch(function(){});}catch(e){}
   })();
-  try{Gate.sb.from('exam_release').select('stage').then(function(r){if(r&&!r.error&&r.data&&r.data.length)document.getElementById("examCard").style.display="";});}catch(e){}
+  try{Gate.once('exam_release',function(){return Gate.sb.from('exam_release').select('stage');}).then(function(r){if(r&&!r.error&&r.data&&r.data.length)document.getElementById("examCard").style.display="";});}catch(e){}
   var bz=(ctx.profile&&ctx.profile.is_admin)?17:((ctx.profile&&ctx.profile.business_upto)||0);
   if((ctx.upto||0)<1&&bz>0){Array.prototype.forEach.call(document.querySelectorAll('a.card'),function(a){var hh=a.getAttribute('href')||'';if(/^(lessons|check|exercises)\.html$/.test(hh))a.setAttribute('href',hh+'?course=business');});}
   var upto=ctx.upto||0,best={};
@@ -187,7 +187,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
         rdone:function(id){return rv[id]!==undefined&&rv[id]>=.7;},rpct:function(id){return rv[id]===undefined?null:rv[id];},rstars:function(id){return rv[id]===undefined||rv[id]<.7?0:STR(rv[id]);},
         rlink:function(r){return d[4]+(d[4].indexOf('?')<0?'?':'&')+'rev='+r.from+'-'+r.to+'&rid='+r.id+((window.Covers&&d[4].indexOf('course=')<0)?'&stage='+Covers.stageOf(r.from):'');}};});
     var mounted=false,go=function(){if(mounted)return;mounted=true;Metro.mount(ctx,{upto:upto,max:206,best:best,acts:acts,stages:STAGES,gate:Gate.gates(),raw:Gate.rawUpto()});};
-    var ltp=Promise.resolve();try{ltp=Gate.sb.from('level_tests').select('stage,taken_at,passed').then(function(r){window.BL_LT=(r&&!r.error&&r.data)||[];},function(){});}catch(e){}
+    var ltp=Promise.resolve();try{ltp=Gate.once('level_tests',function(){return Gate.sb.from('level_tests').select('stage,taken_at,score,total,passed');}).then(function(r){window.BL_LT=(r&&!r.error&&r.data)||[];},function(){});}catch(e){}
     try{Gate.sb.from('review_results').select('tab,rid,score,total').then(function(r){((r&&r.data)||[]).forEach(function(x){var q=x.total?x.score/x.total:0,t=RV[x.tab];if(t&&(t[x.rid]===undefined||q>t[x.rid]))t[x.rid]=q;});ltp.then(go);},function(){ltp.then(go);});}catch(e){go();}}
   if(window.Streak)Streak.mount(document.getElementById('streak'),{head:document.querySelector('.head')});
   if(window.Agenda)Agenda.mount(document.getElementById('agenda'),ctx);
@@ -232,7 +232,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var tot=r0[1]-r0[0]+1,dn=0;for(var q=r0[0];q<=Math.min(upto,r0[1]);q++)if(best[q]!==undefined)dn++;
     var u=(ctx.profile&&ctx.profile.id)||(ctx.user&&ctx.user.id)||'';
     Home2.profile(document.querySelector('a.card.hp'),{name:(ctx.profile&&ctx.profile.name)||'',avatar:ctx.profile&&ctx.profile.avatar,uid:u,line:'Callan English \u00b7 Stage '+stg+' \u00b7 '+Math.round(dn/tot*100)+'%'});
-    var ek=document.getElementById('examCard');if(ek){Gate.sb.from('exam_release').select('stage').then(function(r){var d=r&&r.data;if(d&&d.length){var k=ek.querySelector('.hk');if(k)k.textContent='STAGE '+d[0].stage;}});}
+    var ek=document.getElementById('examCard');if(ek){Gate.once('exam_release',function(){return Gate.sb.from('exam_release').select('stage');}).then(function(r){var d=r&&r.data;if(d&&d.length){var k=ek.querySelector('.hk');if(k)k.textContent='STAGE '+d[0].stage;}});}
   })();}catch(e){}
 });
 </script><script src="js/track.js" defer></script>
