@@ -615,10 +615,11 @@ function save(level){
     try{
       var c=window.supabase.createClient(window.CALLAN_CFG.url,window.CALLAN_CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
       var row={name:S.name,contact:S.contact,level:level,cefr:S.cefr,score:S.right,total:S.total,ui_lang:ui(),answers:S.log,test_lang:S.test},sg=S.test==='es'?etapa(S.sugLevel||level):(S.sugLevel||level);
+      try{var q=new URLSearchParams(location.search);row.geo={tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),lang:(navigator.language||''),origin:(q.get('origem')||q.get('utm_source')||''),ref:(document.referrer||''),scr:screen.width+'x'+screen.height};}catch(e){}
       row.skills=skillsOut();row.borderline=!!S.borderline;row.suggested_stage=sg;
       c.from('placement').insert(row).then(function(r){
         if(!r.error){msg.textContent=T('Your result was sent to your teacher.');return;}
-        delete row.test_lang;delete row.skills;delete row.borderline;delete row.suggested_stage;row.answers={lang:S.test,log:S.log,skills:skillsOut(),borderline:!!S.borderline,suggested:sg};
+        delete row.geo;delete row.test_lang;delete row.skills;delete row.borderline;delete row.suggested_stage;row.answers={lang:S.test,log:S.log,skills:skillsOut(),borderline:!!S.borderline,suggested:sg};
         c.from('placement').insert(row).then(function(r2){if(r2.error)fail();else msg.textContent=T('Your result was sent to your teacher.');},fail);
       },fail);
     }catch(e){fail();}

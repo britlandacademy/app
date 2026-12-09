@@ -55,10 +55,21 @@ function draw(){
   if(!list.length)BOX.append(el('p',{class:'hint'},TAB==='todo'?'Ninguém esperando. Tudo em dia.':'Ainda ninguém.'));
   list.forEach(function(p){BOX.append(item(p));});
 }
+function where(p){
+  var g=p.geo;if(!g)return '';var o=[];
+  try{if(g.cc)o.push(new Intl.DisplayNames(['pt-BR'],{type:'region'}).of(g.cc));}catch(e){if(g.cc)o.push(g.cc);}
+  if(g.uf)o.push(g.uf);else if(g.city)o.push(g.city);
+  var t=o.join(', ');if(!t&&g.tz)t=g.tz.replace(/_/g,' ');
+  if(t&&g.est)t+=' (estimado pelo DDD)';
+  return t;
+}
+function from(p){var g=p.geo||{};var r=g.origin||(g.ref?String(g.ref).replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'');return r;}
 function item(p){
   var c=chan(p.contact),days=Math.floor((Date.now()-Date.parse(p.created_at))/864e5);
   var chips=el('div',{class:'plq-chips'});
   if(!isDone(p))chips.append(el('span',{class:days>=2?'late':''},ago(p.created_at)));
+  var w=where(p);if(w)chips.append(el('span',{},w));
+  var fr=from(p);if(fr)chips.append(el('span',{},'Veio de '+fr));
   if(p.sent_at)chips.append(el('span',{},'Análise enviada '+ago(p.sent_at)));
   if(p.opened_at)chips.append(el('span',{class:'hot'},'Abriu o mapa'));
   if(p.booked_at)chips.append(el('span',{class:'hot'},'Pediu as 2 aulas: '+booking(p)));
@@ -106,7 +117,7 @@ function review(p){
   document.body.appendChild(OV);document.body.style.overflow='hidden';
   var c=chan(p.contact);
   function tell(t,bad){note.textContent=t||'';note.className='msg'+(bad?' bad':'');}
-  function head(){return [el('button',{type:'button',class:'ghost',onclick:close},ico('back'),'Voltar à fila'),el('div',{class:'plq-top',style:'margin:10px 0'},el('div',{},el('h3',{style:'margin:0'},p.name),el('div',{class:'meta'},CH[c]+' · '+LN[lang(p)]+' · fez o teste '+ago(p.created_at))),el('b',{class:'plq-lv'},p.cefr||'–'))];}
+  function head(){return [el('button',{type:'button',class:'ghost',onclick:close},ico('back'),'Voltar à fila'),el('div',{class:'plq-top',style:'margin:10px 0'},el('div',{},el('h3',{style:'margin:0'},p.name),el('div',{class:'meta'},CH[c]+' · '+LN[lang(p)]+' · fez o teste '+ago(p.created_at)+(where(p)?' · '+where(p):''))),el('b',{class:'plq-lv'},p.cefr||'–'))];}
   function render(){
     body.textContent='';foot.textContent='';
     head().forEach(function(x){body.append(x);});body.append(note);
