@@ -212,6 +212,7 @@ footer{padding:26px 16px calc(26px + env(safe-area-inset-bottom,0px));text-align
   <a class="cta rv d2" id="cta" href="#">Quero minha aula grátis <b>→</b></a>
   <p class="combo rv d3"><span>★</span> Faça dois idiomas com um preço especial <span>★</span></p>
 </div></section>
+<div data-bl-social></div>
 <footer>Britland Academy · English &amp; Español</footer>
 
 <script>
@@ -291,5 +292,6 @@ var PH={"uk": ["https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Tower_
 [].forEach.call(document.querySelectorAll('[data-n]'),function(n){var to=+n.dataset.n;if('IntersectionObserver' in window)new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();var s=performance.now();(function u(t){var p=Math.min(1,(t-s)/1200);n.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(u);})(s);}}).observe(n);else n.textContent=to;});
 })();
 </script>
+<script src="js/redes.js" charset="utf-8"></script>
 </body>
 </html>

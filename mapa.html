@@ -82,6 +82,7 @@ footer a{color:#E8C766}
 <div class="m">
 <header><img src="img/britland-shield-email.png" alt=""><div><b>BRITLAND</b><i>ACADEMY</i></div></header>
 <main id="main"><p>...</p></main>
+<div data-bl-social></div>
 <footer id="foot">Britland Academy</footer>
 </div>
 <script src="js/config.js" charset="utf-8"></script>
@@ -162,5 +163,6 @@ if(!/^[a-f0-9]{24}$/.test(CODE)){gone();return;}
 api({action:'view'}).catch(function(){PRE=true;return api({action:'view'});}).then(function(j){D=j;T=TX[j.map.t]||TX.pt;document.documentElement.lang=j.map.t==='en'?'en':'pt-BR';foot();mapView();if(h.get('a')==='1')(D.booked?doneView:bookView)();},gone);
 })();
 </script>
+<script src="js/redes.js" charset="utf-8"></script>
 </body>
 </html>

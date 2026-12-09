@@ -3,6 +3,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
+// Rodape com as redes da escola, acrescentado a todo e-mail enviado a alunos e interessados.
+const SOC_BASE = "https://www.britlandacademy.co.uk/app/img/mail/";
+const SOC = [["ig", "https://www.instagram.com/britlandacademy/", "@britlandacademy"], ["wa", "https://wa.me/5511914881274", "+55 11 91488-1274"], ["x", "https://x.com/britlandonline", "@britlandonline"]];
+const SOC_FOOT = `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:12px auto;background:#ffffff;border:1px solid #e6e0d2;border-radius:14px;font-family:Arial,Helvetica,sans-serif"><tr><td align="center" style="padding:16px"><table role="presentation" cellpadding="0" cellspacing="0">${SOC.map(([i, u, t]) => `<tr><td style="padding:4px 10px 4px 0"><a href="${u}"><img src="${SOC_BASE}${i}.png" width="16" height="16" alt="" style="display:block;border:0"></a></td><td align="left" style="padding:4px 0;font-size:13px"><a href="${u}" style="color:#8a6a14;text-decoration:none">${t}</a></td></tr>`).join("")}</table><div style="padding-top:10px;font-size:11px;color:#5a6577">Britland Academy · britlandacademy.co.uk</div></td></tr></table>`;
+const withSocial = (h?: string) => !h ? h : h.includes("</body>") ? h.replace("</body>", SOC_FOOT + "</body>") : h + SOC_FOOT;
+const socialText = (t?: string) => (t || "") + "\n\nInstagram @britlandacademy | WhatsApp +55 11 91488-1274 | X @britlandonline";
+
+
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 webpush.setVapidDetails(
   Deno.env.get("VAPID_SUBJECT") || "mailto:pscenesp@gmail.com",
@@ -99,7 +107,7 @@ async function sendBirthdayEmails() {
     try {
       const cm = await courseMap([r.user_id]);
       const m = birthdayMail(r.first_name, cm.get(r.user_id) === "es" ? "es" : (Deno.env.get("MAIL_LANG") || "pt"));
-      await client.send({ from: BDAY_FROM, to: r.email, subject: m.subject, content: m.text, html: m.html });
+      await client.send({ from: BDAY_FROM, to: r.email, subject: m.subject, content: socialText(m.text), html: withSocial(m.html) });
       await sb.from("notif_log").insert({ user_id: r.user_id, kind: "birthday_email", ref: year });
       sent++;
     } catch (_e) { /* tenta de novo na próxima rodada */ }

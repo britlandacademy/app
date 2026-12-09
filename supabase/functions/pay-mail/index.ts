@@ -7,6 +7,14 @@
 // Segredos: SMTP_USER, SMTP_PASS, MAIL_FROM (os mesmos do e-mail de aniversario), ASAAS_API_KEY.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Rodape com as redes da escola, acrescentado a todo e-mail enviado a alunos e interessados.
+const SOC_BASE = "https://www.britlandacademy.co.uk/app/img/mail/";
+const SOC = [["ig", "https://www.instagram.com/britlandacademy/", "@britlandacademy"], ["wa", "https://wa.me/5511914881274", "+55 11 91488-1274"], ["x", "https://x.com/britlandonline", "@britlandonline"]];
+const SOC_FOOT = `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:12px auto;background:#ffffff;border:1px solid #e6e0d2;border-radius:14px;font-family:Arial,Helvetica,sans-serif"><tr><td align="center" style="padding:16px"><table role="presentation" cellpadding="0" cellspacing="0">${SOC.map(([i, u, t]) => `<tr><td style="padding:4px 10px 4px 0"><a href="${u}"><img src="${SOC_BASE}${i}.png" width="16" height="16" alt="" style="display:block;border:0"></a></td><td align="left" style="padding:4px 0;font-size:13px"><a href="${u}" style="color:#8a6a14;text-decoration:none">${t}</a></td></tr>`).join("")}</table><div style="padding-top:10px;font-size:11px;color:#5a6577">Britland Academy · britlandacademy.co.uk</div></td></tr></table>`;
+const withSocial = (h?: string) => !h ? h : h.includes("</body>") ? h.replace("</body>", SOC_FOOT + "</body>") : h + SOC_FOOT;
+const socialText = (t?: string) => (t || "") + "\n\nInstagram @britlandacademy | WhatsApp +55 11 91488-1274 | X @britlandonline";
+
+
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const ASAAS_KEY = Deno.env.get("ASAAS_API_KEY") || "";
@@ -208,7 +216,7 @@ Deno.serve(async (req) => {
     const qr = { payload: "00020126580014br.gov.bcb.pix0136exemplo-de-teste-nao-pague5204000053039865406790.005802BR5925CRUZ E TRENTO6009FRANCA6304ABCD", img: QR_TEST };
     const ms = [noticeMail(ex, qr), noticeMail({ ...ex, currency: "EUR", amount: 120 }, null), receiptMail({ ...ex, paid_on: isoBR(), note: "Pago no app por Pix" })];
     const errs: string[] = [];
-    for (const m of ms) { try { await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: adm.email, subject: "[TESTE] " + m.subject, content: m.text, html: m.html }); } catch (e) { errs.push(String((e as Error).message).slice(0, 160)); } }
+    for (const m of ms) { try { await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: adm.email, subject: "[TESTE] " + m.subject, content: socialText(m.text), html: withSocial(m.html) }); } catch (e) { errs.push(String((e as Error).message).slice(0, 160)); } }
     try { await client.close(); } catch (_e) { /* ignora */ }
     return out({ test: adm.email.replace(/^(.).*@/, "$1***@"), from: Deno.env.get("MAIL_FROM") || user, sent: ms.length - errs.length, errs });
   }
@@ -225,7 +233,7 @@ Deno.serve(async (req) => {
   for (const { r, k } of todo) {
     try {
       const m = k === "pay_email" ? noticeMail(r, await pixFor(r).catch(() => null)) : receiptMail(r);
-      await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: r.email, subject: m.subject, content: m.text, html: m.html });
+      await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: r.email, subject: m.subject, content: socialText(m.text), html: withSocial(m.html) });
       await sb.from("notif_log").insert({ user_id: r.uid, kind: k, ref: String(r.id) });
       sent++;
     } catch (e) { errs.push(`${k} ${r.id}: ${String((e as Error).message).slice(0, 120)}`); }
