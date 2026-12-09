@@ -161,6 +161,15 @@ html:not(.fx-off) section.card:hover,html:not(.fx-off) section.card:active,html:
 #xchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
 .kpr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 14px}.kpr>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.kpr small{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}.kpr b{font-size:1.5rem}
 @media (max-width:560px){.kpr{grid-template-columns:repeat(2,1fr)}}
+.ex-pane[hidden]{display:none}
+.ex-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.ex-tools input[type=text]{flex:1;min-width:180px;max-width:320px}
+.ex-filt{margin:0}.ex-filt button{min-height:36px;padding:0 14px;font-size:.88rem}
+.exn{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:99px;background:var(--line);color:var(--ink);font-size:.74rem;font-weight:700;text-align:center;line-height:20px}.exn.w{background:var(--warn-bg);color:var(--warn)}
+.hm-tabs button.on .exn,.chp.on .exn{background:var(--accent-ink);color:var(--accent)}
+#s-exams #xchips{display:flex!important}
+.ex-tab .act{margin:0}.ex-tab td{vertical-align:top}.ex-tab .sm{font-size:.82rem;color:var(--muted);margin-top:4px}
+.ex-more{margin-top:8px}.ex-more summary{cursor:pointer;color:var(--muted);font-size:.85rem;min-height:32px;display:flex;align-items:center}
+@media (max-width:700px){.ex-tab thead{display:none}.ex-tab,.ex-tab tbody,.ex-tab tr,.ex-tab td{display:block;width:100%}.ex-tab tr{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:6px 10px;background:var(--surface)}.ex-tab td{border:0;padding:4px 0}.ex-tools input[type=text]{max-width:none}}
 .pl{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.82rem;white-space:nowrap}.pl.ok{background:var(--ok-bg);color:var(--ok)}.pl.wt{background:var(--warn-bg);color:var(--warn)}.pl.gr{background:var(--line);color:var(--ink)}.pl.bad{background:var(--bad-bg);color:var(--bad)}
 .ec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px}.ec .t{display:flex;align-items:center;gap:12px}
 .av{width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
@@ -263,8 +272,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 </div>
 <div class="stu-pane" id="stuP-list">
 <section class="card" aria-labelledby="h-stu"><h2 id="h-stu">Alunos</h2>
-  <select id="xst" hidden aria-hidden="true"></select><div id="xchips" role="group" aria-label="Escolher Estágio"></div><span class="msg" id="xmsg" aria-live="polite"></span>
-  <div class="kpr" id="xkp"></div>
+  <span class="msg" id="xmsg" aria-live="polite"></span>
   <div class="stu-toolbar">
     <input type="text" id="stq" placeholder="Buscar aluno por nome ou e-mail…" aria-label="Buscar aluno">
     <div class="stu-lang" id="stLang" role="group" aria-label="Filtrar por idioma">
@@ -282,15 +290,48 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
     </div>
     <div class="stu-detail" id="stuDetail" aria-live="polite"></div>
   </div>
-  <table id="xtab" hidden></table>
-  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="xall">Liberar notas de todos que já enviaram este Estágio</button></div>
-  <div id="xdet"></div>
 </section>
 </div>
 <div class="stu-pane" id="stuP-groups" hidden>
   <section class="card" aria-label="Turmas"><div id="groupsBox" class="ag" data-noi18n="1"></div></section>
 </div>
 <div id="streakBox" hidden></div></div>
+<div class="sc" id="s-exams">
+<div class="hm-tabs" id="exSubTabs" role="tablist" aria-label="Seções de exames" data-noi18n="1">
+  <button type="button" role="tab" class="on" data-ep="prov" aria-selected="true">Provas<span class="exn w" id="exNprov" hidden></span></button>
+  <button type="button" role="tab" data-ep="mock" aria-selected="false">Simulados</button>
+  <button type="button" role="tab" data-ep="hist" aria-selected="false">Histórico e notas</button>
+</div>
+<span class="msg" id="exmsg" aria-live="polite"></span>
+<div class="kpr" id="xkp"></div>
+<div class="ex-pane" id="exP-prov">
+<section class="card" aria-labelledby="h-exprov"><h2 id="h-exprov">Provas oficiais por Estágio</h2>
+  <p class="hint">Escolha o Estágio e acompanhe cada aluno: liberar a prova, ver o resultado, corrigir, liberar a nota e emitir o certificado. O número ao lado de cada Estágio mostra quantas provas estão pendentes. Alunos sem prova cadastrada neste Estágio não aparecem aqui.</p>
+  <select id="xst" hidden aria-hidden="true"></select><div id="xchips" role="group" aria-label="Escolher Estágio"></div>
+  <div class="ex-tools"><div class="hm-tabs ex-filt" id="exFilt" role="group" aria-label="Filtrar por situação" data-noi18n="1"></div><input type="text" id="xq" placeholder="Buscar aluno…" aria-label="Buscar aluno"><button type="button" class="ghost" id="xall">Liberar notas de todos que já enviaram este Estágio</button></div>
+  <div class="tw"><table id="xtab" class="ex-tab"></table></div>
+  <div id="xempty" class="bl-empty" hidden>Nenhum aluno nesta situação.</div>
+</section>
+</div>
+<div class="ex-pane" id="exP-mock" hidden>
+<section class="card" aria-labelledby="h-mkg"><h2 id="h-mkg">Simulados e provas com gabarito</h2><p class="hint">Escolha o Estágio e abra o simulado ou a prova oficial com todas as respostas já preenchidas e o roteiro de leitura. Nada é gravado e não conta tentativa.</p><div class="row"><select id="mkSt" aria-label="Estágio"><option value="1">Estágio 1</option><option value="2">Estágio 2</option><option value="3">Estágio 3</option><option value="4">Estágio 4</option><option value="5">Estágio 5</option><option value="6">Estágio 6</option><option value="7">Estágio 7</option><option value="8">Estágio 8</option><option value="9">Estágio 9</option><option value="10">Estágio 10</option><option value="11">Estágio 11</option><option value="12">Estágio 12</option></select><select id="mkEd" aria-label="Edição da prova"><option value="3rd">3ª edição</option><option value="2nd">2ª edição</option></select></div><div class="row"><a class="btn gold mkl" data-t="A" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Simulado A</a><a class="btn gold mkl" data-t="B" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Simulado B</a><a class="btn gold mkl" data-t="X" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Prova oficial</a></div><p class="hint">Para fazer o simulado junto com o aluno, sem respostas:</p><div class="row"><a class="btn ghost" id="mockGo" href="exam.html?mock=1" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700">Simulados (visão do aluno)</a></div></section>
+<section class="card" aria-labelledby="h-mk"><h2 id="h-mk">Simulados feitos pelos alunos</h2>
+  <p class="hint">Simulados realizados pelos alunos, do mais recente ao mais antigo. Cada simulado conta como dia de estudo e vale 5 pontos no ranking.</p>
+  <div class="tw"><table id="mkt"></table></div>
+</section>
+</div>
+<div class="ex-pane" id="exP-hist" hidden>
+<section class="card" aria-labelledby="h-exsum"><h2 id="h-exsum">Resumo por Estágio</h2>
+  <p class="hint">Provas oficiais já entregues, agrupadas por Estágio. A média considera apenas as provas concluídas.</p>
+  <div class="tw"><table id="exsum"></table></div>
+</section>
+<section class="card" aria-labelledby="h-exhist"><h2 id="h-exhist">Histórico de notas</h2>
+  <div class="ex-tools"><input type="text" id="hq" placeholder="Buscar aluno…" aria-label="Buscar aluno no histórico"><button type="button" class="ghost" id="exCsv">Exportar provas (CSV)</button></div>
+  <div class="tw"><table id="exhist"></table></div>
+</section>
+</div>
+<div id="xdet"></div>
+</div>
 <div class="sc" id="s-grades"><section class="card" aria-labelledby="h-sc"><h2 id="h-sc">Notas por lição</h2>
   <div class="row"><label for="mcourse">Curso</label><select id="mcourse"><option value="en">Inglês</option><option value="es">Espanhol</option></select>
   <label for="kind">Mostrar</label><select id="kind"><option value="check">Verificações de lição</option><option value="ex">Exercícios</option><option value="wb">Caderno de exercícios</option></select>
@@ -300,11 +341,6 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
   <div class="tw"><table id="mat"></table></div>
   <div class="row"><label for="who">Histórico detalhado de um aluno</label><select id="who"></select></div>
   <div class="tw"><table id="det"></table></div>
-</section>
-<section class="card" aria-labelledby="h-mkg"><h2 id="h-mkg">Simulados e provas com gabarito</h2><p class="hint">Escolha o Estágio e abra o simulado ou a prova oficial com todas as respostas já preenchidas e o roteiro de leitura. Nada é gravado e não conta tentativa.</p><div class="row"><select id="mkSt" aria-label="Estágio"><option value="1">Estágio 1</option><option value="2">Estágio 2</option><option value="3">Estágio 3</option><option value="4">Estágio 4</option><option value="5">Estágio 5</option><option value="6">Estágio 6</option><option value="7">Estágio 7</option><option value="8">Estágio 8</option><option value="9">Estágio 9</option><option value="10">Estágio 10</option><option value="11">Estágio 11</option><option value="12">Estágio 12</option></select><select id="mkEd" aria-label="Edição da prova"><option value="3rd">3ª edição</option><option value="2nd">2ª edição</option></select></div><div class="row"><a class="btn gold mkl" data-t="A" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Simulado A</a><a class="btn gold mkl" data-t="B" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Simulado B</a><a class="btn gold mkl" data-t="X" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#C5A880;border:2px solid #C5A880;color:#1a1305">Prova oficial</a></div><p class="hint">Para fazer o simulado junto com o aluno, sem respostas:</p><div class="row"><a class="btn ghost" id="mockGo" href="exam.html?mock=1" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700">Simulados (visão do aluno)</a></div></section>
-<section class="card" aria-labelledby="h-mk"><h2 id="h-mk">Simulados feitos pelos alunos</h2>
-  <p class="hint">Simulados realizados pelos alunos, do mais recente ao mais antigo. Cada simulado conta como dia de estudo e vale 5 pontos no ranking.</p>
-  <div class="tw"><table id="mkt"></table></div>
 </section>
 </div>
 <div class="sc" id="s-content"><section class="card" aria-labelledby="h-ct"><h2 id="h-ct">Conteúdo (textos, verificações e exercícios)</h2>
@@ -1230,7 +1266,7 @@ function xChecks(uid,st){
 let XUN=[],XLT=[],CERTS=[],CERT_OK=false;
 async function loadExams(){
   const a=await sb.from('exam_release').select('*'),b=await sb.from('exam_results').select('*'),c=await Promise.all([sb.course('en').from('exam_defs').select('stage,minutes,edition'),sb.course('es').from('exam_defs').select('stage,minutes')]).then(rs=>({error:rs[0].error||rs[1].error,data:[].concat((rs[0].data||[]).map(x=>Object.assign({_c:'en'},x)),(rs[1].data||[]).map(x=>Object.assign({_c:'es'},x)))}));
-  if(a.error||b.error||c.error){XOK=false;setMsg('xmsg','Tabelas da prova ainda não existem no Supabase. Rode o arquivo exam_setup.sql (e exam_data_stage1-2.sql) no SQL Editor.','bad');if($('xtab'))$('xtab').textContent='';renderStu();return;}
+  if(a.error||b.error||c.error){XOK=false;exMsg('Tabelas da prova ainda não existem no Supabase. Rode o arquivo exam_setup.sql (e exam_data_stage1-2.sql) no SQL Editor.','bad');if($('xtab'))$('xtab').textContent='';renderStu();return;}
   {const d=await sb.from('stage_unlock').select('*');XUN=(d&&!d.error&&d.data)||[];}
   {const d=await sb.from('level_tests').select('*');XLT=(d&&!d.error&&d.data)||[];}
   {const d=await sb.from('certificates').select('*');CERT_OK=!!(d&&!d.error);CERTS=CERT_OK?(d.data||[]):[];}
@@ -1238,8 +1274,8 @@ async function loadExams(){
   const sel=$('xst');if(!sel.options.length){for(let i=1;i<=XSTG.length;i++)sel.append(el('option',{value:String(i)},'Estágio '+i));sel.addEventListener('change',()=>{$('xdet').textContent='';renderExam();});}
   if(!$('xall').dataset.on){$('xall').dataset.on='1';$('xall').addEventListener('click',async()=>{const st=parseInt($('xst').value,10)||1;
     if(!await BL_DLG.confirm('Liberar a nota do Estágio '+st+' para todos os alunos que já enviaram?'))return;
-    sb.from('exam_results').update({score_visible:true}).eq('stage',st).not('submitted_at','is',null).then(r=>{if(r.error)setMsg('xmsg','Erro: '+r.error.message,'bad');else{setMsg('xmsg','Notas liberadas.','ok');loadExams();}});});}
-  setMsg('xmsg','');renderExam();if(typeof renderHome==='function')renderHome();
+    sb.from('exam_results').update({score_visible:true}).eq('stage',st).not('submitted_at','is',null).then(r=>{if(r.error)exMsg('Erro: '+r.error.message,'bad');else{exMsg('Notas liberadas.','ok');loadExams();}});});}
+  exMsg('');renderExam();if(typeof renderHome==='function')renderHome();
 }
 function xStatus(rel,res,def,crs){
   if(!def)return el('span',{class:'msg bad'},'Prova '+(crs==='es'?'desta Etapa':'deste Estágio')+' ainda não cadastrada');
@@ -1253,8 +1289,8 @@ function xStatus(rel,res,def,crs){
 function certOf(uid,st){return CERTS.find(x=>x.user_id===uid&&x.stage===st);}
 const HRS=[35,45,50,60,65,65,60,70,80,100,135,155];
 function xchips(){const w=$('xchips');if(!w)return;w.textContent='';const sel=$('xst');
-  for(let i=1;i<=XSTG.length;i++){const b=el('button',{type:'button',class:'chp'+(String(i)===sel.value?' on':'')},'Estágio '+i);
-    b.addEventListener('click',()=>{sel.value=String(i);EXS={};$('xdet').textContent='';renderExam();});w.append(b);}}
+  for(let i=1;i<=XSTG.length;i++){const n=xPend(i),b=el('button',{type:'button',class:'chp'+(String(i)===sel.value?' on':'')},'Estágio '+i);if(n)b.append(' ',el('span',{class:'exn w'},String(n)));
+    b.addEventListener('click',()=>{sel.value=String(i);$('xdet').textContent='';renderExam();});w.append(b);}}
 document.addEventListener('click',e=>{if(!e.target.closest('.mn,.mnb'))document.querySelectorAll('.mn.open').forEach(x=>x.classList.remove('open'));});
 function xbtn(t,cls,fn){const b=el('button',{type:'button',class:cls||''},t);b.addEventListener('click',fn);return b;}
 function certDialog(p,st,c,res,cert){
@@ -1288,7 +1324,7 @@ function certDialog(p,st,c,res,cert){
     go.disabled=true;msg.textContent='Salvando…';msg.className='msg';
     const r=await sb.rpc('cert_issue',{p_user:p.id,p_stage:st,p_hours:h,p_exam_pct:ex.value===''?null:Math.max(0,Math.min(100,parseInt(ex.value,10)||0)),p_distinction:ds.checked,p_completed:dn.value,p_prefix:crsOf(p)==='es'?'ETP':'STG'});
     if(r.error){msg.textContent='Erro: '+r.error.message;msg.className='msg bad';go.disabled=false;return;}
-    close();setMsg('xmsg','Certificado '+r.data+' salvo.','ok');loadExams();});
+    close();exMsg('Certificado '+r.data+' salvo.','ok');loadExams();});
   if(ovr){go.disabled=true;ovr.addEventListener('change',()=>{go.disabled=!ovr.checked;});}
   const row=el('div',{class:'row2'});
   if(cert&&!cert.revoked)row.append(xbtn('Revogar','danger',async()=>{if(!await BL_DLG.confirm('Revogar o certificado '+cert.id+'? O aluno deixa de vê-lo e a verificação pública passa a dizer que não é válido.'))return;
@@ -1312,8 +1348,8 @@ function examCard(p,st){
     const bits=[];if(sub&&nrev)bits.push(nrev+' resposta(s) para revisar');if(sub&&res.late)bits.push('enviada após o tempo');if(sub&&res.paper)bits.push('prova em papel'+(res.paper_date?' · '+String(res.paper_date).split('-').reverse().join('/'):''));if(prog)bits.push('desde '+fmt(res.started_at));if(un)bits.push('passagem liberada');
     if(cert)bits.push('★ '+cert.id+(cert.revoked?' (revogado)':''));
     const act=el('div',{class:'act'});
-    const fail=r=>{if(r.error){setMsg('xmsg','Erro: '+r.error.message,'bad');return true;}return false;};
-    const reload=r=>{if(!fail(r)){setMsg('xmsg','');loadExams();}};
+    const fail=r=>{if(r.error){exMsg('Erro: '+r.error.message,'bad');return true;}return false;};
+    const reload=r=>{if(!fail(r)){exMsg('');loadExams();}};
     if(def&&!prog)act.append(xbtn('Prova em papel','ghost',()=>{const es=crsOf(p)==='es',ed=(rel&&rel.edition)||(XED['en'+st]||['3rd'])[0];
       window.open((es?'espanol/':'')+'exam.html?paper=1&uid='+encodeURIComponent(p.id)+'&stage='+st+(es?'':'&ed='+ed),'_blank');}));
     if(sub){
@@ -1321,7 +1357,7 @@ function examCard(p,st){
     }else if(prog){
       act.append(xbtn('Encerrar e corrigir','',async()=>{if(!await BL_DLG.confirm('Encerrar e corrigir agora a prova de '+p.name+' com as respostas salvas?'))return;sb.rpc('exam_finalize',{p_user:p.id,p_stage:st}).then(reload);}));
     }
-    if(rel&&!sub)act.append(xbtn('+5 min','ghost',()=>{sb.from('exam_release').update({extra_minutes:(rel.extra_minutes||0)+5}).eq('user_id',p.id).eq('stage',st).then(r=>{if(!fail(r)){setMsg('xmsg','+5 min para '+p.name+'.','ok');loadExams();}});}));
+    if(rel&&!sub)act.append(xbtn('+5 min','ghost',()=>{sb.from('exam_release').update({extra_minutes:(rel.extra_minutes||0)+5}).eq('user_id',p.id).eq('stage',st).then(r=>{if(!fail(r)){exMsg('+5 min para '+p.name+'.','ok');loadExams();}});}));
     if(CERT_OK)act.append(xbtn(cert&&!cert.revoked?'★ Certificado emitido':'★ Certificado','gold',()=>certDialog(p,st,c,res,cert)));
     const passRow=swRow('Passagem '+(crsOf(p)==='es'?'da Etapa ':'do Estágio ')+st,!!un,false,'Libera '+(crsOf(p)==='es'?'a próxima Etapa':'o próximo Estágio')+' sem exigir prova, média e exercícios',async on=>{
       if(!on){sb.from('stage_unlock').delete().eq('user_id',p.id).eq('stage',st).then(reload);return;}
@@ -1334,9 +1370,9 @@ function examCard(p,st){
     if(zerar)zerar.addEventListener('click',async()=>{if(!await BL_DLG.confirm('APAGAR a prova de '+p.name+' ('+SW(crsOf(p))+' '+st+') para ele poder refazer? Isso não pode ser desfeito.'))return;
       sb.from('exam_results').delete().eq('user_id',p.id).eq('stage',st).then(r=>{if(!fail(r)){$('xdet').textContent='';loadExams();}});});
     const lt=XLT.find(x=>x.user_id===p.id&&x.stage===st);
-    const ltDo=(fn,args,okMsg)=>sb.rpc(fn,args).then(r=>{if(r.error){setMsg('xmsg','Erro: '+r.error.message,'bad');return;}const d=r.data||{};
-      if(d.ok===false){setMsg('xmsg',d.why==='passed'?'Esse aluno já passou neste teste.':d.why==='wait'?'Nova tentativa só a partir de '+fmt(d.until)+'.':'Não foi possível.','bad');return;}
-      setMsg('xmsg',okMsg||'','ok');loadExams();});
+    const ltDo=(fn,args,okMsg)=>sb.rpc(fn,args).then(r=>{if(r.error){exMsg('Erro: '+r.error.message,'bad');return;}const d=r.data||{};
+      if(d.ok===false){exMsg(d.why==='passed'?'Esse aluno já passou neste teste.':d.why==='wait'?'Nova tentativa só a partir de '+fmt(d.until)+'.':'Não foi possível.','bad');return;}
+      exMsg(okMsg||'','ok');loadExams();});
     const liberar=async()=>{if(c.miss.length&&!await BL_DLG.confirm(p.name+' ainda não fez os '+LCK(crsOf(p))+' das '+LSN(crsOf(p))+': '+c.miss.join(', ')+'.\n\nLiberar a prova mesmo assim?'))return false;
       const eds=XED[crsOf(p)+st]||[];let ed='3rd';
       if(eds.includes('2nd')&&eds.includes('3rd'))ed=(await BL_DLG.confirm('Qual edição do livro este aluno usa? (Estágio '+st+')',{title:'Edição do livro',ok:'2ª edição',cancel:'3ª edição',danger:false}))?'2nd':'3rd';
@@ -1352,7 +1388,7 @@ function examCard(p,st){
       else ltSub.append(xbtn('Liberar de novo','ghost',()=>ltDo('level_test_release',{p_user:p.id,p_stage:st},'Teste liberado para '+p.name+'.')));
     }else ltSub.append(lt?'Teste liberado ao aluno':'Precisa acertar todas · 20 perguntas');
     const testeRow=swRow('Teste de nível · '+SW(crsOf(p))+' '+st,!!lt,taken,ltSub,on=>on?ltDo('level_test_release',{p_user:p.id,p_stage:st},'Teste liberado para '+p.name+'.'):sb.from('level_tests').delete().eq('user_id',p.id).eq('stage',st).then(reload));
-    return {rows:[el('div',{class:'sub2'},'Prova e teste'),provaRow,testeRow,el('div',{class:'sub2'},'Passagem e nota'),passRow,notaRow].filter(Boolean),info:el('div',{},el('div',{class:'bar2'},el('i',{style:'width:'+pc+'%'})),el('div',{class:'m'},m1,el('span',{},bits.join(' · ')))),acts:act};
+    return {rows:[el('div',{class:'sub2'},'Prova e teste'),provaRow,testeRow,el('div',{class:'sub2'},'Passagem e nota'),passRow,notaRow].filter(Boolean),info:el('div',{},el('div',{class:'bar2'},el('i',{style:'width:'+pc+'%'})),el('div',{class:'m'},m1,el('span',{},bits.join(' · ')))),acts:act,liberar:liberar,cancelRel:cancelRel};
 }
 /* Aprovado no exame do Stage: cria a aba do proximo Stage em Planos de Aula (copia o modelo) e liga ao aluno (plan_links) */
 /* turma (class_groups): quando TODOS passam, cria uma aba so da turma no Stage seguinte (3ª edição), liga os alunos e renomeia a turma */
@@ -1360,16 +1396,16 @@ async function nextTabGroup(g,p,st){
   const nx=st+1,ids=GMEM.filter(m=>m.group_id===g.id).map(m=>m.user_id),mem=ids.map(id=>PROFILES.find(x=>x.id===id)).filter(Boolean);
   const passed=q=>{if(q.id===p.id)return true;const r=XRES.find(x=>x.user_id===q.id&&x.stage===st);return !!(r&&r.submitted_at&&r.score_visible&&BL_EXAM.compose(r.scores,r.maxes,r.oral,crsOf(q)).ok);};
   const wait=mem.filter(q=>!passed(q));
-  if(wait.length){setMsg('xmsg','Turma '+g.name+': faltam '+wait.map(q=>(q.display_name||q.name||'').split(' ')[0]).join(' e ')+' (nota liberada e aprovado) para mover a turma ao Stage '+nx+'.','');return;}
+  if(wait.length){exMsg('Turma '+g.name+': faltam '+wait.map(q=>(q.display_name||q.name||'').split(' ')[0]).join(' e ')+' (nota liberada e aprovado) para mover a turma ao Stage '+nx+'.','');return;}
   const base=String(g.name||'').replace(/\s*-\s*(STG|Stage|Stg)\s*\d+.*$/i,'').trim(),tab=base+' - Stage '+nx+' 3rd Edition',novo=base+' - Stg '+nx;
   const nomes=mem.map(q=>String(q.display_name||q.name||'').split(' ')[0]);
   if(!await BL_DLG.confirm(nomes.join(' e ')+' foram aprovados no Estágio '+st+'. Criar a aba "'+tab+'" (3ª edição), ligar os alunos a ela e renomear a turma para "'+novo+'"?',{danger:false,title:'Turma no próximo Estágio',ok:'Mover a turma',cancel:'Agora não'}))return;
-  setMsg('xmsg','Criando a aba '+tab+'…','');
+  exMsg('Criando a aba '+tab+'…','');
   BL_NS.create(sb,{uid:mem[0].id,name:base,stage:nx,course:'en',tabName:tab,start_at:new Date().toISOString(),fee:'',groupLabel:'Group',students:mem.map((q,i)=>({uid:q.id,first:nomes[i]}))},async(e,t)=>{
-    if(e){setMsg('xmsg',e,'bad');return;}
+    if(e){exMsg(e,'bad');return;}
     const u=await sb.from('class_groups').update({name:novo}).eq('id',g.id);
     for(const q of mem){await sb.from('student_msgs').insert({user_id:q.id,body:'Parabéns! Vocês foram aprovados no Estágio '+st+' e a turma já está no Estágio '+nx+'. Bons estudos!',url:'index.html',skip_list:false}).then(()=>{},()=>{});}
-    setMsg('xmsg','Aba criada e ligada à turma: '+t+(u.error?' (não consegui renomear a turma: '+u.error.message+')':'. Turma renomeada para '+novo+'.')+' Se a aba nova mostrar só o nome do 1º aluno, o Apps Script ainda é o antigo: cole o Webhook.gs novo.','ok');
+    exMsg('Aba criada e ligada à turma: '+t+(u.error?' (não consegui renomear a turma: '+u.error.message+')':'. Turma renomeada para '+novo+'.')+' Se a aba nova mostrar só o nome do 1º aluno, o Apps Script ainda é o antigo: cole o Webhook.gs novo.','ok');
     loadProfiles();});
 }
 async function nextTab(p,st){
@@ -1383,26 +1419,104 @@ async function nextTab(p,st){
   const nm=(cur?cur.replace(/\s*(VIP\s*)?-\s*(STG|ETP)\s*\d+\s*$/i,''):(p.display_name||p.name||'')).trim();
   if(!tab)tab=nm+(vip?' VIP':'')+(ES?' - ETP ':' - STG ')+nx;
   if(!await BL_DLG.confirm((p.name||'O aluno')+' foi aprovado na prova '+(ES?'da Etapa ':'do Estágio ')+st+'. Criar a aba "'+tab+'" em Planos de Aula e ligá-la ao aluno?',{danger:false,title:'Aba d'+(ES?'a próxima Etapa':'o próximo Estágio'),ok:'Criar aba',cancel:'Agora não'}))return;
-  setMsg('xmsg','Criando a aba '+tab+'…','');
+  exMsg('Criando a aba '+tab+'…','');
   BL_NS.create(sb,{uid:p.id,name:nm,vip:vip,stage:nx,course:crsOf(p),start_at:new Date().toISOString(),fee:''},(e,t)=>{
-    if(e)setMsg('xmsg',e,'bad');else setMsg('xmsg','Aba criada e ligada ao aluno: '+t,'ok');});
+    if(e)exMsg(e,'bad');else exMsg('Aba criada e ligada ao aluno: '+t,'ok');});
 }
 function swRow(title,on,dis,sub,fn,keep){
   const cb=el('input',{type:'checkbox',class:'sws',role:'switch','aria-label':title});cb.checked=!!on;cb.disabled=!!dis;
   cb.addEventListener('change',()=>{const want=cb.checked,r=fn(want);if(r&&typeof r.then==='function'){cb.checked=!want;cb.disabled=true;r.then(v=>{cb.disabled=!!dis;if(v===false)return;cb.checked=want;if(!keep)cb.disabled=true;},()=>{cb.disabled=!!dis;});return;}if(r===false){cb.checked=!cb.checked;return;}if(!keep)cb.disabled=true;});
   return el('div',{class:'swr'},el('span',{class:'t'},el('b',{},title),sub?el('small',{},sub):null),cb);
 }
+let XF='pend',XSQ='',HQ='',XINIT=false;
+function exMsg(t,c){['xmsg','exmsg'].forEach(i=>{const m=$(i);if(m){m.textContent=t||'';m.className='msg'+(c?' '+c:'');}});}
+function xStuds(){return PROFILES.filter(p=>p.status!=='pending'&&!p.is_admin);}
+function xState(p,st){
+  const def=XDEF[crsOf(p)+st],rel=XREL.find(x=>x.user_id===p.id&&x.stage===st),res=XRES.find(x=>x.user_id===p.id&&x.stage===st);
+  const sub=!!(res&&res.submitted_at),prog=!!(res&&!res.submitted_at);
+  const nrev=sub?Object.values(res.review||{}).reduce((s,x)=>s+x.length,0):0;
+  let k='none',rk=4;
+  if(sub){if(nrev){k='pend';rk=0;}else if(!res.score_visible){k='pend';rk=3;}else{k='done';rk=5;}}
+  else if(prog){k='pend';rk=1;}else if(rel){k='pend';rk=2;}
+  return {def:def,rel:rel,res:res,sub:sub,prog:prog,nrev:nrev,k:k,rk:rk};
+}
+function xPend(st){return xStuds().reduce((n,p)=>{const s=xState(p,st);return n+((s.def||s.rel||s.res)&&s.k==='pend'?1:0);},0);}
+function exRow(p,st,S){
+  const ec=examCard(p,st),tr=el('tr',{}),bits=[];
+  if(S.nrev)bits.push(S.nrev+' resposta(s) p/ revisar');if(S.prog)bits.push('desde '+fmt(S.res.started_at));if(S.sub&&S.res.late)bits.push('enviada após o tempo');
+  tr.append(el('td',{},flg(p),' ',el('b',{},p.name||p.email||'—')),el('td',{},exPill(p,st),bits.length?el('div',{class:'sm'},bits.join(' · ')):null),el('td',{},ec.info));
+  {const mm=ec.info.querySelector('.m');if(mm&&mm.lastChild)mm.lastChild.remove();}
+  const q=el('div',{class:'act'});
+  const once=(fn)=>e=>{const b=e.currentTarget;b.disabled=true;Promise.resolve(fn()).then(v=>{if(v===false)b.disabled=false;},()=>{b.disabled=false;});};
+  if(S.def&&!S.sub&&!S.prog&&!S.rel)q.append(xbtn('Liberar prova','',once(ec.liberar)));
+  if(S.rel&&!S.res)q.append(xbtn('Cancelar liberação','ghost',once(ec.cancelRel)));
+  Array.from(ec.acts.childNodes).forEach(n=>q.append(n));
+  tr.append(el('td',{},q,el('details',{class:'ex-more'},el('summary',{},'Liberações e passagem'),...ec.rows)));
+  return tr;
+}
+function renderExList(st){
+  const t=$('xtab');if(!t||!XOK)return;
+  const all=xStuds().map(p=>({p:p,s:xState(p,st)})).filter(x=>x.s.def||x.s.rel||x.s.res);
+  const cnt={all:all.length,pend:0,done:0,none:0};all.forEach(x=>{cnt[x.s.k]++;});
+  const fb=$('exFilt');fb.textContent='';
+  [['pend','Pendentes'],['done','Concluídas'],['none','Não liberadas'],['all','Todas']].forEach(f=>{
+    const b=el('button',{type:'button',class:XF===f[0]?'on':'','aria-pressed':String(XF===f[0])},f[1],' ',el('span',{class:'exn'+(f[0]==='pend'&&cnt.pend?' w':'')},String(cnt[f[0]])));
+    b.addEventListener('click',()=>{XF=f[0];renderExList(parseInt($('xst').value,10)||1);});fb.append(b);});
+  const q=(XSQ||'').trim().toLowerCase();
+  const rows=all.filter(x=>(XF==='all'||x.s.k===XF)&&(!q||((x.p.name||'')+' '+(x.p.email||'')).toLowerCase().includes(q)))
+    .sort((a,b)=>a.s.rk-b.s.rk||String(a.p.name||'').localeCompare(String(b.p.name||''),'pt'));
+  t.textContent='';const em=$('xempty');
+  if(!rows.length){em.hidden=false;em.textContent=all.length?'Nenhum aluno nesta situação. Use "Todas" para ver todos os alunos deste Estágio.':'Nenhum aluno com prova cadastrada neste Estágio.';return;}
+  em.hidden=true;
+  const tb=el('tbody',{});rows.forEach(x=>tb.append(exRow(x.p,st,x.s)));
+  t.append(th(['Aluno','Situação da prova','Lições do Estágio','Ações']),tb);
+}
+function exHistRows(){
+  const by={};xStuds().forEach(p=>{by[p.id]=p;});
+  return XRES.filter(r=>r.submitted_at&&by[r.user_id]).map(r=>{const p=by[r.user_id];
+    return {r:r,p:p,c:BL_EXAM.compose(r.scores,r.maxes,r.oral,crsOf(p)),nrev:Object.values(r.review||{}).reduce((s,x)=>s+x.length,0)};})
+    .sort((a,b)=>String(b.r.submitted_at).localeCompare(String(a.r.submitted_at)));
+}
+function renderExHist(){
+  const sum=$('exsum'),tb=$('exhist');if(!sum||!tb||!XOK)return;
+  sum.textContent='';tb.textContent='';
+  const H=exHistRows(),sb2=el('tbody',{});
+  for(let i=1;i<=XSTG.length;i++){const L=H.filter(x=>x.r.stage===i);if(!L.length)continue;
+    const pc=L.filter(x=>x.c.M).map(x=>x.c.pct),avg=pc.length?Math.round(pc.reduce((a,b)=>a+b,0)/pc.length):null;
+    sb2.append(el('tr',{},el('td',{},'Estágio '+i),el('td',{class:'c'},String(L.length)),el('td',{class:'c'},avg==null?'—':avg+'%'),el('td',{class:'c'},String(L.filter(x=>x.c.ok).length)),el('td',{class:'c'},String(L.filter(x=>x.nrev).length)),el('td',{class:'c'},String(L.filter(x=>!x.r.score_visible).length))));}
+  if(!sb2.childNodes.length)sb2.append(el('tr',{},el('td',{colspan:'6'},'Nenhuma prova concluída ainda.')));
+  sum.append(th(['Estágio','Concluídas','Média','Aprovadas','Para revisar','Nota oculta']),sb2);
+  const q=(HQ||'').trim().toLowerCase(),rows=H.filter(x=>!q||((x.p.name||'')+' '+(x.p.email||'')).toLowerCase().includes(q)).slice(0,300),hb=el('tbody',{});
+  if(!rows.length)hb.append(el('tr',{},el('td',{colspan:'7'},'Nenhuma prova concluída.')));
+  rows.forEach(x=>{const es=crsOf(x.p)==='es',vb=el('button',{type:'button',class:'ghost'},'Ver resultado');vb.addEventListener('click',()=>showExam(x.p,x.r.stage));
+    hb.append(el('tr',{},el('td',{},fmt(x.r.submitted_at)),el('td',{},flg(x.p),' ',x.p.name||x.p.email||'—'),el('td',{},SW(crsOf(x.p))+' '+x.r.stage+(es?'':(x.r.edition==='2nd'?' · 2ª ed.':' · 3ª ed.'))),el('td',{},BL_EXAM.line(x.c)),
+      el('td',{},el('span',{class:'pl '+(x.r.score_visible?'ok':'wt')},x.r.score_visible?'nota visível':'nota oculta'),x.nrev?el('div',{class:'sm'},x.nrev+' p/ revisar'):null),el('td',{},el('span',{class:'pl '+(x.c.ok?'ok':'bad')},x.c.ok?'Aprovado':'Abaixo do mínimo')),el('td',{},vb)));});
+  tb.append(th(['Data','Aluno','Prova','Nota','Nota ao aluno','Resultado','']),hb);
+}
 function renderExam(){
   if(!XOK)return;
+  if(!XINIT){XINIT=true;for(let i=1;i<=XSTG.length;i++){if(xPend(i)){$('xst').value=String(i);break;}}}
   const st=parseInt($('xst').value,10)||1;xchips();
-  const studs=PROFILES.filter(p=>p.status!=='pending'&&!p.is_admin);
   let nRel=0,nPro=0,nDone=0,nRev=0;
-  studs.forEach(p=>{XREL.filter(x=>x.user_id===p.id).forEach(rel=>{const res=XRES.find(x=>x.user_id===p.id&&x.stage===rel.stage);
+  xStuds().forEach(p=>{XREL.filter(x=>x.user_id===p.id).forEach(rel=>{const res=XRES.find(x=>x.user_id===p.id&&x.stage===rel.stage);
     if(!res)nRel++;else if(!res.submitted_at)nPro++;else{nDone++;if(Object.values(res.review||{}).reduce((q,x)=>q+x.length,0))nRev++;}});});
   const k=$('xkp');k.textContent='';[['Liberadas',nRel],['Em andamento',nPro],['Concluídas',nDone],['Para revisar',nRev]].forEach(x=>k.append(el('div',{},el('small',{},x[0]),el('b',{},String(x[1])))));
-  renderStu();
+  const nb=$('exNprov'),np=nRel+nPro+nRev;if(nb){nb.textContent=String(np);nb.hidden=!np;}
+  renderExList(st);renderExHist();renderStu();
 }
+function setExPane(n){['prov','mock','hist'].forEach(k=>{const e=$('exP-'+k);if(e)e.hidden=k!==n;});
+  document.querySelectorAll('#exSubTabs button').forEach(b=>{const on=b.dataset.ep===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#exSubTabs button');if(b)setExPane(b.dataset.ep);});
+$('xq').addEventListener('input',e=>{XSQ=e.target.value;renderExList(parseInt($('xst').value,10)||1);});
+$('hq').addEventListener('input',e=>{HQ=e.target.value;renderExHist();});
+$('exCsv').addEventListener('click',()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"',lines=[['Aluno','E-mail','Curso','Estágio','Edição','Entregue em','Nota','Máximo','Percentual','Aprovado','Nota visível ao aluno'].map(q).join(';')];
+  exHistRows().forEach(x=>lines.push([x.p.name||'',x.p.email||'',crsOf(x.p)==='es'?'Espanhol':'Inglês',x.r.stage,crsOf(x.p)==='es'?'':(x.r.edition||'3rd'),fmt(x.r.submitted_at),BL_EXAM.fmt(x.c.T),x.c.M,x.c.M?x.c.pct+'%':'',x.c.ok?'Sim':'Não',x.r.score_visible?'Sim':'Não'].map(q).join(';')));
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=el('a',{href:u,download:'provas_britland.csv'});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);exMsg(exHistRows().length+' provas exportadas.','ok');
+});
 async function showExam(p,st){
+  if(CUR!=='exams')go('exams');
   const box=$('xdet');box.textContent='';
   const res=XRES.find(x=>x.user_id===p.id&&x.stage===st);if(!res)return;
   const ed=res.edition||'3rd',kc=crsOf(p)+st+ed;if(!XKEY[kc]){let kq=sb.course(crsOf(p)).from('exam_keys').select('keys').eq('stage',st);if(crsOf(p)==='en')kq=kq.eq('edition',ed);const k=await kq.maybeSingle();if(k.error||!k.data){box.append(el('p',{class:'msg bad'},'Não foi possível ler o gabarito.'));return;}XKEY[kc]=k.data.keys;}
@@ -1413,7 +1527,7 @@ async function showExam(p,st){
   const sc=res.scores||{},mx=res.maxes||{};
   {const c=BL_EXAM.compose(sc,mx,res.oral,crsOf(p));
    card.append(el('p',{},el('b',{},EXN(crsOf(p))+' '+BL_EXAM.fmt(c.T)+'/'+c.M+' ('+c.pct+'%)'),'  ·  '+c.rows.map(r=>r.label+' '+BL_EXAM.fmt(r.s)+'/'+r.m).join(' · '),' · ',el('span',{class:'pl '+(c.ok?'ok':'bad')},c.ok?'Aprovado na prova (mín. '+BL_EXAM.fmt(c.min)+')':'Abaixo do mínimo de '+BL_EXAM.fmt(c.min)+' na prova')));
-   card.append(el('p',{class:'hint'},'A prova '+(crsOf(p)==='es'?'':'oficial do livro ')+'vale '+c.M+' pontos. A Prova oral (conversa) é uma nota adicional de 15 pontos, fora dos '+c.M+', aplicada na aba Notas e simulados.'));
+   card.append(el('p',{class:'hint'},'A prova '+(crsOf(p)==='es'?'':'oficial do livro ')+'vale '+c.M+' pontos. A Prova oral (conversa) é uma nota adicional de 15 pontos, fora dos '+c.M+', aplicada na aba Exames.'));
    {const o=BL_EXAM.oralTot(res.oral);card.append(el('p',{},el('b',{},'Prova oral: '+(o.done?o.s+'/15':(res.oral&&res.oral.q&&res.oral.q.length?o.s+'/15 (incompleta)':'ainda não feita')))));}}
   if(K.dictation){const d=xdiff(K.dictation.text,A.dictation||'');const p1=el('p',{style:'line-height:2'});
     d.parts.forEach(x=>{if(x[0]==='ok')p1.append(x[1]+' ');
@@ -1424,14 +1538,14 @@ async function showExam(p,st){
     relBt.addEventListener('click',async()=>{const on=!res.score_visible,nrev=Object.values(res.review||{}).reduce((n,l)=>n+(l||[]).length,0);
       if(on&&nrev&&!await BL_DLG.confirm('Ainda há '+nrev+' resposta(s) para você revisar. Liberar a nota assim mesmo?'))return;
       relBt.disabled=true;const r=await sb.from('exam_results').update({score_visible:on}).eq('user_id',p.id).eq('stage',st);
-      if(r.error){relBt.disabled=false;setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
+      if(r.error){relBt.disabled=false;exMsg('Erro: '+r.error.message,'bad');return;}
       await loadExams();const pp=PROFILES.find(x=>x.id===p.id);if(pp){showExam(pp,st);if(on&&BL_EXAM.compose(res.scores,res.maxes,res.oral,crsOf(p)).ok)nextTab(pp,st);}});
     dBt.addEventListener('click',async()=>{const v=parseFloat(String(dIn.value).replace(',','.'));
-      if(isNaN(v)||v<0||v>mx.dictation){setMsg('xmsg','A nota do ditado vai de 0 a '+mx.dictation+'.','bad');return;}
+      if(isNaN(v)||v<0||v>mx.dictation){exMsg('A nota do ditado vai de 0 a '+mx.dictation+'.','bad');return;}
       dBt.disabled=true;const ns=Object.assign({},res.scores,{dictation:v});
       const r=await sb.from('exam_results').update({scores:ns}).eq('user_id',p.id).eq('stage',st);
-      if(r.error){dBt.disabled=false;setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
-      setMsg('xmsg','Nota do ditado salva: '+v+'/'+mx.dictation+'.','ok');await loadExams();const pp=PROFILES.find(x=>x.id===p.id);if(pp)showExam(pp,st);});
+      if(r.error){dBt.disabled=false;exMsg('Erro: '+r.error.message,'bad');return;}
+      exMsg('Nota do ditado salva: '+v+'/'+mx.dictation+'.','ok');await loadExams();const pp=PROFILES.find(x=>x.id===p.id);if(pp)showExam(pp,st);});
     card.append(el('h4',{},'Ditado: '+d.mistakes+' erro(s) → '+(sc.dictation||0)+'/'+mx.dictation),el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px'},el('label',{},'Nota do professor (0 a '+mx.dictation+') '),dIn,dBt,relBt),el('p',{class:'hint'},'Vermelho: palavra do aluno errada ou a mais; verde entre colchetes: o que faltava ou o certo. Se a mesma palavra foi escrita errada duas vezes, conte só 1 erro e ajuste a nota se quiser.'),p1,
       el('div',{class:'dq dq-ok'},el('h5',{},'Ditado correto (o que você ditou)'),el('p',{},K.dictation.text)),
       el('div',{class:'dq dq-al'},el('h5',{},'O que o aluno escreveu'),el('p',{},A.dictation||'(em branco)')));}
@@ -1508,7 +1622,7 @@ async function xReview(uid,st,n,accept){
   rv.err=(rv.err||[]).filter(x=>x!==n);if(!rv.err.length)delete rv.err;
   if(accept)sc.err=(sc.err||0)+1;
   const r=await sb.from('exam_results').update({scores:sc,review:rv}).eq('user_id',uid).eq('stage',st);
-  if(r.error){setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
+  if(r.error){exMsg('Erro: '+r.error.message,'bad');return;}
   await loadExams();const p=PROFILES.find(x=>x.id===uid);if(p)showExam(p,st);
 }
 
@@ -1520,7 +1634,8 @@ const TABS=[
   ['today','Atividade de hoje'],
   ['agenda','Agenda'],
   ['students','Alunos'],
-  ['grades','Notas e simulados'],
+  ['exams','Exames'],
+  ['grades','Notas das lições'],
   ['place','Nivelamento'],
   ['content','Conteúdo'],
   ['pay','Pagamentos','payments.html'],
@@ -1536,12 +1651,12 @@ const TABS=[
 ];
 const TAB_GROUPS=[
   ['Operação',['home','today','agenda']],
-  ['Alunos e Pedagógico',['students','grades','place','content']],
+  ['Alunos e Pedagógico',['students','exams','grades','place','content']],
   ['Financeiro',['pay','prices','ambassador']],
   ['Comunicação',['notices','tips','reviews','social']],
   ['Relatórios e ajustes',['stats','acessos','fx']]
 ];
-const BAR=['home','agenda','students','grades','more'],MORE=['more','today','content','place','stats','social','notices','tips','reviews','fx','prices','acessos','ambassador'];
+const BAR=['home','agenda','students','grades','more'],MORE=['more','exams','today','content','place','stats','social','notices','tips','reviews','fx','prices','acessos','ambassador'];
 let PLA=[],PLB=[],OVERDUE=null,PLN=null,LREQ=null,LCAN=null,CUR='home';
 function markTabs(){
   document.querySelectorAll('#tpTabs .tp-tab').forEach(x=>x.classList.toggle('on',x.dataset.k===CUR||(x.dataset.k==='more'&&MORE.includes(CUR))));
@@ -1555,7 +1670,6 @@ function setPane(n){HP=n==='agenda'?HP:n;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#hmTabs button');if(b)setPane(b.dataset.p);});
 function go(k){
   let qn='';{const i=k.indexOf('?');if(i>0){qn=decodeURIComponent((k.slice(i+1).match(/(?:^|&)q=([^&]*)/)||[])[1]||'');k=k.slice(0,i);}}
-  if(k==='exams'){k='students';if(SEL_STU)DTAB[SEL_STU]='prog';setStuSub('list');}
   if(k!=='more'&&!TABS.some(t=>t[0]===k&&!t[2]))k='home';
   CUR=k;const sec=k==='agenda'?'home':k;if(sec==='home')setPane(k==='agenda'?'agenda':HP);
   document.querySelectorAll('.sc').forEach(x=>x.classList.toggle('on',x.id==='s-'+sec));
@@ -1682,7 +1796,7 @@ function renderMore(h){
   if(!RVQ){RVQ=true;sb.from('student_reviews').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>{if(r&&!r.error&&r.count){RVP=r.count;renderMore(h);}},()=>{});}
   const box=$('moreBox');if(!box)return;box.textContent='';
   box.append(el('h2',{},'Mais'));
-  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Provas e certificados','Liberar provas, notas e correções','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Resultados de novos interessados','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
+  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Resultados de novos interessados','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
   ['social','Redes sociais','Posts, stories e legendas','',socSoon()?socSoon()+' data(s) em breve':'']].forEach(r=>{
     const x=el(r[3]?'a':'button',r[3]?{class:'mtile',href:r[3]}:{type:'button',class:'mtile',onclick:()=>go(r[0])});
     const ti=el('span',{class:'ti'});ti.append(ico(r[0]));const tx=el('span',{style:'flex:1'},el('b',{},r[1]),el('small',{},r[2]));
@@ -1732,7 +1846,7 @@ function renderNext0(force){const b=$('tpNext');if(!b)return;if(!NEXT&&!PEND.len
 document.addEventListener('bl-class-closed',()=>setTimeout(()=>{loadPend().then(()=>loadNext());},3000));
 function renderHome(){
   const h=homeStats(),ul=$('tpAttnList'),cards=$('tpCards');if(!ul)return;
-  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend+h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length);TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lreq+h.lcan;TABS[TI('social')][3]=()=>socSoon();renderToday();
+  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend;TABS[TI('exams')][3]=()=>h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length);TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lreq+h.lcan;TABS[TI('social')][3]=()=>socSoon();renderToday();
   buildTabs();markTabs();renderRings(h);renderMore(h);renderNext();
   {const al=$('tpAlert');if(al){const parts=[];if(h.lreq)parts.push(h.lreq+(h.lreq===1?' pedido':' pedidos'));if(h.lcan)parts.push(h.lcan+(h.lcan===1?' cancelamento':' cancelamentos'));
     al.hidden=!parts.length;al.textContent='';if(parts.length){const bb=el('b',{},parts.join(' \u00B7 '));bb.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>');al.append(bb,el('i',{},'Ver'));al.onclick=()=>go('agenda');}}}
@@ -1748,14 +1862,14 @@ function renderHome(){
   rows.forEach(r=>ul.append(el('li',{},el('span',{},r[0]),el('button',{type:'button',onclick:()=>{if(r[1]==='__pend'){go('students');setStuSub('pend');}else if(r[1]==='__agenda'){go('agenda');}else if(/\.html$/.test(r[1]))location.href=r[1];else go(r[1]);}},'Ver'))));
   PLA.forEach(x=>{const pr=PROFILES.find(q=>q.id===x.user_id)||{};ul.append(el('li',{},el('span',{},el('b',{},pr.name||pr.email||'Aluno'),el('small',{},'Estágio inicial ajustado automaticamente: de Estágio '+x.from_stage+' para Estágio '+x.to_stage+' ('+x.pct+'% de acerto nos primeiros exercícios, '+x.n+' avaliados)')),
     el('button',{type:'button',class:'ghost',onclick:()=>sb.from('placement_adjust').update({seen:true}).eq('id',x.id).then(()=>{PLA=PLA.filter(y=>y.id!==x.id);renderHome();})},'Ok'),
-    el('button',{type:'button',class:'ghost',onclick:()=>{if(!pr.id)return;sb.from('profiles').update({start_stage:x.from_stage}).eq('id',pr.id).then(r=>{if(r.error){setMsg('xmsg','Erro ao desfazer: '+r.error.message,'bad');return;}pr.start_stage=x.from_stage;sb.from('placement_adjust').update({undone:true,seen:true}).eq('id',x.id).then(()=>{PLA=PLA.filter(y=>y.id!==x.id);renderHome();});});}},'Desfazer')));});
+    el('button',{type:'button',class:'ghost',onclick:()=>{if(!pr.id)return;sb.from('profiles').update({start_stage:x.from_stage}).eq('id',pr.id).then(r=>{if(r.error){exMsg('Erro ao desfazer: '+r.error.message,'bad');return;}pr.start_stage=x.from_stage;sb.from('placement_adjust').update({undone:true,seen:true}).eq('id',x.id).then(()=>{PLA=PLA.filter(y=>y.id!==x.id);renderHome();});});}},'Desfazer')));});
   low.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},'Entrou há pouco e está com '+x.pct+'% de acerto na primeira tentativa dos exercícios (últimas '+x.n+')')),el('button',{type:'button',class:'ghost',onclick:()=>go('students')},'Ver alunos'))));
   idl.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},x.d>=999?'ainda não estudou':x.d+' dias sem estudar')),el('button',{type:'button',class:'ghost',onclick:e=>nudgeP(x.p,e.currentTarget)},'Enviar lembrete'))));
   {const nn=rows.length+PLA.length+Math.min(low.length,5)+Math.min(idl.length,5)+(idl.length>5?1:0),hn=$('hmN');if(hn){hn.textContent=String(nn);hn.hidden=!nn;}}
   if(idl.length>5)ul.append(el('li',{},el('span',{},'+ '+(idl.length-5)+' aluno(s) sem estudar há mais de 7 dias'),el('button',{type:'button',class:'ghost',onclick:()=>go('today')},'Ver todos')));
   const C=[['students',String(h.stu),'Alunos','Aprovar, liberar lições, ver progresso',h.pend?h.pend+' pedido(s)':''],
-    ['grades','','Notas e simulados','Verificações, exercícios, caderno e simulados',''],
-    ['exams',String(h.done),'Provas','Liberar provas, notas e certificados',h.rev?h.rev+' para revisar':''],
+    ['grades','','Notas das lições','Verificações, exercícios e caderno',''],
+    ['exams',String(h.done),'Exames','Provas, simulados, notas e certificados',h.rev?h.rev+' para revisar':''],
     ['payments.html','','Pagamentos','Parcelas e cobranças',h.over?h.over+' vencida(s)':''],
     ['content','','Conteúdo','Textos, verificações, exercícios e áudios',''],
     ['place',PLN==null?'':String(PLN),'Nivelamento','Resultados de novos interessados','']];

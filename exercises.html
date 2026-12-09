@@ -562,18 +562,19 @@ function updateLesson(L){
 }
 function refreshAfterAttempt(L){updateLesson(L);renderTabs();renderHistory();}
 /* ---------- one question at a time (js/duo.js) ---------- */
-const _auto={};
-function gameAuto(L){if(!L||!window.Duo||!Duo.game()||_auto[L.id]||(window.Review&&Review.params()))return;_auto[L.id]=1;setTimeout(()=>duoLesson(L,true),300);}
+let _autoT=null,_autoSkip=null;
+function gameAuto(L){clearTimeout(_autoT);if(!L||!window.Duo||!Duo.game()||(window.Review&&Review.params()))return;if(_autoSkip===L.id){_autoSkip=null;return;}_autoT=setTimeout(()=>{if(curTab===String(L.id)&&!document.getElementById('bl-duo'))duoLesson(L,true);},260);}
 function duoLesson(L,auto){
+  clearTimeout(_autoT);
   let exs=auto?L.ex.filter(ex=>best(ex.id)===undefined):L.ex;if(!exs.length)exs=L.ex;
   if(!exs.length)return;
-  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('Ireland',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n?()=>showTab(String(n.id)):null;},groups:exs.map(ex=>{
+  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('Ireland',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n?()=>{_autoSkip=null;showTab(String(n.id));}:null;},groups:exs.map(ex=>{
     const pool=ex.type==='match'?shuffle(ex.items.map(i=>i.a)):null;
     return {title:ex.title,
       pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
       items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,nobank:ex.type==='ldict',make:()=>BUILD[ex.type](it,'duo'+ex.id+'i'+(i+1),i+1,pool)})),
       save:(r,t)=>{const att={l:L.id,e:ex.id,s:r,t:t,at:Date.now(),mode:(ex.type==='listen'||ex.type==='ldict')?'listening':'reading'};me().attempts.push(att);return Gate.saveAttempt('ex',att);}};
-  }),onDone:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,false));refreshAfterAttempt(L);}});
+  }),onDone:()=>{_autoSkip=L.id;L.ex.forEach((ex,k)=>place(L,ex,k,false));refreshAfterAttempt(L);}});
 }
 
 /* ---------- Review station (?rev=from-to&rid=n, js/review.js) ---------- */

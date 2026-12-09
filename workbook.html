@@ -553,7 +553,7 @@ const BUILD={
   C:(L,d,id)=>bC(L,d,id),
   D:(L,d,id)=>bD(L,d,id),
   E:(L,d,id)=>bChoice(d,id,null),
-  F:(L,d,id)=>{const r=bTF(L,d,id,false);r.pre=[pic('wb'+L.id+'_scene.jpg','Picture'),el('p',{class:'hint'},'Look at the picture in B.')];return r;},
+  F:(L,d,id)=>{const r=bTF(L,d,id,false);r.pre=[pic('wb'+L.id+'_scene.jpg','Picture'),el('p',{class:'hint'},'Look at the picture and choose True or False.')];return r;},
   G:(L,d,id)=>bTF(L,d,id,true),
   H:(L,d,id)=>bH(L,d,id),
   I:(L,d,id)=>bI(L,d,id),
@@ -639,22 +639,28 @@ function place(L,s,focus){
   return node;
 }
 /* ---------- one question at a time (js/duo.js) ---------- */
-const _auto={};
-function gameAuto(L){if(!L||!window.Duo||!Duo.game()||_auto[L.id]||(window.Review&&Review.params()))return;_auto[L.id]=1;setTimeout(()=>duoLesson(L,true),300);}
+let _autoT=null,_autoSkip=null;
+function gameAuto(L){clearTimeout(_autoT);if(!L||!window.Duo||!Duo.game()||(window.Review&&Review.params()))return;if(_autoSkip===L.id){_autoSkip=null;return;}_autoT=setTimeout(()=>{if(curTab===String(L.id)&&!document.getElementById('bl-duo'))duoLesson(L,true);},260);}
 function duoLesson(L,auto){
-  const groups=[];
-  secsOf(L).forEach(s=>{
-    const d=L.wb[s],id=exId(L,s),builder=KB[d.kind]||BUILD[s];
-    const probe=builder(L,d,'duo'+id);
-    if(auto&&best(id)!==undefined)return;
-    if(probe.free)return;   // free writing stays in the normal page
-    const noB=d.kind==='mistake'||d.kind==='dict'||d.kind==='wf'||d.kind==='kw'||(!d.kind&&(s==='D'||s==='J'));
-    groups.push({title:d.title,pre:()=>builder(L,d,'duop'+id).pre,
-      items:probe.rows.map((_,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:noB,ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>builder(L,d,'duo'+id+'_'+i+'_'+Math.random().toString(36).slice(2,6)).rows[i]})),
-      save:(right)=>{const att={l:L.id,e:id,s:right,t:secTotal(L,s),at:Date.now(),mode:(d.kind==='dict'||(!d.kind&&s==='J'))?'listening':'reading'};me().attempts.push(att);return Gate.saveAttempt('ex',att);}});
-  });
+  clearTimeout(_autoT);
+  const buildGroups=onlyPending=>{
+    const gs=[];
+    secsOf(L).forEach(s=>{
+      const d=L.wb[s],id=exId(L,s),builder=KB[d.kind]||BUILD[s];
+      const probe=builder(L,d,'duo'+id);
+      if(onlyPending&&best(id)!==undefined)return;
+      if(probe.free)return;   // free writing stays in the normal page
+      const noB=d.kind==='mistake'||d.kind==='dict'||d.kind==='wf'||d.kind==='kw'||(!d.kind&&(s==='D'||s==='J'));
+      gs.push({title:d.title,pre:()=>builder(L,d,'duop'+id).pre,
+        items:probe.rows.map((_,i)=>({why:(d.items&&d.items[i]&&d.items[i].why)||null,nobank:noB,ans:((d.kind==='gap'||d.kind==='bank'||(!d.kind&&s==='H'))&&d.items&&d.items[i]&&d.items[i].ans!=null)?[String(d.items[i].ans)]:null,make:()=>builder(L,d,'duo'+id+'_'+i+'_'+Math.random().toString(36).slice(2,6)).rows[i]})),
+        save:(right)=>{const att={l:L.id,e:id,s:right,t:secTotal(L,s),at:Date.now(),mode:(d.kind==='dict'||(!d.kind&&s==='J'))?'listening':'reading'};me().attempts.push(att);return Gate.saveAttempt('ex',att);}});
+    });
+    return gs;
+  };
+  let groups=buildGroups(!!auto);
+  if(!groups.length&&auto)groups=buildGroups(false);
   if(!groups.length)return;
-  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('New York',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n?()=>showTab(String(n.id)):null;},groups:groups,onDone:()=>{secsOf(L).forEach(s=>place(L,s,false));updateLesson(L);renderTabs();renderHistory();setTimeout(()=>cvCele(Covers.stageOf(L.id)),700);}});
+  Duo.start({station:(window.Metro&&Metro.info)?Metro.info('New York',L.id,STAGES.map(t=>[t.from,t.to])):null,next:()=>{const n=LESSONS[LESSONS.indexOf(L)+1];return n?()=>{_autoSkip=null;showTab(String(n.id));}:null;},groups:groups,onDone:()=>{_autoSkip=L.id;secsOf(L).forEach(s=>place(L,s,false));updateLesson(L);renderTabs();renderHistory();setTimeout(()=>cvCele(Covers.stageOf(L.id)),700);}});
 }
 /* ---------- Review station (?rev=from-to&rid=n, js/review.js) ---------- */
 function revCands(l){
