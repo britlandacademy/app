@@ -257,7 +257,7 @@ function mount(c,o){
   function curL(){if(!cur)return Math.min(upto,max)||1;var sq=SEQ[cur-1];return sq.t==='L'?sq.l:sq.to;}
   var st=D.createElement('style');st.textContent=CSS;D.head.append(st);
   D.body.classList.add('bl-mg');
-  var main=D.querySelector('main')||D.body,root=h('div');root.id='bl-metro';main.append(root);
+  var main=D.querySelector('main')||D.body,root=h('div');root.id='bl-metro';main.append(root);try{if(W.BLPre)W.BLPre.off();}catch(e){}
   var firstCity=-1;
   /* current station = first one not done, searched from the start of the Stage the student is working in
      (the Stage of the last lesson done; or, with nothing done yet, the Stage of the last released lesson), so a student the teacher

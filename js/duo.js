@@ -1073,7 +1073,7 @@
     fbw.appendChild(fb);if(comboEl)foot.appendChild(comboEl);foot.appendChild(fbw);foot.appendChild(btn);
     root.appendChild(top);root.appendChild(main);root.appendChild(foot);
     if(pill)root.appendChild(pill);
-    D.body.appendChild(root);
+    D.body.appendChild(root);try{if(W.BLPre)W.BLPre.off();}catch(e){}
     if(game){LEO.mapClear();LEO.hello(root);}
 
     function lifeLabel(){var l=top.querySelector('.dz-lives');if(l)l.setAttribute('aria-label',T('lives',{n:lives}));}

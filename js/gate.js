@@ -1,3 +1,15 @@
+/* Game Mode: the map and the exercise screens are built after sign-in. Until then the plain page (home, lesson list) used to flash.
+   Hide the page body while the game takes over; Metro.mount and Duo.start call BLPre.off(), and a timer makes sure it never stays blank. */
+(function(){try{
+  var W=window,D=document,ls=localStorage,b=location.pathname.split('/').pop();
+  if(ls.getItem('bl-game')!=='1'||Date.now()-(+ls.getItem('bl-seen')||0)>=30*60e3)return;
+  if(!(b===''||/^(index|check|exercises|workbook)(\.html)?$/.test(b)||/\/(app|espanol)$/.test(location.pathname)))return;
+  var st=D.createElement('style');st.id='bl-pre-css';st.textContent='html.bl-pre body>*:not(.g-ov):not(script):not(style):not(link){visibility:hidden!important}';
+  D.head.appendChild(st);D.documentElement.classList.add('bl-pre');
+  var tm=setTimeout(off,9000);
+  function off(){clearTimeout(tm);D.documentElement.classList.remove('bl-pre');}
+  W.BLPre={off:off,later:function(ms){clearTimeout(tm);tm=setTimeout(off,ms);}};
+}catch(e){}})();
 window.BLLow=window.BLLow||function(){try{if(localStorage.getItem('bl-low')==='1')return true;if(localStorage.getItem('bl-low')==='0')return false;}catch(e){}var n=navigator,c=n.connection||{};return !!(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4));};try{if(window.BLLow())document.documentElement.classList.add('gx-lite');}catch(e){}
 /* Callan site: sign-in gate (Supabase). Each page calls Gate.start(options, callback).
    The callback runs only after the student is signed in and approved, and after the content
@@ -116,6 +128,7 @@ var LDCSS='.g-ld{display:flex;flex-direction:column;align-items:center;justify-c
 '@keyframes gLd{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 4px var(--ld,#F5C542));opacity:.88}50%{transform:scale(1.04);filter:drop-shadow(0 0 20px var(--ld,#F5C542));opacity:1}}'+
 '@keyframes gBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}'+
 '.bl-sk{display:block;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.16),rgba(128,128,128,.30),rgba(128,128,128,.16));background-size:200% 100%;animation:gSk 1.4s ease-in-out infinite}'+
+'.g-ldp{position:relative;width:min(78vw,300px);aspect-ratio:300/440;margin:0 auto}.g-ldp img{position:absolute;left:22%;top:37.5%;width:56%;height:auto}.g-ldp .bar{position:absolute;left:25%;top:89.02%;width:50%;height:2px;margin:0}'+
 '@keyframes gSk{0%{background-position:200% 0}100%{background-position:-200% 0}}'+
 '@media(prefers-reduced-motion:reduce){.g-ld img,.g-ld .bar i,.bl-sk{animation:none}}';
 var LD=null,LDP=0;
@@ -135,7 +148,8 @@ function ldMount(){
 function ldEnd(cb){if(!LD){cb();return;}var d=false,go=function(){if(d)return;d=true;try{LD.destroy();}catch(e){}LD=null;cb();};LD.finish(go);setTimeout(go,1700);}
 function loadingView(){
   var o=showOverlay();o.setAttribute('aria-label','Loading');o.setAttribute('aria-busy','true');
-  o.append(el('div',{class:'g-ld',role:'status'},el('img',{src:(window.BL_BASE||'')+'img/britland-shield.svg',alt:''}),el('div',{class:'bar'},el('i',{}))));
+  var sh=el('img',{src:(window.BL_BASE||'')+'img/britland-shield.svg',alt:''}),br=el('div',{class:'bar'},el('i',{}));/* same box as the gold animation (loadfx.js, 300x440): when it takes over, nothing moves */
+  o.append(el('div',{class:'g-ld',role:'status'},ldOn()?el('div',{class:'g-ldp'},sh,br):sh,ldOn()?null:br));
   ldProg(.08);try{ldMount();}catch(e){}
 }
 function injectCss(){var s=document.createElement('style');s.textContent=CSS+CSS2+LDCSS+(COURSE.css||'');document.head.append(s);}
@@ -1090,7 +1104,7 @@ function enter(){
       function fin2(){
         hideOverlay();applyServerPrefs();if(OFF)offBanner(true);else flushQ();if(!OPTS.bare){addBar();loadProfile(paintAvatars);try{thanksPay();}catch(e){}try{birthdayParty();}catch(e){}try{profilePrompts();}catch(e){}}
         /* the streak counts finished activities only (see saveAttempt) */
-        CB({user:user,profile:prof,attempts:att,upto:upto()});
+        CB({user:user,profile:prof,attempts:att,upto:upto()});try{if(window.BLPre)BLPre.later(6000);}catch(e){}
         setTimeout(function(){a11yPass();if(!(OPTS.admin||OPTS.bare||OFF||prof.is_admin)&&document.getElementById('today'))tourMaybe();pushNudge();loadHelp(function(){window.BLHelp.whatsNew(helpCtx());},function(){});},600);
       }
       fin();
