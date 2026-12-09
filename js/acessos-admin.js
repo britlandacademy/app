@@ -1,5 +1,5 @@
 /* Britland: aba "Acessos" do painel do professor.
-   Resumo (numeros, paises, acessos recentes), Mapa (mapa-mundi) e Orientacao (funil, origens e IA semanal).
+   Resumo (numeros, paises, acessos recentes), Mapa (com zoom, compartilhado com a aba Mapa) e Orientacao (funil, origens e IA semanal).
    Dados: public.site_visits (coleta anonima de js/track.js), lidos por admin_visits(); orientacao em site_insights. */
 (function () {
   'use strict';
@@ -54,18 +54,16 @@
     return out;
   }
   function mapa() {
-    var W = window.BL_WORLD, rows = cut(), byCc = {};
-    rows.forEach(function (r) { if (r.cc) { var o = byCc[r.cc] = byCc[r.cc] || { n: 0, name: r.country || r.cc }; o.n++; } });
-    var mx = 1; Object.keys(byCc).forEach(function (k) { mx = Math.max(mx, byCc[k].n); });
-    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 20 720 300'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Mapa de acessos por país');
-    var land = document.createElementNS(ns, 'path'); land.setAttribute('d', W ? W.d : ''); land.setAttribute('fill', '#1d3a6b'); svg.appendChild(land);
-    Object.keys(byCc).forEach(function (k) {
-      var p = W && W.xy[k]; if (!p) return; var o = byCc[k], rad = 5 + 12 * Math.sqrt(o.n / mx);
-      var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', rad); c.setAttribute('fill', '#C9A24B'); c.setAttribute('fill-opacity', SEL && SEL !== o.name ? '.4' : '.85'); c.style.cursor = 'pointer';
-      c.addEventListener('click', function () { SEL = SEL === o.name ? null : o.name; render(); });
-      var t = document.createElementNS(ns, 'text'); t.setAttribute('x', p[0] + rad + 3); t.setAttribute('y', p[1] + 4); t.textContent = o.name + ' ' + o.n; svg.appendChild(c); svg.appendChild(t);
-    });
-    var out = [el('div', { class: 'ac-map' }, [svg]), metrics(rows)];
+    var rows = cut(), g = {}, MA = window.MapaAdmin;
+    rows.forEach(function (r) { var k = (r.cc || '') + '|' + (r.city || ''); var o = g[k] = g[k] || { sids: {}, raw: { cc: r.cc, city: r.city, tz: r.tz, country: r.country } }; o.sids[r.sid || r.id] = 1; });
+    var items = Object.keys(g).map(function (k) { var o = g[k]; return { kind: 'v', name: '', n: Object.keys(o.sids).length, raw: o.raw, p: MA ? MA.place('v', o.raw) : {} }; });
+    var holder = el('div');
+    setTimeout(function () {
+      if (!window.MapaAdmin) { holder.append(el('p', { class: 'hint' }, 'Mapa indisponível.')); return; }
+      window.MapaAdmin.show(holder, items, { X: X, mode: 'cidade', days: DAYS, onPick: function (i) { SEL = i.raw.country || 'Desconhecido'; render(); } })
+        .catch(function () { holder.append(el('p', { class: 'hint' }, 'Não consegui carregar o mapa. Verifique a conexão.')); });
+    }, 0);
+    var out = [holder, metrics(rows)];
     if (SEL) {
       var sub = rows.filter(function (r) { return (r.country || 'Desconhecido') === SEL; });
       out.push(el('h3', { class: 'pr-sub' }, SEL), el('button', { type: 'button', class: 'ghost', onclick: function () { SEL = null; render(); } }, 'Ver todos os países'),
@@ -73,7 +71,7 @@
         el('p', { class: 'hint' }, 'Aparelhos'), bars(count(sub, function (r) { return r.device + ' · ' + r.browser; }).slice(0, 5), sub.length),
         el('p', { class: 'hint' }, 'Horários (Brasília)'), bars(count(sub, function (r) { var h = new Date(Date.parse(r.created_at)).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit' }); return h + 'h'; }).slice(0, 6), sub.length),
         recent(sub, 8));
-    } else out.push(el('p', { class: 'hint' }, 'Toque num ponto ou num país da lista para ver cidades, aparelhos, horários e cliques.'));
+    } else out.push(el('p', { class: 'hint' }, 'Toque numa bolha e em "Ver detalhes", ou num país da lista, para ver cidades, aparelhos, horários e cliques.'));
     return out;
   }
   function orient() {

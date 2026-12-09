@@ -372,6 +372,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="sc" id="s-social"><section class="card" aria-labelledby="h-soc"><h2 id="h-soc">Redes sociais</h2><div id="socialBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-reviews"><section class="card" aria-labelledby="h-rv"><h2 id="h-rv">Depoimentos dos alunos</h2><div id="reviewsBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-ambassador"><section class="card" aria-labelledby="h-am"><h2 id="h-am">Embaixadores</h2><div id="ambassadorBox" data-noi18n="1"></div></section></div>
+<div class="sc" id="s-mapa"><section class="card" aria-labelledby="h-mp"><h2 id="h-mp">Mapa</h2><div id="mapaBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-acessos"><section class="card" aria-labelledby="h-ac"><h2 id="h-ac">Acessos</h2><div id="acessosBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-prices"><section class="card" aria-labelledby="h-pr"><h2 id="h-pr">Preços e promoções</h2><div id="pricesBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-fx"><section class="card" aria-labelledby="h-fx"><h2 id="h-fx">Efeitos de carregamento</h2><div id="fxBox" data-noi18n="1"></div></section></div>
@@ -392,8 +393,8 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/loadfx.js"></script>
 <script src="js/fx-admin.js" charset="utf-8"></script>
 <script src="js/pricing-admin.js" charset="utf-8"></script>
-<script src="js/acessos-world.js" charset="utf-8"></script>
 <script src="js/acessos-admin.js" charset="utf-8"></script>
+<script src="js/mapa-admin.js" charset="utf-8"></script>
 <script src="js/ambassador-admin.js" charset="utf-8"></script>
 <script src="js/tarja.js" charset="utf-8"></script>
 <script src="js/social.js" charset="utf-8"></script>
@@ -1631,7 +1632,7 @@ async function xReview(uid,st,n,accept){
 }
 
 /* ----- tabs and home ----- */
-const IC={ambassador:'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',acessos:'M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',reviews:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z',prices:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',fx:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',tips:'M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20.5h5',notices:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',social:'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',stats:'M4 20V10M10 20V4M16 20v-7M22 20H2',home:'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',agenda:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',students:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .7 3.5 2.5 3.5 5.5',grades:'M4 20V10M10 20V4M16 20v-7M22 20H2',more:'M5 12h.01M12 12h.01M19 12h.01',today:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',exams:'M4 4h16v16H4zM8 12l3 3 5-6',pay:'M3 6h18v12H3zM3 10h18M7 15h3',content:'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',place:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4'};
+const IC={ambassador:'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',mapa:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',acessos:'M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',reviews:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z',prices:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',fx:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',tips:'M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20.5h5',notices:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',social:'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',stats:'M4 20V10M10 20V4M16 20v-7M22 20H2',home:'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',agenda:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',students:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .7 3.5 2.5 3.5 5.5',grades:'M4 20V10M10 20V4M16 20v-7M22 20H2',more:'M5 12h.01M12 12h.01M19 12h.01',today:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',exams:'M4 4h16v16H4zM8 12l3 3 5-6',pay:'M3 6h18v12H3zM3 10h18M7 15h3',content:'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',place:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4'};
 function ico(k){const d=document.createElement('div');d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[k]+'"/></svg>';return d.firstChild;}
 const TABS=[
   ['home','Início'],
@@ -1651,6 +1652,7 @@ const TABS=[
   ['social','Redes sociais'],
   ['stats','Estatísticas'],
   ['acessos','Acessos'],
+  ['mapa','Mapa'],
   ['fx','Efeitos']
 ];
 const TAB_GROUPS=[
@@ -1658,9 +1660,9 @@ const TAB_GROUPS=[
   ['Alunos e Pedagógico',['students','exams','grades','place','content']],
   ['Financeiro',['pay','prices','ambassador']],
   ['Comunicação',['notices','tips','reviews','social']],
-  ['Relatórios e ajustes',['stats','acessos','fx']]
+  ['Relatórios e ajustes',['stats','acessos','mapa','fx']]
 ];
-const BAR=['home','agenda','students','grades','more'],MORE=['more','exams','today','content','place','stats','social','notices','tips','reviews','fx','prices','acessos','ambassador'];
+const BAR=['home','agenda','students','grades','more'],MORE=['more','exams','today','content','place','stats','social','notices','tips','reviews','fx','prices','acessos','mapa','ambassador'];
 let PLA=[],PLB=[],OVERDUE=null,PLN=null,LREQ=null,LCAN=null,CUR='home';
 function markTabs(){
   document.querySelectorAll('#tpTabs .tp-tab').forEach(x=>x.classList.toggle('on',x.dataset.k===CUR||(x.dataset.k==='more'&&MORE.includes(CUR))));
@@ -1685,6 +1687,7 @@ function go(k){
   if(k==='reviews'&&window.ReviewsAdmin)ReviewsAdmin.mount($('reviewsBox'),{sb:sb,profiles:()=>PROFILES});
   if(k==='prices'&&window.PricingAdmin)PricingAdmin.mount($('pricesBox'),{sb:sb,el:el});
   if(k==='ambassador'&&window.AmbassadorAdmin)AmbassadorAdmin.mount($('ambassadorBox'),{sb:sb,el:el});
+  if(k==='mapa'&&window.MapaAdmin)MapaAdmin.mount($('mapaBox'),{sb:sb,el:el});
   if(k==='acessos'&&window.AcessosAdmin)AcessosAdmin.mount($('acessosBox'),{sb:sb,el:el});
   if(k==='fx'&&window.FxTab)FxTab.mount($('fxBox'),{sb:sb,el:el});
   if(k==='stats'&&window.StatsTab)StatsTab.mount($('statsBox'),{sb:sb,el:el,profiles:()=>PROFILES,att:()=>ATT});
@@ -1800,7 +1803,7 @@ function renderMore(h){
   if(!RVQ){RVQ=true;sb.from('student_reviews').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>{if(r&&!r.error&&r.count){RVP=r.count;renderMore(h);}},()=>{});}
   const box=$('moreBox');if(!box)return;box.textContent='';
   box.append(el('h2',{},'Mais'));
-  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Pessoas para chamar','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
+  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Pessoas para chamar','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['mapa','Mapa','De onde são os alunos, quem fez o teste e os visitantes','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
   ['social','Redes sociais','Posts, stories e legendas','',socSoon()?socSoon()+' data(s) em breve':'']].forEach(r=>{
     const x=el(r[3]?'a':'button',r[3]?{class:'mtile',href:r[3]}:{type:'button',class:'mtile',onclick:()=>go(r[0])});
     const ti=el('span',{class:'ti'});ti.append(ico(r[0]));const tx=el('span',{style:'flex:1'},el('b',{},r[1]),el('small',{},r[2]));
