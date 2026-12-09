@@ -288,7 +288,7 @@ function bCloze(it,id,n){
   const parts=it.tpl.split('___');
   const inp=it.opts?el('select',{id:id,class:'inl','aria-label':'Missing word'},el('option',{value:''},'Choose…'),...it.opts.map(o=>el('option',{value:o},o)))
     :el('input',{type:'text',id:id,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Missing word',enterkeyhint:'done'});
-  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',{class:'cloze'},parts[0],inp,parts[1])];
+  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',Object.assign({class:'cloze'},it.first?{'data-first':it.first}:{}),parts[0],inp,parts[1])];
   return {nodes,get:()=>{
     const t=inp.value.trim(),nt=norm(t);
     const model=parts[0]+it.ans[0]+parts[1];
