@@ -375,7 +375,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="sc" id="s-acessos"><section class="card" aria-labelledby="h-ac"><h2 id="h-ac">Acessos</h2><div id="acessosBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-prices"><section class="card" aria-labelledby="h-pr"><h2 id="h-pr">Preços e promoções</h2><div id="pricesBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-fx"><section class="card" aria-labelledby="h-fx"><h2 id="h-fx">Efeitos de carregamento</h2><div id="fxBox" data-noi18n="1"></div></section></div>
-<div class="sc" id="s-place"><section class="card" aria-labelledby="h-pl"><h2 id="h-pl">Resultados do Teste de Nivelamento</h2>
+<div class="sc" id="s-place"><section class="card" aria-labelledby="h-pl"><h2 id="h-pl">Teste de Nivelamento</h2>
   <p class="hint">Link público para enviar a interessados (não precisa de login): <b id="pllink"></b></p>
   <div id="pltab"></div>
   <p class="msg" id="plmsg" aria-live="polite"></p>
@@ -403,7 +403,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
 <script src="js/agenda.js" charset="utf-8"></script>
-<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
   Gate.sb=BL_UNIFY.wrap(Gate.sb);
@@ -1237,14 +1237,7 @@ function plCard(p,onDel){
 }
 function loadPlacement(){
   $('pllink').textContent=location.href.replace(/admin\.html.*$/,'placement.html');
-  return Promise.resolve(sb.rpc('placement_link')).catch(()=>{}).then(()=>sb.from('placement').select('*').order('created_at',{ascending:false}).limit(300)).then(r=>{
-    const t=$('pltab');t.textContent='';
-    if(r.error){setMsg('plmsg','Erro ao carregar: '+r.error.message,'bad');return;}
-    const rows=r.data||[];
-    if(!rows.length){setMsg('plmsg','Ainda sem resultados.');return;}
-    setMsg('plmsg','');
-    rows.forEach(p=>t.append(plCard(p,()=>sb.from('placement').delete().eq('id',p.id).then(x=>{if(x.error)setMsg('plmsg','Erro: '+x.error.message,'bad');else loadPlacement();}))));
-  });
+  return BLPlace.mount($('pltab'),$('plmsg'),{sb:sb,el:el,card:plCard,onCount:n=>{PLN=n;renderHome();}});
 }
 /* ----- Simulados e provas com respostas (aba Avaliações) ----- */
 (function(){const st=document.getElementById('mkSt'),ed=document.getElementById('mkEd');if(!st||!ed)return;
@@ -1807,7 +1800,7 @@ function renderMore(h){
   if(!RVQ){RVQ=true;sb.from('student_reviews').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>{if(r&&!r.error&&r.count){RVP=r.count;renderMore(h);}},()=>{});}
   const box=$('moreBox');if(!box)return;box.textContent='';
   box.append(el('h2',{},'Mais'));
-  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Resultados de novos interessados','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
+  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Pessoas para chamar','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
   ['social','Redes sociais','Posts, stories e legendas','',socSoon()?socSoon()+' data(s) em breve':'']].forEach(r=>{
     const x=el(r[3]?'a':'button',r[3]?{class:'mtile',href:r[3]}:{type:'button',class:'mtile',onclick:()=>go(r[0])});
     const ti=el('span',{class:'ti'});ti.append(ico(r[0]));const tx=el('span',{style:'flex:1'},el('b',{},r[1]),el('small',{},r[2]));
@@ -1883,7 +1876,7 @@ function renderHome(){
     ['exams',String(h.done),'Exames','Provas, simulados, notas e certificados',h.rev?h.rev+' para revisar':''],
     ['payments.html','','Pagamentos','Parcelas e cobranças',h.over?h.over+' vencida(s)':''],
     ['content','','Conteúdo','Textos, verificações, exercícios e áudios',''],
-    ['place',PLN==null?'':String(PLN),'Nivelamento','Resultados de novos interessados','']];
+    ['place',PLN==null?'':String(PLN),'Nivelamento','Pessoas para chamar','']];
   cards.textContent='';
   const KEY={students:'students',grades:'grades',exams:'exams','payments.html':'pay',content:'content',place:'place'},NB={students:h.pend,exams:h.rev,'payments.html':h.over};
   C.forEach(c=>{const ti=el('span',{class:'ti'});ti.append(ico(KEY[c[0]]));const kids=[ti,el('span',{},c[2])];if(c[1])kids.push(el('small',{},c[1]+(c[0]==='students'?' ativos':'')));const n=NB[c[0]]||0;if(n)kids.push(el('span',{class:'nb'},String(n)));
@@ -1907,7 +1900,7 @@ function loadHomeExtras(){
   loadPend().then(()=>{renderHome();});
   sb.from('placement').select('name,level,test_lang,answers,borderline,suggested_stage,created_at').eq('borderline',true).gte('created_at',new Date(Date.now()-14*864e5).toISOString()).order('created_at',{ascending:false}).limit(10).then(r=>{if(r.error)return;PLB=(r.data||[]).map(p=>({name:p.name,t:tl(p)==='es'?Math.min(6,Math.ceil(p.level/2)):p.level,s:p.suggested_stage})).filter(x=>x.s!=null&&x.s<x.t);renderHome();}).catch(()=>{});
   sb.from('placement_adjust').select('id,user_id,from_stage,to_stage,pct,n,created_at').eq('undone',false).eq('seen',false).gte('created_at',new Date(Date.now()-14*864e5).toISOString()).order('created_at',{ascending:false}).limit(10).then(r=>{if(r.error)return;PLA=r.data||[];renderHome();}).catch(()=>{});
-  sb.from('placement').select('id',{count:'exact',head:true}).then(r=>{PLN=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
+  sb.from('placement').select('id',{count:'exact',head:true}).is('contacted_at',null).is('user_id',null).then(r=>{PLN=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof loadHomeExtras==='function')loadHomeExtras();});
 buildTabs();go((location.hash||'#home').slice(1));
