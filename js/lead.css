@@ -1,0 +1,47 @@
+/* Placement test start screen (2 steps + animated level stairs). Shared EN/ES. */
+.pl .ld{font-family:var(--font-body)}
+.ld [hidden]{display:none!important}
+.ld .ld-prog{display:flex;gap:6px;align-items:center;margin:0 0 20px}
+.ld .ld-prog span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.ld .ld-prog span.on{background:var(--accent)}
+.ld .ld-prog em{font-style:normal;font-size:.75rem;color:var(--muted);margin-left:8px}
+.ld h2.ld-t{font-size:clamp(1.55rem,7.4vw,1.95rem);line-height:1.15;text-align:center;margin:0;text-wrap:balance}
+.ld h2.ld-t em{font-style:normal;color:var(--link,var(--accent))}
+.ld .ld-lead{text-align:center;color:var(--muted);margin:8px 0 0}
+.ld .ld-stairs{position:relative;height:200px;margin:10px 0 0}
+.ld .ld-step{position:absolute;bottom:0;width:calc(16.666% - 6px);margin:0 3px;box-sizing:border-box;border:1px solid var(--line);border-radius:9px 9px 4px 4px;background:var(--surface);transform-origin:bottom}
+.ld .ld-n{position:absolute;bottom:9px;width:16.666%;text-align:center;font-weight:700;font-size:.8rem;color:var(--muted)}
+.ld .ld-q{position:absolute;left:33.333%;bottom:94px;width:32px;height:32px;margin-left:calc(8.333% - 16px);border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1.15rem;line-height:32px;text-align:center}
+.ld .ld-still .ld-step:nth-child(3){background:var(--accent);border-color:var(--accent)}
+.ld .ld-still .ld-n3{color:var(--accent-ink)}
+.ld .ld-go .ld-step{animation:ld-grow .6s cubic-bezier(.3,1.4,.5,1) both,ld-lit 7s linear infinite;animation-delay:calc(var(--i)*.11s),calc(1.3s + var(--i)*1.05s)}
+.ld .ld-go .ld-q{left:0;bottom:46px;animation:ld-in .3s ease-out 1s both,ld-hop 7s cubic-bezier(.5,0,.3,1.4) 1.3s infinite}
+.ld .ld-paused *{animation-play-state:paused!important}
+@keyframes ld-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes ld-in{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+@keyframes ld-lit{0%,14%{background:var(--accent);border-color:var(--accent)}18%,100%{background:var(--surface);border-color:var(--line)}}
+@keyframes ld-hop{0%,9%{left:0;bottom:46px}15%,24%{left:16.666%;bottom:70px}30%,39%{left:33.333%;bottom:94px}45%,54%{left:50%;bottom:118px}60%,69%{left:66.666%;bottom:142px}75%,84%{left:83.333%;bottom:166px}92%,100%{left:0;bottom:46px}}
+@media(prefers-reduced-motion:reduce){.ld .ld-stairs *{animation:none!important}}
+html.fx-off .ld .ld-stairs *{animation:none!important}
+.ld .ld-l{display:block;font-weight:700;margin:20px 0 4px}
+.ld input.fld{width:100%;min-width:0}
+.ld .ld-row{display:flex;gap:14px}
+.ld select.fld{flex:0 0 108px;min-height:46px;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--line);border-radius:0}
+.ld select.fld option{background:var(--card);color:var(--ink)}
+.ld .ld-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.ld button.ld-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px;font:inherit;font-weight:700;font-size:.9rem;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:16px;cursor:pointer}
+.ld button.ld-tile[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ld svg.ld-i{width:24px;height:24px;margin:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pl .ld .btn.primary{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:20px;min-height:52px}
+.ld .ld-foot{display:flex;gap:7px;justify-content:center;align-items:center;text-align:center;color:var(--muted);font-size:.84rem;margin:12px 0 0}
+.ld .ld-foot svg.ld-i{width:16px;height:16px}
+.ld button.ld-link{display:flex;margin:12px auto 0;gap:4px;align-items:center;background:none;border:0;padding:6px 10px;font:inherit;font-size:.88rem;color:var(--muted);cursor:pointer}
+.ld button.ld-link svg.ld-i{width:15px;height:15px}
+.ld button.ld-sug{background:none;border:0;padding:6px 0;font:inherit;font-size:.92rem;font-weight:700;color:var(--link,var(--accent));text-decoration:underline;cursor:pointer;text-align:left}
+.ld .err{margin:8px 0 0}
+.ld .ld-go .ld-n{animation:ld-ink 7s linear infinite;animation-delay:calc(1.3s + var(--i)*1.05s)}
+@keyframes ld-ink{0%,14%{color:var(--accent-ink)}18%,100%{color:var(--muted)}}
+/* compact lockup while the start screen is open, so the button stays above the fold */
+body.pl-start .bl-lock.stack{flex-direction:row!important;justify-content:center;align-items:center;gap:12px}
+body.pl-start .bl-lock.stack img{width:40px!important;height:auto!important;margin:0!important}
+body.pl-start .bl-lock.stack .bl-name{margin:0!important;transform-origin:left center;zoom:.72}

@@ -174,7 +174,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
     <div class="hdB" data-noi18n="1"><div class="bl-lock stack"><img src="img/britland-shield.svg" alt="" width="62" height="84"><span class="bl-name blwm blwm-c" role="img" aria-label="Britland Academy"><b class="blw-b"><svg aria-hidden="true" focusable="false"><use href="img/britland-wordmark.svg#bl-britland"/></svg></b><i class="blw-a"><svg aria-hidden="true" focusable="false"><use href="img/britland-wordmark.svg#bl-academy"/></svg></i></span></div></div>
 </header>
 <link rel="stylesheet" href="js/theme.css"><link rel="stylesheet" href="js/coin.css">
-<link rel="stylesheet" href="js/brand.css">
+<link rel="stylesheet" href="js/brand.css"><link rel="stylesheet" href="js/lead.css">
 <script>try{var t=localStorage.getItem("callan-theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(e){}</script>
 
 <style>
@@ -299,19 +299,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
     <button type="button" class="btn primary" id="b-pt" data-noi18n="1"><span class="bn" data-noi18n="1">Português</span></button>
   </div>
 </section>
-<section class="card" id="s-start" hidden>
-  <h2 id="t-h2">Placement test</h2>
-  <p id="t-p1" style="color:var(--muted)"></p>
-  <ul class="pts"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="t-k1"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span id="t-k2"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 4-3 5-3 8a3 3 0 01-6 0"/></svg><span id="t-k3"></span></li></ul>
-  <p class="note" id="t-p2"></p>
-  <form id="f-start" novalidate>
-    <label class="f" for="f-name">Your name</label><input class="fld" id="f-name" type="text" autocomplete="name" maxlength="100">
-    <label class="f" for="f-contact">WhatsApp or e-mail</label><input class="fld" id="f-contact" type="text" autocomplete="email" maxlength="150">
-    <p class="note">Your contact is only used so that teacher Paulo can show you the best path.</p>
-    <p class="err" id="e-start" aria-live="polite"></p>
-    <div class="btnrow"><button type="submit" class="btn primary">I want to find out</button><button type="button" class="btn" id="t-back">Change language</button></div>
-  </form>
-</section>
+<section class="card" id="s-start" hidden></section>
 <section class="card" id="s-q" hidden>
   <div class="prog" aria-hidden="true"><div id="pbar"></div></div>
   <div id="qbox"></div>
@@ -328,6 +316,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="js/i18n.js" charset="utf-8"></script>
 <script src="js/covers.js" charset="utf-8"></script>
 <script src="js/coin.js" charset="utf-8"></script>
+<script src="js/lead.js" charset="utf-8"></script>
 <script src="js/config.js" charset="utf-8"></script>
 <script>
 'use strict';
@@ -357,7 +346,7 @@ window.addEventListener('blur',noteBlur);
 var VOICE={en:'en-GB',es:'es-ES',pt:'pt-BR'};
 var LNAME={en:'English',es:'Spanish',pt:'Portuguese'};
 function ui(){return window.I18N?window.I18N.lang:'en';}
-function show(id){document.body.classList.toggle('pl-res',id==='s-res');['s-lang','s-start','s-q','s-res'].forEach(function(x){$(x).hidden=(x!==id);});window.scrollTo(0,0);}
+function show(id){document.body.classList.toggle('pl-res',id==='s-res');document.body.classList.toggle('pl-start',id==='s-start');['s-lang','s-start','s-q','s-res'].forEach(function(x){$(x).hidden=(x!==id);});window.scrollTo(0,0);}
 function speak(text,rate){
   try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text),L=VOICE[S.test]||'en-GB',pre=L.slice(0,2);u.lang=L;u.rate=rate;
     var vs=speechSynthesis.getVoices(),v=vs.find(function(x){return x.lang.replace('_','-').toLowerCase()===L.toLowerCase();})||vs.find(function(x){return x.lang.toLowerCase().indexOf(pre)===0;});
@@ -375,12 +364,8 @@ var canSpeak=('speechSynthesis' in window);
 var LN={en:['English','inglês','inglés'],es:['Spanish','espanhol','español'],pt:['Portuguese','português','portugués']};
 function lname(t){var u=ui();return LN[t][u==='pt'?1:u==='es'?2:0];}
 function texts(){
-  $('t-h2').textContent=T('Discover how far your {0} already goes').replace('{0}',S.test?lname(S.test):'');
-  $('t-p1').textContent=T('In about 10 minutes you will see what you already know and where to start.');
-  $('t-k1').textContent=T('10 minutes for your level map');$('t-k2').textContent=T('Questions that follow your pace');$('t-k3').textContent=T('With audio: use headphones for the best experience');
-  $('t-p2').textContent=T('If you have not seen something yet, choose "Not seen yet". That makes your plan more accurate.');
+  if(window.BLLead)BLLead.refresh(ui(),S.test||undefined);
   $('t-lang-sub').textContent=T('I want to learn...');
-  $('t-back').textContent=T('Change language');
   ['en','es','pt'].forEach(function(t){var n=lname(t);document.querySelector('#b-'+t+' .bn').textContent=n.charAt(0).toUpperCase()+n.slice(1);});
 }
 function render(){
@@ -650,10 +635,10 @@ function chooseTest(t){
   if(window.I18N&&al.indexOf(ui())<0)window.I18N.set(al[0]);
   $('top').hidden=true;
   Array.prototype.forEach.call(document.querySelectorAll('#top .lang-btn'),function(o){o.hidden=(al.indexOf(o.getAttribute('data-l'))<0);});
-  texts();show('s-start');
+  texts();show('s-start');BLLead.open();
 }
 ['en','es','pt'].forEach(function(t){$('b-'+t).addEventListener('click',function(){chooseTest(t);});});
-$('t-back').addEventListener('click',function(){S.test='';$('top').hidden=false;Array.prototype.forEach.call(document.querySelectorAll('#top .lang-btn'),function(o){o.hidden=false;});S.done=false;texts();show('s-lang');});
+function backToLang(){S.test='';$('top').hidden=false;Array.prototype.forEach.call(document.querySelectorAll('#top .lang-btn'),function(o){o.hidden=false;});S.done=false;texts();show('s-lang');}
 window.addEventListener('langchange',function(){
   if(S.test&&ALLOWED[S.test].indexOf(ui())<0){window.I18N.set(ALLOWED[S.test][0]);return;}
   texts();
@@ -667,19 +652,16 @@ function canStart(c,cb){
   fetch(C.url+'/rest/v1/rpc/placement_can_start',{method:'POST',headers:{'content-type':'application/json',apikey:C.key,Authorization:'Bearer '+C.key},body:JSON.stringify({p_contact:c})})
     .then(function(r){return r.json();}).then(function(j){fin(j!==false);}).catch(function(){fin(true);});
 }
-$('f-start').addEventListener('submit',function(ev){
-  ev.preventDefault();var n=$('f-name').value.trim().replace(/\s+/g,' '),c=$('f-contact').value.trim();
-  if(!n){$('e-start').textContent=T('Type your name.');return;}
-  if(!c||c.length<5){$('e-start').textContent=T('Type your WhatsApp or e-mail.');return;}
-  var btn=$('f-start').querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;$('e-start').textContent='';
+BLLead.init($('s-start'),{onBack:backToLang,
+  onSubmit:function(n,c,fail){
   canStart(c,function(ok){
-    btn.disabled=false;
-    if(!ok){$('e-start').textContent=T('You already took this test in the last 7 days. To take it again, talk to the school.');return;}
+    if(!ok){fail(T('You already took this test in the last 7 days. To take it again, talk to the school.'));return;}
+    fail('');
       S.name=n;S.contact=c;S.lvl=0;S.idx=0;S.right=0;S.total=0;S.log=[];S.lvlRight=0;S.done=false;S.confirm=false;S.notice=false;S.weak=[];S.sk={g:[0,0],r:[0,0],l:[0,0]};S.sugLevel=0;S.borderline=false;S.why=[];S.voc=null;S.sp=null;S.speech=null;S.qt=[];S.blur=0;S.paste=0;S.tm=null;
     $('next').textContent=T('Next');show('s-q');render();
 
   });
-});
+}});
 $('next').addEventListener('click',function(){
   if(S.done||S.sp)return;
   if(S.voc)return vocNext();
