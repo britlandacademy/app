@@ -305,6 +305,9 @@ function bA(L,d,id){
   });
   return {pre:pre,rows:rows,grid:true};
 }
+/* fixed order per section: Game Mode rebuilds each question with make(), so a fresh shuffle would repeat/skip items */
+const _ORD=new WeakMap();
+function ordOf(d,n){let o=_ORD.get(d);if(!o||o.length!==n){o=shuf(Array.from({length:n},(_,i)=>i));_ORD.set(d,o);}return o;}
 function shuf(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=r[i];r[i]=r[j];r[j]=t;}return r;}
 function bChoice(d,id,sceneSrc){
   let O;for(let t=0;t<30;t++){O=d.items.map(it=>shuf(it.o));if(d.items.length<2||new Set(O.map((o,i)=>o.indexOf(d.items[i].ans))).size>1)break;}
@@ -323,7 +326,7 @@ function bChoice(d,id,sceneSrc){
 }
 function bP(L,d,id){
   const pre=[];
-  const ord=shuf(d.imgs.map((_,i)=>i));
+  const ord=ordOf(d,d.imgs.length);
   const rows=ord.map((oi,i)=>{
     const f=d.imgs[oi];
     const s=pickOf(id+'r'+i,'Word for picture '+(i+1),d.letters.map(x=>[x[0],x[1]]),true);
@@ -335,7 +338,7 @@ function bP(L,d,id){
 }
 function bC(L,d,id){
   const pre=[];
-  const ord=shuf(d.left.map((_,i)=>i));
+  const ord=ordOf(d,d.left.length);
   const rows=ord.map((oi,i)=>{
     const t=d.left[oi];
     const s=pickOf(id+'r'+i,'Letter for '+t,d.right.map(r=>[r[0],r[1]]),true);
