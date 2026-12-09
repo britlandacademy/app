@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.196',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.195',d:['9 de dezembro','9 de diciembre'],t:['Leo maior','Leo más grande'],p:['O Leo ficou maior no Modo Jogo, com poses mais nítidas, para você vê-lo melhor.','Leo ahora es más grande en el Modo Juego, con poses más nítidas, para que lo veas mejor.']},
 {v:'2.0.194',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.191',d:['9 de dezembro','9 de diciembre'],t:['Conheça o Leo','Conoce a Leo'],p:['O Leo, o leãozinho da escola, aparece no Modo Jogo para dar boas-vindas e incentivar você quando acerta, erra ou termina uma estação.','Leo, el leoncito de la escuela, aparece en el Modo Juego para darte la bienvenida y animarte cuando aciertas, fallas o terminas una estación.']},
