@@ -145,7 +145,7 @@ function periods(cur,L){
 }
 
 /* Precos e descontos vem da tabela public.pricing (editavel na aba Precos do painel); estes valores so valem se a leitura falhar */
-var PR={disc:{cartao6_BRL:6,cartao6_EUR:6,cartao12_BRL:10,cartao12_EUR:10,avista3:5,avista6:10,avista12:15},promo:{until:'2026-12-01T03:00:00Z',cartao6_BRL:20,avista6:30},plans:{},dupla:{BRL:441,EUR:105,xfer:5.1}};
+var PR={disc:{cartao6_BRL:6,cartao6_EUR:6,cartao12_BRL:10,cartao12_EUR:10,avista3:5,avista6:12,avista12:15},promo:{until:'2026-12-01T03:00:00Z',cartao6_BRL:20,avista6:30},plans:{},dupla:{BRL:441,EUR:105,xfer:5.1}};
 function promoOn(){return PR.promo&&PR.promo.until&&Date.now()<Date.parse(PR.promo.until);}
 function promo6(){return promoOn()?PR.promo.avista6:PR.disc.avista6;}
 function promoCard(){return promoOn()?PR.promo.cartao6_BRL:PR.disc.cartao6_BRL;}

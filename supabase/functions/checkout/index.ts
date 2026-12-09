@@ -25,7 +25,7 @@ const STRIPE_PK = Deno.env.get("STRIPE_PUBLISHABLE_KEY") || "";
 /* ---------- regras de preco: lidas da tabela public.pricing (aba Precos do painel); espelho de js/planpick.js ---------- */
 const fam = (slug: string) => slug.replace(/-(brl|eur)$/, "");
 type Pricing = { dupla?: { BRL: number; EUR: number; xfer: number }; plans: Record<string, { BRL: number; EUR: number; xfer: number }>; disc: Record<string, number>; promo: { until?: string; cartao6_BRL?: number; avista6?: number } };
-let PRICING: Pricing = { plans: {}, disc: { cartao6_BRL: 6, cartao6_EUR: 6, cartao12_BRL: 10, cartao12_EUR: 10, avista3: 5, avista6: 10, avista12: 15 }, promo: {}, dupla: { BRL: 441, EUR: 105, xfer: 5.1 } };
+let PRICING: Pricing = { plans: {}, disc: { cartao6_BRL: 6, cartao6_EUR: 6, cartao12_BRL: 10, cartao12_EUR: 10, avista3: 5, avista6: 12, avista12: 15 }, promo: {}, dupla: { BRL: 441, EUR: 105, xfer: 5.1 } };
 async function loadPricing() {
   const { data } = await admin.from("pricing").select("data").eq("id", 1).maybeSingle();
   if (data?.data) PRICING = data.data as Pricing;
