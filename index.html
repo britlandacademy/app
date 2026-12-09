@@ -125,6 +125,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <a class="card" data-art="wb" href="workbook.html"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" class="i-wb"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><path class="l1" d="M9 8h7"/><path class="l2" d="M9 12h7"/><path class="l3" d="M9 16h4.5"/></svg></div><div class="tt"><b>Workbook</b><span>Pictures, words, reading and dictation</span><div class="pr" hidden><div class="bar"><div></div></div><small></small></div></div><i class="go" aria-hidden="true">→</i></a>
 <a class="card" data-art="ck" href="check.html"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" class="i-ck"><rect class="bx" x="3.5" y="3.5" width="17" height="17" rx="3"/><path class="mk" d="M7.5 12.5l3.2 3.2L17 8.5"/></svg></div><div class="tt"><b>Lesson Checks</b><span>Answer the questions from the book</span><div class="pr" hidden><div class="bar"><div></div></div><small></small></div></div><i class="go" aria-hidden="true">→</i></a>
 <a class="card hp" data-art="prof" href="account.html"><div class="ph" aria-hidden="true"></div><div class="tt"><span class="hk">My Profile</span><b class="hn"></b><span class="hs">Your grades and payments</span><em class="hchip">Open profile →</em></div><i class="go" aria-hidden="true">→</i></a>
+<a class="card hx" id="leoCard" href="leo.html" style="display:none"><div class="tt"><span class="tag">VIP</span><span class="hk">LEO</span><b>Leo, your AI tutor</b><span>Ask questions, chat and fix your texts</span><em class="hchip">Talk to Leo →</em></div><i class="go" aria-hidden="true">→</i></a>
 <a class="card hx" data-art="exam" id="examCard" href="exam.html" style="display:none"><div class="tt"><span class="tag">NEW</span><span class="hk">STAGE EXAM</span><b>Stage Exam</b><span>Your teacher has opened an exam for you</span><em class="hchip">Start exam →</em></div><i class="go" aria-hidden="true">→</i></a>
 </div>
 
@@ -169,6 +170,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
       else if(cur>=3){hi.textContent='Day '+cur+' in a row'+c+'!';sub.textContent='Keep it going.';}
     }).catch(function(){});}catch(e){}
   })();
+  try{Gate.sb.functions.invoke('leo-chat',{body:{action:'status'}}).then(function(r){if(r&&r.data&&r.data.ok===true)document.getElementById('leoCard').style.display='';},function(){});}catch(e){}
   try{Gate.once('exam_release',function(){return Gate.sb.from('exam_release').select('stage');}).then(function(r){if(r&&!r.error&&r.data&&r.data.length)document.getElementById("examCard").style.display="";});}catch(e){}
   var bz=(ctx.profile&&ctx.profile.is_admin)?17:((ctx.profile&&ctx.profile.business_upto)||0);
   if((ctx.upto||0)<1&&bz>0){Array.prototype.forEach.call(document.querySelectorAll('a.card'),function(a){var hh=a.getAttribute('href')||'';if(/^(lessons|check|exercises)\.html$/.test(hh))a.setAttribute('href',hh+'?course=business');});}

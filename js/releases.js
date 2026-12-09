@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.198',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.197',d:['9 de dezembro','9 de diciembre'],t:['Novos personagens no Modo Jogo','Nuevos personajes en el Modo Juego'],p:['As perguntas do Modo Jogo ganharam 24 personagens novos, entre pessoas e bichinhos amigos do Leo, que se mexem quando a pergunta aparece e quando você acerta.','Las preguntas del Modo Juego tienen 24 personajes nuevos, entre personas y animalitos amigos de Leo, que se mueven cuando aparece la pregunta y cuando aciertas.']},
 {v:'2.0.196',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.195',d:['9 de dezembro','9 de diciembre'],t:['Leo maior','Leo más grande'],p:['O Leo ficou maior no Modo Jogo, com poses mais nítidas, para você vê-lo melhor.','Leo ahora es más grande en el Modo Juego, con poses más nítidas, para que lo veas mejor.']},
