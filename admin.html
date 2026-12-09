@@ -1112,20 +1112,32 @@ function audioPath(name){
   if(m)return 'Etapa '+m[1]+'/Etapa '+m[1]+' Leccion '+String(+m[2]).padStart(3,'0')+'.mp3';
   return null;
 }
+/* todos os audios do Supabase (inclui os gerados automaticamente), para saber o que falta copiar para o R2 */
+async function auSupabase(p,out){
+  const r=await sb.storage.from('audio').list(p,{limit:1000});if(r.error)throw r.error;
+  for(const o of r.data){const f=p?p+'/'+o.name:o.name;if(o.id===null)await auSupabase(f,out);else if(!o.name.startsWith('.'))out.push(f);}
+  return out;
+}
 async function auInfo(){
   const t=$('aulist');t.textContent='';
+  let r2,old;
+  try{[r2,old]=await Promise.all([Gate.audioAdmin.list().then(l=>l.map(f=>f.name)),auSupabase('',[])]);}
+  catch(e){$('auinfo').textContent='Não consegui consultar os áudios agora.';return;}
+  const have=new Set(r2),falta=old.filter(n=>!have.has(n));let erros=0;
+  for(let i=0;i<falta.length;i+=5){
+    $('auinfo').textContent='Copiando áudios novos: '+i+' de '+falta.length+'…';
+    try{(await Gate.audioAdmin.copy(falta.slice(i,i+5))).forEach(x=>{if(x.error)erros++;else have.add(x.name);});}catch(e){erros+=Math.min(5,falta.length-i);}
+  }
+  const all=Array.from(new Set(r2.concat(old))),mp3=pre=>all.filter(n=>n.startsWith(pre)&&n.indexOf('/',pre.length)<0&&/\.mp3$/i.test(n)).length;
   const tb=el('tbody',{});let total=0;
   for(const [c,n] of [].concat(ends('en').map((_,i)=>['en',i+1]),ends('es').map((_,i)=>['es',i+1]))){
     const pf=SW(c)+' '+n;
-    const a=await sb.storage.from('audio').list(pf,{limit:1000});
-    const d=await sb.storage.from('audio').list(pf+(c==='es'?'/Dictados':'/Dictations'),{limit:1000});
-    const w=c==='es'?{data:[]}:await sb.storage.from('audio').list(pf+'/Workbook',{limit:1000});
-    const na=(a.data||[]).filter(x=>/\.mp3$/i.test(x.name)).length,nd=(d.data||[]).filter(x=>/\.mp3$/i.test(x.name)).length,nw=(w.data||[]).filter(x=>/\.mp3$/i.test(x.name)).length;
+    const na=mp3(pf+'/'),nd=mp3(pf+(c==='es'?'/Dictados/':'/Dictations/')),nw=c==='es'?0:mp3(pf+'/Workbook/');
     total+=na+nd+nw;
     tb.append(el('tr',{},el('td',{},pf),el('td',{},String(na)),el('td',{},String(nd)),el('td',{},String(nw))));
   }
   t.append(th(['','Áudios das lições','Ditados','Ditados do Caderno']),tb);t.hidden=false;
-  $('auinfo').textContent='No servidor agora: '+total+' arquivos de áudio.';
+  $('auinfo').textContent='No servidor agora: '+total+' arquivos de áudio.'+(erros?' '+erros+' ainda não foram copiados; abra esta tela de novo.':'');
 }
 $('augo').addEventListener('click',async()=>{
   const files=Array.from($('aufile').files);
@@ -1135,8 +1147,7 @@ $('augo').addEventListener('click',async()=>{
     const f=files[i],p=audioPath(f.name);
     if(!p){skip.push(f.name);continue;}
     setMsg('aumsg','Enviando '+(i+1)+' de '+files.length+': '+f.name);
-    const r=await sb.storage.from('audio').upload(p,f,{upsert:true,contentType:'audio/mpeg',cacheControl:'3600'});
-    if(r.error)fail.push(f.name+' ('+r.error.message+')');else ok++;
+    try{await Gate.audioAdmin.put(p,f);ok++;}catch(e){fail.push(f.name+' ('+e.message+')');}
   }
   let m=ok+' enviados.';
   if(skip.length)m+=' Ignorados (nome fora do padrão): '+skip.join(', ')+'.';

@@ -816,12 +816,34 @@ function readingAudio(){
   },function(){return {};});
   return RDA;
 }
-function audioUrl(path){
+/* Audios: primeiro o R2 (Worker da escola, que confere no banco se o aluno pode ouvir); se falhar ou o arquivo ainda nao estiver la, o Supabase */
+var AUDIO_W='https://britland-audio.pscenesp.workers.dev',AUC={};
+function audioToken(){return sb.auth.getSession().then(function(s){var t=s&&s.data&&s.data.session&&s.data.session.access_token;if(!t)throw new Error('no session');return t;});}
+function audioKey(path){return path.split('/').map(encodeURIComponent).join('/');}
+function r2AudioUrl(path){
+  var ac=window.AbortController?new AbortController():null,tm=ac&&setTimeout(function(){ac.abort();},15000);
+  return audioToken().then(function(t){return fetch(AUDIO_W+'/a/'+audioKey(path),{headers:{authorization:'Bearer '+t},signal:ac?ac.signal:undefined});})
+    .then(function(r){if(!r.ok)throw new Error('r2 '+r.status);return r.blob();})
+    .then(function(b){clearTimeout(tm);return URL.createObjectURL(b);},function(e){clearTimeout(tm);throw e;});
+}
+function sbAudioUrl(path){
   return sb.storage.from('audio').createSignedUrl(path,7200).then(function(r){
     if(r.error||!r.data)throw (r.error||new Error('no url'));
     return r.data.signedUrl;
   });
 }
+function audioUrl(path){
+  if(!AUC[path])AUC[path]=r2AudioUrl(path).catch(function(){delete AUC[path];return sbAudioUrl(path);});
+  return AUC[path];
+}
+/* painel do professor: enviar, listar e copiar do Supabase o que ainda nao esta no R2 */
+function audioCall(url,opt){return audioToken().then(function(t){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+t},opt.headers||{});return fetch(AUDIO_W+url,opt);})
+  .then(function(r){if(!r.ok)throw new Error('erro '+r.status);return r.json();});}
+var audioAdmin={
+  list:function(){return audioCall('/list').then(function(j){return j.files;});},
+  put:function(path,file){delete AUC[path];return audioCall('/a/'+audioKey(path),{method:'PUT',headers:{'content-type':'audio/mpeg'},body:file});},
+  copy:function(names){return audioCall('/migrate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({names:names})}).then(function(j){return j.results;});}
+};
 
 function applyServerPrefs(){
   try{
@@ -1090,6 +1112,6 @@ function start(opts,cb){
 
 function skel(box,n,h){if(!box)return;box.setAttribute('aria-busy','true');for(var i=0;i<(n||3);i++){var d=document.createElement('span');d.className='bl-sk';d.style.height=(h||52)+'px';d.style.marginBottom='10px';box.append(d);}}
 function unskel(box){if(!box)return;box.removeAttribute('aria-busy');Array.prototype.slice.call(box.querySelectorAll(':scope>.bl-sk')).forEach(function(n){n.remove();});}
-window.Gate={readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,birthdayToday:birthdayToday,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
+window.Gate={audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,birthdayToday:birthdayToday,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
   get profile(){return prof;},bizUpto:function(){return bizUpto();},mainUpto:function(){return mainUpto();},get user(){return user;},sb:null};
 })();
