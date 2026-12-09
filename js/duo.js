@@ -966,8 +966,9 @@
       var say=ch.say[Math.min(2,Math.max(0,3-stars))],sb=el('div','tk-say',say[0]);sb.appendChild(el('em','',say[1]));cur.appendChild(sb);card.appendChild(cur);
       var sv=el('p','sv',T('saved'));card.appendChild(sv);
       var row=el('div','dz-row');
-      if(nx){var nb=el('button','dz-btn',X.next);nb.type='button';nb.addEventListener('click',function(){close(true);setTimeout(nx,60);});row.appendChild(nb);}
       var home=!/(^|\/)index\.html$|\/$/.test(W.location.pathname)||!!D.getElementById('bl-metro'),mb=null;
+      /* no Modo Jogo, "Siguiente" e "Volver al mapa" levavam ao mesmo lugar (o metro com o trem andando): so o botao do mapa aparece */
+      if(nx&&!home){var nb=el('button','dz-btn',X.next);nb.type='button';nb.addEventListener('click',function(){close(true);setTimeout(nx,60);});row.appendChild(nb);}
       if(home){mb=el('button','dz-btn',X.map);mb.type='button';mb.addEventListener('click',function(){mb.disabled=true;goGameMap();});row.insertBefore(mb,row.firstChild);if(nb)nb.className='dz-btn dz-ghost';}
       var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',X.close);cb.type='button';cb.addEventListener('click',function(){close();});row.appendChild(cb);
       card.appendChild(row);pop.appendChild(card);root.appendChild(pop);

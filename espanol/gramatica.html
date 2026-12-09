@@ -334,6 +334,7 @@ function buildItem(it,id,ex){
   if(ex&&ex.type==='pick')return buildPick(it);
   const inputs=[],A={type:'text',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'};
   let nodes;
+  const exN=it.exN||0;
   if(it.tpl){
     const parts=it.tpl.split('___'),p=el('p',{class:'cloze'});
     let pair=null;

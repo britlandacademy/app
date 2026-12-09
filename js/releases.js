@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.188',d:['9 de dezembro','9 de diciembre'],t:['Mais prático e sem erros','Más práctico y sin errores'],p:['Ao terminar uma lição no Modo Jogo, o bilhete leva direto ao mapa do metrô, e no espanhol os resultados dos exercícios voltam a ser salvos.','Al terminar una lección en el Modo Juego, el billete te lleva directo al mapa del metro, y en español los resultados de los ejercicios vuelven a guardarse.']},
 {v:'2.0.187',d:['9 de dezembro','9 de diciembre'],t:['App mais leve e rápido','App más ligero y rápido'],p:['O app abre mais rápido, principalmente no celular: as páginas ficaram mais leves e carregam com menos espera.','La app abre más rápido, sobre todo en el móvil: las páginas son más ligeras y cargan con menos espera.']},
 {v:'2.0.186',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.185',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
