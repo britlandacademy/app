@@ -386,7 +386,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="sc" id="s-ambassador"><section class="card" aria-labelledby="h-am"><h2 id="h-am">Embaixadores</h2><div id="ambassadorBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-mapa"><section class="card" aria-labelledby="h-mp"><h2 id="h-mp">Mapa</h2><div id="mapaBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-acessos"><section class="card" aria-labelledby="h-ac"><h2 id="h-ac">Acessos</h2><div id="acessosBox" data-noi18n="1"></div></section></div>
-<div class="sc" id="s-prices"><section class="card" aria-labelledby="h-pr"><h2 id="h-pr">Preços e promoções</h2><div id="pricesBox" data-noi18n="1"></div></section></div>
+<div class="sc" id="s-prices"><section class="card" aria-labelledby="h-pr"><h2 id="h-pr">Planos</h2><div class="tp-tabs" id="plTabs" role="tablist" style="position:static"><button type="button" class="tp-tab on" role="tab" aria-selected="true" data-pl="tab">Tabela</button><button type="button" class="tp-tab" role="tab" aria-selected="false" data-pl="sim">Simulador</button></div><div id="pricesBox" data-noi18n="1"></div><div id="simBox" data-noi18n="1" hidden></div></section></div>
 <div class="sc" id="s-fx"><section class="card" aria-labelledby="h-fx"><h2 id="h-fx">Efeitos de carregamento</h2><div id="fxBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-place"><section class="card" aria-labelledby="h-pl"><h2 id="h-pl">Teste de Nivelamento</h2>
   <p class="hint">Link público para enviar a interessados (não precisa de login): <b id="pllink"></b></p>
@@ -404,7 +404,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/stats-admin.js" charset="utf-8"></script>
 <script src="js/loadfx.js"></script>
 <script src="js/fx-admin.js" charset="utf-8"></script>
-<script src="js/pricing-admin.js" charset="utf-8"></script>
+<script src="js/pricing-admin.js" charset="utf-8"></script><script src="js/pricing-sim.js" charset="utf-8"></script>
 <script src="js/acessos-admin.js" charset="utf-8"></script>
 <script src="js/mapa-admin.js" charset="utf-8"></script>
 <script src="js/ambassador-admin.js" charset="utf-8"></script>
@@ -1656,7 +1656,7 @@ const TABS=[
   ['place','Nivelamento'],
   ['content','Conteúdo'],
   ['pay','Pagamentos','payments.html'],
-  ['prices','Preços e promoções'],
+  ['prices','Planos'],
   ['ambassador','Embaixadores'],
   ['notices','Avisos'],
   ['tips','Dicas semanais'],
@@ -1686,6 +1686,7 @@ function setPane(n){HP=n==='agenda'?HP:n;
   document.querySelectorAll('#hmTabs button').forEach(b=>{const on=b.dataset.p===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   const t=$('hmTabs');if(t)t.hidden=n==='agenda';}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#hmTabs button');if(b)setPane(b.dataset.p);});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#plTabs button');if(!b)return;const sim=b.dataset.pl==='sim';$('pricesBox').hidden=sim;$('simBox').hidden=!sim;document.querySelectorAll('#plTabs button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');});});
 function go(k){
   let qn='';{const i=k.indexOf('?');if(i>0){qn=decodeURIComponent((k.slice(i+1).match(/(?:^|&)q=([^&]*)/)||[])[1]||'');k=k.slice(0,i);}}
   if(k!=='more'&&!TABS.some(t=>t[0]===k&&!t[2]))k='home';
@@ -1697,7 +1698,7 @@ function go(k){
   if(k==='notices'&&window.NoticesAdmin)NoticesAdmin.mount($('noticesBox'),{sb:sb,profiles:()=>PROFILES});
   if(k==='tips'&&window.TipsAdmin)TipsAdmin.mount($('tipsBox'),{sb:sb,el:el,profiles:()=>PROFILES});
   if(k==='reviews'&&window.ReviewsAdmin)ReviewsAdmin.mount($('reviewsBox'),{sb:sb,profiles:()=>PROFILES});
-  if(k==='prices'&&window.PricingAdmin)PricingAdmin.mount($('pricesBox'),{sb:sb,el:el});
+  if(k==='prices'){if(window.PricingAdmin)PricingAdmin.mount($('pricesBox'),{sb:sb,el:el});if(window.PricingSim)PricingSim.mount($('simBox'),{sb:sb,el:el,profiles:()=>PROFILES});}
   if(k==='ambassador'&&window.AmbassadorAdmin)AmbassadorAdmin.mount($('ambassadorBox'),{sb:sb,el:el});
   if(k==='mapa'&&window.MapaAdmin)MapaAdmin.mount($('mapaBox'),{sb:sb,el:el});
   if(k==='acessos'&&window.AcessosAdmin)AcessosAdmin.mount($('acessosBox'),{sb:sb,el:el});
@@ -1815,7 +1816,7 @@ function renderMore(h){
   if(!RVQ){RVQ=true;sb.from('student_reviews').select('id',{count:'exact',head:true}).eq('status','pending').then(r=>{if(r&&!r.error&&r.count){RVP=r.count;renderMore(h);}},()=>{});}
   const box=$('moreBox');if(!box)return;box.textContent='';
   box.append(el('h2',{},'Mais'));
-  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Pessoas para chamar','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Preços e promoções','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['mapa','Mapa','De onde são os alunos, quem fez o teste e os visitantes','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
+  [['pay','Pagamentos','Parcelas e cobranças','payments.html',h.over?h.over+' vencida(s)':''],['exams','Exames','Provas, simulados, notas e certificados','',h.rev?h.rev+' para revisar':''],['content','Conteúdo','Textos, verificações, exercícios e áudios','',''],['place','Nivelamento','Pessoas para chamar','',''],['stats','Estatísticas','Erros, uso, PWA, contratos e pagamentos','',''],['today','Atividade de hoje','Quem estudou e quem ainda não','',''],['agenda','Agenda e disponibilidade','Aulas, horários livres e datas bloqueadas','',''],['tips','Dicas semanais','Relatórios dos alunos e avaliações','',''],['reviews','Depoimentos','Aprovar depoimentos de alunos para o site','',RVP?RVP+' para aprovar':''],['prices','Planos','Valores dos planos, descontos e promoções','',''],['acessos','Acessos','Visitas ao site e ao app, países, cliques e orientação da IA','',''],['mapa','Mapa','De onde são os alunos, quem fez o teste e os visitantes','',''],['ambassador','Embaixadores','Indicadores, indicações a confirmar e créditos','',''],
   ['social','Redes sociais','Posts, stories e legendas','',socSoon()?socSoon()+' data(s) em breve':'']].forEach(r=>{
     const x=el(r[3]?'a':'button',r[3]?{class:'mtile',href:r[3]}:{type:'button',class:'mtile',onclick:()=>go(r[0])});
     const ti=el('span',{class:'ti'});ti.append(ico(r[0]));const tx=el('span',{style:'flex:1'},el('b',{},r[1]),el('small',{},r[2]));
