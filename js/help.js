@@ -10,6 +10,7 @@ function cmp(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<3;
 
 var CSS='.g-hdlg.hp{max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch}'+
 '.hp h2{margin:0 0 10px}.hp-tabs{display:flex;gap:6px;margin:0 0 12px}'+
+'.hp-tut{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:6px 14px 6px 8px;min-height:56px;font:inherit;font-weight:700;text-align:left;border-radius:14px;border:2px solid var(--accent,#F5C542);background:transparent;color:var(--ink,inherit);cursor:pointer}.hp-tut img{height:44px;width:auto;flex:none}.hp-tut small{display:block;font-weight:500;opacity:.75;font-size:.82rem}'+
 '.hp-tab{flex:1;min-height:42px;padding:8px 6px;font:inherit;font-weight:700;border-radius:10px;border:2px solid var(--line,#999);background:transparent;color:var(--ink,inherit);cursor:pointer}'+
 '.hp-tab[aria-selected=true]{background:var(--accent,#F5C542);border-color:var(--accent,#F5C542);color:var(--accent-ink,#0B1B33)}'+
 '.hp-sc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}'+
@@ -115,7 +116,6 @@ function open(ctx,tab){
       var row2=el('div',{class:'hp-box',style:'display:flex;align-items:center;gap:12px;flex-wrap:wrap'});
       row2.append(el('span',{class:'g-hint',style:'font-size:.85rem'},T('Siga a escola','Sigue a la escuela')),
         el('a',{class:'g-ig',href:'https://www.instagram.com/britlandacademy/',target:'_blank',rel:'noopener','aria-label':'Instagram @britlandacademy',title:'@britlandacademy',html:null},ctx.insta?ctx.insta():'@'));
-      row2.append(el('button',{type:'button',class:'g-btn ghost',onclick:function(){close();ctx.tour();}},T('Ver o tour','Ver el tour')));
       f.append(row2);return f;
     }
     function show(k){
@@ -123,7 +123,10 @@ function open(ctx,tab){
       body.append(k==='q'?viewQ():k==='n'?viewN():viewC());
     }
     var tabBtns=names.map(function(n){var b=el('button',{type:'button',class:'hp-tab',role:'tab','data-k':n[0],onclick:function(){show(n[0]);}},n[1]);tabs.append(b);return b;});
-    dlg.append(el('h2',{},T('Ajuda','Ayuda')),tabs,body,
+    var tut=el('button',{type:'button',class:'hp-tut',onclick:function(){close();ctx.tour();}});
+    var tim=el('img',{alt:'',draggable:'false',src:(W.BL_BASE||'')+'img/leo/c-thumb'+(ES?'-es':'')+'.webp'});
+    tut.append(tim,el('span',{},T('Ver tutorial','Ver tutorial'),el('small',{},T('O Leo mostra o app em 1 minuto','Leo te muestra la app en 1 minuto'))));
+    dlg.append(el('h2',{},T('Ajuda','Ayuda')),tut,tabs,body,
       el('div',{class:'g-row',style:'justify-content:flex-end;margin-top:12px'},el('button',{type:'button',class:'g-btn ghost',onclick:close},T('Fechar','Cerrar'))));
     ov.append(dlg);ov.addEventListener('click',function(e){if(e.target===ov)close();});D.addEventListener('keydown',kd);D.body.append(ov);show(cur);
   });

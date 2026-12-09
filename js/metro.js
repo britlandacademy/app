@@ -640,6 +640,7 @@ function mount(c,o){
         var destLen=lens[ci];
         if(hasAdv){
           runGlide(lens[prev-1],destLen,Math.min(4200,1500+(cur-prev)*500),true,true);
+          leoMap('c',Math.min(4200,1500+(cur-prev)*500)+1000);
         }else if(qk&&!reduced()){
           runGlide(lens[Math.max(0,ci-2)],destLen,Math.min(1100,450+Math.min(ci,4)*120),false,!!cur);
         }else if(!reduced()&&ci>0){
@@ -652,8 +653,10 @@ function mount(c,o){
         }
       });
     }
+    if(!hasAdv)leoMap('ab',3200);
     onWel(startTrain);onWel(revMsg);onWel(ltMsg);
   }
+  function leoMap(k,ms){setTimeout(function(){try{if(mapEl&&mapEl.isConnected&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
   function medals(){
     var s=streak,doneAll=o.stages&&o.stages[0]?(function(){for(var l=o.stages[0][0];l<=Math.min(o.stages[0][1],max);l++)if(!A.done(l)||l>upto)return false;return true;})():false;
     var perfect=false;for(var k in best)if(best[k]>=0.999)perfect=true;

@@ -16,6 +16,8 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 ["Activate Game Mode", "Ativar o Modo Jogo", "Activar el Modo Juego"],
 ["You can switch it any time in the menu on your picture.", "Você pode ligar e desligar quando quiser no menu da sua foto.", "Puedes activarlo o desactivarlo cuando quieras en el menú de tu foto."],
 ["Let’s get to know the app in 1 minute", "Vamos conhecer o app em 1 minuto", "Vamos a conocer la app en 1 minuto"],
+["Hi! I am Leo", "Oi! Eu sou o Leo", "¡Hola! Soy Leo"],
+["I am Britland’s mascot and I will show you the app in 1 minute. Tap Next to start.", "Sou o mascote da Britland e vou te mostrar o app em 1 minuto. Toque em Próximo para começar.", "Soy la mascota de Britland y te mostraré la app en 1 minuto. Toca Siguiente para empezar."],
 ["I will show where each feature is and what it does. Tap Next to start.", "Vou mostrar onde fica cada recurso e para que ele serve. Toque em Próximo para começar.", "Te mostraré dónde está cada función y para qué sirve. Toca Siguiente para empezar."],
 ["Your study streak", "Sua sequência de estudo", "Tu racha de estudio"],
 ["Studied today? The Lion lights up and your streak goes up. The more days in a row, the better.", "Estudou hoje? O Leão acende e a sequência sobe. Quanto mais dias seguidos, melhor.", "¿Estudiaste hoy? El León se enciende y tu racha sube. Cuantos más días seguidos, mejor."],
