@@ -16,6 +16,9 @@ const STEP = 60;           // horarios oferecidos de hora em hora a partir do in
 const NOTICE_MIN = 60;     // horarios novos so com mais de 1 h de antecedencia
 const CHANGE_MIN = 120;    // aluno remarca / cancela com credito so com mais de 2 h de antecedencia; depois disso o cancelamento conta como aula dada
 const HORIZON_DAYS = 30;   // quantos dias a frente oferecer
+const SYNC_DAYS = 59;      // reposicao com validade (recesso): vai ate onde a agenda ja foi sincronizada (gcal-sync = 60 dias)
+// recesso da escola: ninguem marca aula nestes dias (nao usar availability_blocks: o gcal-sync cancelaria aulas fixas e daria credito)
+const RECESS: [string, string][] = [["2026-12-18", "2027-01-10"]];
 const HOLD_HOURS = 24;     // pedido pendente reserva o horario por 24 h
 const MAX_PENDING_NEW = 3; // pedidos de aula nova pendentes por aluno
 const MAX_FUTURE_SINGLE = 8; // aulas avulsas futuras marcadas por aluno (a confirmacao e automatica)
@@ -78,12 +81,12 @@ const dayStr = (ms: number) => new Date(ms - 3 * 3600e3).toISOString().slice(0, 
 
 type Iv = { s: number; e: number };
 // ---- inicio computeSlots ----
-function computeSlots(opts: { now: number; windows: { weekday: number; start: string; end: string }[]; blocks: string[]; busy: Iv[] }): string[] {
-  const { now, windows, blocks, busy } = opts;
+function computeSlots(opts: { now: number; windows: { weekday: number; start: string; end: string }[]; blocks: string[]; busy: Iv[]; days?: number }): string[] {
+  const { now, windows, blocks, busy, days = HORIZON_DAYS } = opts;
   const out: string[] = [];
-  for (let d = 0; d <= HORIZON_DAYS; d++) {
+  for (let d = 0; d <= days; d++) {
     const day = dayStr(now + d * 86400e3);
-    if (blocks.includes(day)) continue;
+    if (blocks.includes(day) || RECESS.some(([a, b]) => day >= a && day <= b)) continue;
     const wd = new Date(day + "T12:00:00Z").getUTCDay();
     for (const w of windows) {
       if (w.weekday !== wd) continue;
@@ -119,7 +122,7 @@ async function loadBusy(excludeRequest?: string): Promise<Iv[]> {
   for (const r of rq || []) if (r.id !== excludeRequest) busy.push({ s: Date.parse(r.new_start), e: Date.parse(r.new_end) });
   return busy;
 }
-async function freeSlots(excludeRequest?: string) {
+async function freeSlots(excludeRequest?: string, days = HORIZON_DAYS) {
   const { data: av } = await db.from("availability").select("weekday,start_time,end_time");
   const { data: bl } = await db.from("availability_blocks").select("day");
   return computeSlots({
@@ -127,6 +130,7 @@ async function freeSlots(excludeRequest?: string) {
     windows: (av || []).map((a: any) => ({ weekday: a.weekday, start: String(a.start_time).slice(0, 5), end: String(a.end_time).slice(0, 5) })),
     blocks: (bl || []).map((b: any) => String(b.day)),
     busy: await loadBusy(excludeRequest),
+    days,
   });
 }
 const eventOf = (lessonId: string) => lessonId.split(":")[0];
@@ -144,28 +148,65 @@ async function weeklyInfo(uid: string) {
   const { count: pen } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "weekly").eq("status", "pending").gte("created_at", new Date(Date.now() - HOLD_HOURS * 3600e3).toISOString());
   return { limit, used: (act || 0) + (pen || 0) };
 }
+// aulas do aluno na semana (segunda a domingo, Brasilia) da data pedida, contando aulas marcadas e pedidos pendentes
+async function weekCount(uid: string, startMs: number) {
+  const d0 = Date.parse(dayStr(startMs) + "T00:00:00" + TZ_OFFSET), wd = (new Date(dayStr(startMs) + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const ws = d0 - wd * 86400e3, we = ws + 7 * 86400e3;
+  const { count: a } = await db.from("lessons").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("start_at", new Date(ws).toISOString()).lt("start_at", new Date(we).toISOString());
+  const { count: b } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("status", "pending").in("kind", ["new", "makeup"]).gte("new_start", new Date(ws).toISOString()).lt("new_start", new Date(we).toISOString());
+  return (a || 0) + (b || 0);
+}
 const brDay = (iso: string) => new Date(Date.parse(iso) - 3 * 3600e3);
 const WDN = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 // aplica um pedido (remarcar, aula nova, reposicao ou aula fixa) na agenda e no banco. Usado pela decisao do professor e pela confirmacao automatica.
 // reposicao: reserva o credito mais antigo ANTES de criar a aula (a troca so vale se o credito ainda estiver livre)
-async function takeCredit(uid: string): Promise<string | null> {
-  const { data: cc } = await db.from("class_credits").select("id").eq("user_id", uid).is("made_up_at", null).order("cancelled_at").limit(5);
-  for (const c of cc || []) {
-    const { data: got } = await db.from("class_credits").update({ made_up_at: new Date().toISOString() }).eq("id", c.id).is("made_up_at", null).select("id");
-    if (got?.length) return c.id;
-  }
+// credito com use_until (recesso) vale para aulas ate essa data; sem use_until vale dentro dos 30 dias normais
+type Cred = { id: string; use_until: string | null; title?: string | null };
+async function freeCredits(uid: string): Promise<Cred[]> {
+  const { data, error } = await db.from("class_credits").select("id,use_until,title").eq("user_id", uid).is("made_up_at", null).order("cancelled_at").limit(100);
+  if (error) throw new Error("banco: " + error.message);
+  const today = dayStr(Date.now());
+  return (data || []).filter((c: any) => !c.use_until || c.use_until >= today);
+}
+const horizonFor = (cc: Cred[]) => cc.reduce((m, c) => c.use_until ? Math.max(m, Math.min(SYNC_DAYS, Math.round((Date.parse(c.use_until) - Date.parse(dayStr(Date.now()))) / 86400e3))) : m, HORIZON_DAYS);
+const creditsFor = (cc: Cred[], day: string) => cc.filter((c) => day <= (c.use_until || dayStr(Date.now() + HORIZON_DAYS * 86400e3)));
+async function lockCredit(id: string) {
+  const { data } = await db.from("class_credits").update({ made_up_at: new Date().toISOString() }).eq("id", id).is("made_up_at", null).select("id");
+  return !!data?.length;
+}
+async function takeCredit(uid: string, day: string): Promise<Cred | null> {
+  const all = await freeCredits(uid);
+  // primeiro os que vencem (recesso), depois os mais antigos; o professor pode usar qualquer um
+  const cc = creditsFor(all, day).sort((a, b) => (a.use_until || "9").localeCompare(b.use_until || "9"));
+  for (const c of cc) if (await lockCredit(c.id)) return c;
   return null;
 }
-async function applyRequest(r: any, link: any, reqId?: string, needCredit = false): Promise<{ ok: boolean; error?: string }> {
+// reposicao do recesso marcada em turma (titulo "Turma: ..."): um marca e vale para todos que ainda tem aula a repor
+async function takePartners(uid: string, title: string, day: string) {
+  const { data } = await db.from("class_credits").select("id,user_id").eq("note", "recesso").eq("title", title).neq("user_id", uid).is("made_up_at", null).gte("use_until", day).limit(100);
+  const out: { id: string; user_id: string }[] = [];
+  for (const c of data || []) if (!out.some((o) => o.user_id === c.user_id) && await lockCredit(c.id)) out.push(c);
+  return out;
+}
+async function applyRequest(r: any, link: any, reqId?: string, needCredit = false): Promise<{ ok: boolean; error?: string; event?: string; partners?: string[] }> {
   if (r.kind !== "makeup") return await doApply(r, link, reqId);
-  const credit = await takeCredit(r.user_id);
+  const day = dayStr(Date.parse(r.new_start));
+  const credit = await takeCredit(r.user_id, day);
   if (!credit && needCredit) return { ok: false, error: "no_credit" };
   let done = false;
-  try { const res = await doApply(r, link, reqId); done = res.ok; return res; }
-  finally { if (!done && credit) await db.from("class_credits").update({ made_up_at: null }).eq("id", credit); }
+  let others: { id: string; user_id: string }[] = [];
+  const group = credit?.title?.startsWith("Turma: ") ? credit.title.slice(7) : "";
+  try {
+    if (group) others = await takePartners(r.user_id, credit!.title!, day);
+    const partners = others.map((o) => o.user_id);
+    const res = await doApply(r, link, reqId, partners.length ? { name: group, ids: partners } : undefined); done = res.ok;
+    if (res.ok && credit && res.event) await db.from("class_credits").update({ used_event: res.event }).in("id", [credit.id, ...others.map((o) => o.id)]);
+    return { ...res, partners };
+  }
+  finally { if (!done && credit) await db.from("class_credits").update({ made_up_at: null }).in("id", [credit.id, ...others.map((o) => o.id)]); }
 }
-async function doApply(r: any, link: any, reqId?: string): Promise<{ ok: boolean; error?: string }> {
+async function doApply(r: any, link: any, reqId?: string, group?: { name: string; ids: string[] }): Promise<{ ok: boolean; error?: string; event?: string }> {
   const now = new Date().toISOString();
   const s = Date.parse(r.new_start), e = Date.parse(r.new_end);
   const busy = await loadBusy(reqId);
@@ -184,6 +225,11 @@ async function doApply(r: any, link: any, reqId?: string): Promise<{ ok: boolean
   const { data: st } = await db.from("profiles").select("name,email,country,tz,course,lessons_upto,lessons_auto,auto_release").eq("id", r.user_id).maybeSingle();
   const ev: any = { summary: st ? evTitle(st, r.kind) : "Aula", start: { dateTime: r.new_start }, end: { dateTime: r.new_end }, location: ZOOM, description: evDesc(st, r.kind, r.new_start), reminders: REMINDER };
   if (st?.email) ev.attendees = [{ email: st.email }];
+  if (group) {
+    const { data: ps } = await db.from("profiles").select("email").in("id", group.ids);
+    ev.attendees = [...(ev.attendees || []), ...(ps || []).filter((p: any) => p.email).map((p: any) => ({ email: p.email }))];
+    ev.summary = flagEmoji(flagCode(st)) + " " + group.name + " (reposição)";
+  }
   if (r.kind === "weekly") { ev.start.timeZone = "America/Sao_Paulo"; ev.end.timeZone = "America/Sao_Paulo"; ev.recurrence = ["RRULE:FREQ=WEEKLY"]; }
   const cr = await fetch(calUrl(link) + "?sendUpdates=none", { method: "POST", headers: H, body: JSON.stringify(ev) });
   if (!cr.ok) throw new Error("agenda: " + cr.status);
@@ -197,8 +243,8 @@ async function doApply(r: any, link: any, reqId?: string): Promise<{ ok: boolean
     for (const i of inst) if (i.status !== "cancelled" && i.start?.dateTime) await db.from("lessons").upsert({ id: i.id + ":" + r.user_id, user_id: r.user_id, title: ev.summary, start_at: i.start.dateTime, end_at: i.end.dateTime, meet_url: ZOOM, is_group: false, updated_at: now });
     return { ok: true };
   }
-  await db.from("lessons").upsert({ id: c.id + ":" + r.user_id, user_id: r.user_id, title: ev.summary, start_at: r.new_start, end_at: r.new_end, meet_url: ZOOM, is_group: false, updated_at: now });
-  return { ok: true };
+  for (const u of [r.user_id, ...(group?.ids || [])]) await db.from("lessons").upsert({ id: c.id + ":" + u, user_id: u, title: ev.summary, start_at: r.new_start, end_at: r.new_end, meet_url: ZOOM, is_group: !!group, updated_at: now });
+  return { ok: true, event: c.id };
 }
 
 Deno.serve(async (req) => {
@@ -221,7 +267,12 @@ Deno.serve(async (req) => {
   try {
     if (action === "slots") {
       const wk = await weeklyInfo(uid);
-      return json({ ok: true, slots: await freeSlots(), dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
+      let slots: string[];
+      if (body.kind === "makeup") {
+        const cc = await freeCredits(uid);
+        slots = (await freeSlots(undefined, horizonFor(cc))).filter((s) => me?.is_admin || creditsFor(cc, dayStr(Date.parse(s))).length);
+      } else slots = await freeSlots();
+      return json({ ok: true, slots, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
     }
 
     if (action === "request") {
@@ -229,7 +280,13 @@ Deno.serve(async (req) => {
       const weekly = !!body.weekly && kind === "new";
       const start = Date.parse(String(body.start || ""));
       if (!["reschedule", "new", "makeup"].includes(kind) || !start) return json({ ok: false, error: "bad_request" }, 400);
-      const slots = await freeSlots();
+      const cc = kind === "new" ? [] : await freeCredits(uid);
+      const slots = await freeSlots(undefined, kind === "new" ? HORIZON_DAYS : horizonFor(cc));
+      if (kind === "reschedule" && start > Date.now() + (HORIZON_DAYS + 1) * 86400e3) {
+        // alem dos 30 dias so uma reposicao com validade pode ser remarcada
+        const { data: u } = await db.from("class_credits").select("use_until").eq("user_id", uid).eq("used_event", eventOf(String(body.lesson_id || ""))).not("use_until", "is", null).limit(1);
+        if (!u?.length) return json({ ok: false, error: "slot_taken" });
+      }
       if (!slots.some((s) => Date.parse(s) === start)) return json({ ok: false, error: "slot_taken" });
       let old_start: string | null = null, lesson_id: string | null = null;
       if (kind === "reschedule") {
@@ -239,19 +296,24 @@ Deno.serve(async (req) => {
         if (Date.parse(l.start_at) - Date.now() <= CHANGE_MIN * MIN) return json({ ok: false, error: "too_late" });
         const { count } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").eq("lesson_id", l.id);
         if (count) return json({ ok: false, error: "already_pending" });
+        const { data: u } = await db.from("class_credits").select("use_until").eq("user_id", uid).eq("used_event", eventOf(l.id)).not("use_until", "is", null).limit(1);
+        if (u?.length && dayStr(start) > u[0].use_until) return json({ ok: false, error: "after_limit" });
         old_start = l.start_at; lesson_id = l.id;
       } else {
         const { count } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").neq("kind", "reschedule").eq("user_id", uid);
         if ((count || 0) >= MAX_PENDING_NEW) return json({ ok: false, error: "too_many" });
-        if (!weekly && !me?.is_admin) { // instancias de aula fixa tem "_" no id e nao contam
+        if (kind === "new" && !weekly && !me?.is_admin) { // reposicoes sao limitadas pelos creditos; instancias de aula fixa tem "_" no id e nao contam
           const { data: fl, error: fe } = await db.from("lessons").select("id").eq("user_id", uid).eq("is_group", false).gt("start_at", new Date().toISOString()).limit(500);
           if (fe) throw new Error("banco: " + fe.message);
           if ((fl || []).filter((x: any) => !eventOf(x.id).includes("_")).length >= MAX_FUTURE_SINGLE) return json({ ok: false, error: "max_booked" });
         }
+        if (kind === "new" && !weekly && !me?.is_admin) { // alem das aulas da semana so com aula a repor (credito)
+          const wk = await weeklyInfo(uid);
+          if (await weekCount(uid, start) >= wk.limit) return json({ ok: false, error: "week_full", limit: wk.limit });
+        }
         if (kind === "makeup") { // reposicao: precisa de credito livre (aulas a repor)
-          const { count: cr } = await db.from("class_credits").select("id", { count: "exact", head: true }).eq("user_id", uid).is("made_up_at", null);
           const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").eq("kind", "makeup").eq("user_id", uid);
-          if ((cr || 0) <= (pn || 0)) return json({ ok: false, error: "no_credit" });
+          if (creditsFor(cc, dayStr(start)).length <= (pn || 0) && !me?.is_admin) return json({ ok: false, error: "no_credit" });
         }
       }
       const row: any = { user_id: uid, kind, lesson_id, old_start, new_start: new Date(start).toISOString(), new_end: new Date(start + DUR * MIN).toISOString() };
@@ -268,7 +330,8 @@ Deno.serve(async (req) => {
       const res = await applyRequest(row, link, undefined, !me?.is_admin);
       if (!res.ok) return json({ ok: false, error: res.error === "no_credit" ? "no_credit" : "slot_taken" });
       await db.from("lesson_requests").insert({ ...row, status: "approved", decided_at: new Date().toISOString() });
-      await tNote(uid, kind === "reschedule" ? " remarcou a aula de " + fmtP(old_start!) + " para " + fmtP(start) : kind === "makeup" ? " marcou uma reposição: " + fmtP(start) : " marcou uma aula nova: " + fmtP(start));
+      for (const u of res.partners || []) await sNote(u, String(me?.name || "Seu colega").trim().split(/\s+/)[0] + " marcou a reposição da turma: " + fmtP(start) + ". Ela já está na sua agenda.");
+      await tNote(uid, kind === "reschedule" ? " remarcou a aula de " + fmtP(old_start!) + " para " + fmtP(start) : kind === "makeup" ? " marcou uma reposição" + (res.partners?.length ? " da turma" : "") + ": " + fmtP(start) : " marcou uma aula nova: " + fmtP(start));
       return json({ ok: true, auto: true });
     }
 
@@ -290,7 +353,9 @@ Deno.serve(async (req) => {
         const dr = await fetch(calUrl(link, "/" + encodeURIComponent(eventOf(l.id))) + "?sendUpdates=none", { method: "DELETE", headers: { Authorization: "Bearer " + tok } });
         if (!dr.ok && dr.status !== 404 && dr.status !== 410) throw new Error("agenda: " + dr.status);
         await db.from("lessons").delete().eq("id", l.id);
-        await db.from("class_credits").insert({ user_id: uid, event_id: eventOf(l.id), title: l.title, class_at: l.start_at, note: "aluno" });
+        // se a aula cancelada era uma reposicao com validade (recesso), o mesmo credito volta, com a mesma validade
+        const { data: back } = await db.from("class_credits").update({ made_up_at: null, used_event: null }).eq("user_id", uid).eq("used_event", eventOf(l.id)).not("use_until", "is", null).select("id");
+        if (!back?.length) await db.from("class_credits").insert({ user_id: uid, event_id: eventOf(l.id), title: l.title, class_at: l.start_at, note: "aluno" });
       }
       await db.from("lesson_requests").update({ status: "rejected", decided_at: new Date().toISOString() }).eq("status", "pending").eq("lesson_id", l.id);
       await db.from("lesson_requests").insert({ user_id: uid, kind: "cancel", lesson_id: l.id, old_start: l.start_at, new_start: l.start_at, new_end: l.end_at, status: "approved", decided_at: new Date().toISOString() });

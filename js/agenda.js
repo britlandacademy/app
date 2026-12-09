@@ -80,6 +80,14 @@ var S={
  mkBook:{en:'Marcar reposição',pt:'Marcar reposição',es:'Reservar una reposición'},
  mkCnt:{en:'{0} to make up',pt:'{0} aula(s) a repor',es:'{0} por reponer'},
  mkReq:{en:'Reposição',pt:'Reposição',es:'Reposición'},
+ rcT:{en:'Break make-up',pt:'Reposição do recesso',es:'Reposición del receso'},
+ rcS:{en:'{0} lessons · book them before or after the break',pt:'{0} aulas · escolha antes ou depois da pausa',es:'{0} clases · elige antes o después de la pausa'},
+ rcG:{en:'{0} lessons · group booking: one books for everyone',pt:'{0} aulas · em turma: um marca e vale para todos',es:'{0} clases · en grupo: uno reserva y vale para todos'},
+ rcB:{en:'Before',pt:'Antes',es:'Antes'},rcO:{en:'Break',pt:'Recesso',es:'Receso'},rcA:{en:'After',pt:'Depois',es:'Después'},
+ rcU:{en:'until 17/12',pt:'até 17/12',es:'hasta 17/12'},rcR:{en:'18/12 to 10/01',pt:'18/12 a 10/01',es:'18/12 al 10/01'},rcL:{en:'11/01 to 10/02',pt:'11/01 a 10/02',es:'11/01 al 10/02'},
+ rcC:{en:'{0} of {1} booked',pt:'{0} de {1} marcadas',es:'{0} de {1} reservadas'},
+ eWkF:{en:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',pt:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',es:'Ya tienes todas las clases de esta semana. Las clases extra solo como reposición.'},
+ eAfter:{en:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',pt:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',es:'Esta reposición del receso vale hasta el 10/02. Elige una fecha hasta ese día.'},
  eCred:{en:'Você não tem aulas a repor.',pt:'Você não tem aulas a repor.',es:'No tienes clases por reponer.'},
  newReq:{en:'New lesson',pt:'Aula nova',es:'Clase nueva'},
  dis:{en:'Dismiss',pt:'Dispensar',es:'Descartar'},
@@ -130,7 +138,7 @@ var CSS='.ag{margin:14px 0;font:inherit}.ag h2{font-size:1.05rem;margin:0 0 4px}
 '.ag-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;text-align:center}.ag-gw{font-size:.8rem;opacity:.7;padding:4px 0}.ag-gd{border:0;background:none;color:inherit;font:inherit;padding:9px 0;margin:1px;border-radius:12px}.ag-gd.off{opacity:.3}.ag-gd.has{border:1px solid #c9a13b;cursor:pointer}.ag-gd.has:hover{background:rgba(201,161,59,.3)}.ag-shnote{text-align:center}'+
 '.ag-day{display:flex;flex-direction:column;gap:8px}.ag-chips{display:flex;gap:8px;flex-wrap:wrap}.ag-chip{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.4));background:var(--card,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer}.ag-chip.on{border:2px solid #c9a23a;background:rgba(201,162,58,.25);font-weight:700}'+
 '.ag-tap{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.ag-chev{font-size:1.6rem;opacity:.6}.ag-two{flex-wrap:nowrap}.ag-two .ag-btn{flex:1;min-height:46px}.ag-rej{color:#b4532f!important;border-color:var(--line,#c9a23a)!important}.ag-ln{font-size:.9rem}.ag-go{width:100%;min-height:54px;font-size:.95rem}.ag-m{min-height:1.2em}.ag-ok{background:#58cc02;border-bottom-color:#3f9a00}.ag-row .ag-m{min-height:0;margin:0}';
-var CSS2='.ag-mn{display:flex;align-items:center;justify-content:space-between;gap:8px}.ag-mn b{font:700 1.05rem Georgia,serif}.ag-gd.has{background:rgba(201,162,58,.16);color:#f0c36a;font-weight:700}.ag-gd.on{background:#c9a23a;color:#1b1400!important;border-color:#c9a23a}.ag-gd.td{box-shadow:inset 0 0 0 2px rgba(201,162,58,.6)}.ag-hg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ag-hg .ag-chip{padding:0;width:100%}.ag-rep{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--card,rgba(127,127,127,.1));border-radius:16px;padding:12px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}.ag-rep[disabled]{opacity:.5;cursor:default}.ag-rep b{display:block}.ag-rep small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.ag-tg{width:48px;height:28px;border-radius:99px;background:#27407a;position:relative;flex:none;transition:background .2s}.ag-tg:after{content:\'\';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s,background .2s}.ag-tg.on{background:#c9a23a}.ag-tg.on:after{left:23px;background:#0b1733}.ag-wn{display:flex;gap:8px;align-items:flex-start;background:#fbf3dc;color:#0b1733;border:1px solid #e3cf94;border-radius:12px;padding:9px 11px;font-size:.8rem;line-height:1.35}.ag-wn svg{flex:none;color:#8f6f16;margin-top:1px}.ag-wb{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:rgba(201,162,58,.22);color:#f0c36a;font:700 .68rem system-ui;letter-spacing:.04em;vertical-align:middle}.ag-ds{font:700 1rem Georgia,serif;margin:2px 0 0}@media (prefers-reduced-motion:reduce){.ag-tg,.ag-tg:after{transition:none}}';
+var CSS2='.ag-tl{display:flex;gap:6px;flex:1 1 100%}.ag-tl div{flex:1;min-width:0;border-radius:12px;padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:3px;font-size:.8rem;border:2px solid var(--line,rgba(127,127,127,.35))}.ag-tl .on{border-color:#c9a23a}.ag-tl .past{opacity:.45}.ag-tl .off{background:repeating-linear-gradient(45deg,rgba(127,127,127,.22) 0 6px,transparent 6px 12px)}.ag-dots{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 1 100%}.ag-dots s{width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid #c9a23a}.ag-dots s.on{background:#c9a23a}.ag-mn{display:flex;align-items:center;justify-content:space-between;gap:8px}.ag-mn b{font:700 1.05rem Georgia,serif}.ag-gd.has{background:rgba(201,162,58,.16);color:#f0c36a;font-weight:700}.ag-gd.on{background:#c9a23a;color:#1b1400!important;border-color:#c9a23a}.ag-gd.td{box-shadow:inset 0 0 0 2px rgba(201,162,58,.6)}.ag-hg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ag-hg .ag-chip{padding:0;width:100%}.ag-rep{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--card,rgba(127,127,127,.1));border-radius:16px;padding:12px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}.ag-rep[disabled]{opacity:.5;cursor:default}.ag-rep b{display:block}.ag-rep small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.ag-tg{width:48px;height:28px;border-radius:99px;background:#27407a;position:relative;flex:none;transition:background .2s}.ag-tg:after{content:\'\';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s,background .2s}.ag-tg.on{background:#c9a23a}.ag-tg.on:after{left:23px;background:#0b1733}.ag-wn{display:flex;gap:8px;align-items:flex-start;background:#fbf3dc;color:#0b1733;border:1px solid #e3cf94;border-radius:12px;padding:9px 11px;font-size:.8rem;line-height:1.35}.ag-wn svg{flex:none;color:#8f6f16;margin-top:1px}.ag-wb{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:rgba(201,162,58,.22);color:#f0c36a;font:700 .68rem system-ui;letter-spacing:.04em;vertical-align:middle}.ag-ds{font:700 1rem Georgia,serif;margin:2px 0 0}@media (prefers-reduced-motion:reduce){.ag-tg,.ag-tg:after{transition:none}}';
 function css(){if(document.getElementById('ag-css'))return;var s=document.createElement('style');s.id='ag-css';s.textContent=CSS+CSS2;document.head.appendChild(s);}
 
 /* ---------- student card ---------- */
@@ -139,7 +147,7 @@ function fmtDay(iso){try{var t=new Intl.DateTimeFormat(loc(),{weekday:'long',day
 function fmtS(iso){try{var w=new Intl.DateTimeFormat(loc(),{weekday:'short'}).format(new Date(iso)).replace('.','');w=w.charAt(0).toUpperCase()+w.slice(1);return w+', '+new Intl.DateTimeFormat(loc(),{day:'2-digit',month:'2-digit'}).format(new Date(iso))+' · '+fmtT(iso);}catch(e){return iso;}}
 function fmtFull(iso){return fmtDay(iso)+' · '+fmtT(iso);}
 function tzName(){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}return z.replace(/_/g,' ');}
-function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),max_booked:T('eMax'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL')}[c]||T('fail');}
+function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),max_booked:T('eMax'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL'),week_full:T('eWkF'),after_limit:T('eAfter')}[c]||T('fail');}
 function icsT(iso){return new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
 function icsE(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
 function icsOf(x){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Britland Academy//Aulas//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+String(x.id).replace(/[^A-Za-z0-9:_-]/g,'')+'@britlandacademy','DTSTAMP:'+icsT(new Date().toISOString()),'DTSTART:'+icsT(x.start_at),'DTEND:'+icsT(x.end_at),'SUMMARY:'+icsE(x.title||'Britland Academy'),'DESCRIPTION:'+icsE('Britland Academy'+(x.meet_url?'\n'+x.meet_url:'')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(x.title||'Aula'),'TRIGGER:-PT15M','END:VALARM'];
@@ -147,11 +155,24 @@ function icsOf(x){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Britland Aca
 function gcalLink(x){return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.title||'Britland Academy')+'&dates='+icsT(x.start_at)+'/'+icsT(x.end_at)+'&details='+encodeURIComponent('Britland Academy'+(x.meet_url?'\n'+x.meet_url:''))+(x.meet_url?'&location='+encodeURIComponent(x.meet_url):'');}
 function mount(box,ctx){
   if(!box||!window.Gate||!Gate.sb||!ctx||!ctx.user)return;
-  css();var tm=null,sb=Gate.sb,uid=ctx.user.id,HOUR=3600000,H2=7200000,ov=null,CRN=0,SER=[];
+  css();var tm=null,sb=Gate.sb,uid=ctx.user.id,HOUR=3600000,H2=7200000,ov=null,CRN=0,RC=null,SER=[];
   window.Agenda.reschedule=function(x){book('reschedule',x);};
   function lessons(){return sb.from('lessons').select('id,title,start_at,end_at,meet_url,is_group').eq('user_id',uid).gte('end_at',new Date().toISOString()).order('start_at').limit(6).then(function(r){return ((r&&r.data)||[]).map(function(x){x.meet_url=x.meet_url||'https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09';if(/zoom\.us\/j\/2447679341(?!\?pwd)/.test(x.meet_url))x.meet_url='https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09';return x;});},function(){return [];});}
   function requests(){var since=new Date(Date.now()-3*86400000).toISOString();return sb.from('lesson_requests').select('id,kind,lesson_id,new_start,status,created_at').eq('user_id',uid).neq('kind','cancel').gte('created_at',since).order('created_at',{ascending:false}).limit(10).then(function(r){return (r&&r.data)||[];},function(){return [];});}
-  function credits(){try{return Promise.resolve(sb.from('class_credits').select('id').eq('user_id',uid).is('made_up_at',null)).then(function(r){CRN=((r&&r.data)||[]).length;},function(){});}catch(e){return Promise.resolve();}}
+  function credits(){try{return Promise.resolve(sb.from('class_credits').select('id,title,note,made_up_at,use_until').eq('user_id',uid)).then(function(r){
+    var all=(r&&r.data)||[],today=dayKey(new Date().toISOString());
+    CRN=all.filter(function(c){return !c.made_up_at&&(!c.use_until||c.use_until>=today);}).length;
+    var rc=all.filter(function(c){return c.note==='recesso'&&c.use_until>=today;});
+    RC=rc.length?{g:/^Turma: /.test(rc[0].title||''),n:rc.length,done:rc.filter(function(c){return !!c.made_up_at;}).length,free:rc.filter(function(c){return !c.made_up_at;}).length}:null;
+  },function(){});}catch(e){return Promise.resolve();}}
+  function recessCard(){
+    var c=el('div','ag-row ag-rc'),d=el('div');d.style.flex='1 1 100%';d.appendChild(el('b','',T('rcT')));d.appendChild(el('small','',T(RC.g?'rcG':'rcS',RC.n)));c.appendChild(d);
+    var tl=el('div','ag-tl'),before=dayKey(new Date().toISOString())<='2026-12-17';
+    [['rcB','rcU',before?'on':'past'],['rcO','rcR','off'],['rcA','rcL','on']].forEach(function(p){var x=el('div',p[2]);x.appendChild(el('b','',T(p[0])));x.appendChild(el('span','',T(p[1])));tl.appendChild(x);});
+    c.appendChild(tl);
+    var ds=el('div','ag-dots');for(var i=0;i<RC.n;i++)ds.appendChild(el('s',i<RC.done?'on':''));ds.appendChild(el('small','',T('rcC',RC.done).replace('{1}',RC.n)));c.appendChild(ds);
+    return c;
+  }
   function series(){try{return Promise.resolve(sb.from('lesson_series').select('id,gcal_event_id,weekday').eq('user_id',uid).eq('status','active')).then(function(r){SER=(r&&r.data)||[];},function(){});}catch(e){return Promise.resolve();}}
   function serOf(x){var b=String(x.id).split(':')[0].replace(/_\d{8}T\d{6}Z$/,'');return SER.filter(function(q){return q.gcal_event_id===b;})[0]||null;}
   function reload(){return Promise.all([lessons(),requests(),credits(),series()]).then(function(v){draw(v[0],v[1]);});}
@@ -194,7 +215,9 @@ function mount(box,ctx){
     pend.filter(function(q){return q.kind==='new'||q.kind==='makeup'||q.kind==='weekly';}).forEach(function(q){
       var r=el('div','ag-row'),d=el('div');d.style.flex='1';d.appendChild(el('b','',fmtFull(q.new_start)));d.appendChild(el('small','',T(q.kind==='makeup'?'mkReq':q.kind==='weekly'?'wkReq':'newReq')));r.appendChild(d);
       r.appendChild(el('span','ag-pill',T('pend')));w.appendChild(r);});
-    if(CRN>0){var cs=el('div','ag-row');var cd=el('div');cd.style.flex='1';cd.appendChild(el('b','',T('mkCnt',CRN)));cs.appendChild(cd);w.appendChild(cs);}
+    if(RC)w.appendChild(recessCard());
+    var other=CRN-(RC?RC.free:0);
+    if(other>0){var cs=el('div','ag-row');var cd=el('div');cd.style.flex='1';cd.appendChild(el('b','',T('mkCnt',other)));cs.appendChild(cd);w.appendChild(cs);}
     var nb=el('button','ag-btn',T(CRN>0?'mkBook':'bNew'));nb.type='button';nb.onclick=function(){book(CRN>0?'makeup':'new',null);};
     var a2=el('div','ag-acts');a2.appendChild(nb);w.appendChild(a2);
     box.appendChild(w);
@@ -213,7 +236,7 @@ function mount(box,ctx){
   function info(lbl,val){var c=el('div','ag-info');c.appendChild(el('span','ag-lbl',lbl));c.appendChild(el('b','',val));return c;}
 
   var CALSVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor"/></svg>';
-  function hourly(slots){var n=new Date(),lim=new Date(n.getFullYear(),n.getMonth()+2,1).getTime(),out=[];
+  function hourly(slots,far){var n=new Date(),lim=far?Infinity:new Date(n.getFullYear(),n.getMonth()+2,1).getTime(),out=[];
     slots.forEach(function(iso){var t=new Date(iso);if(t.getMinutes()!==0||t.getTime()>=lim)return;out.push(iso);});
     return out;}
   function wdShort(d){try{return new Intl.DateTimeFormat(loc(),{weekday:'short'}).format(d).replace('.','').toUpperCase();}catch(e){return '';}}
@@ -223,11 +246,11 @@ function mount(box,ctx){
   function wdLong(iso){try{return new Intl.DateTimeFormat(loc(),{weekday:'long'}).format(new Date(iso));}catch(e){return '';}}
   function book(kind,lesson){
     var body=el('div','ag-ovb');body.appendChild(el('p','ag-s',T('busy')));sheet(kind!=='reschedule'?T(kind==='makeup'?'mkBook':'bNew'):T('rsT'),body);
-    sb.functions.invoke('gcal-book',{body:{action:'slots'}}).then(function(r){
+    sb.functions.invoke('gcal-book',{body:{action:'slots',kind:kind}}).then(function(r){
       var slots=(r&&r.data&&r.data.slots)||[];body.textContent='';
       if(kind==='reschedule')body.appendChild(info(T('bCur'),fmtFull(lesson.start_at)+' – '+fmtT(lesson.end_at)));
       if(!slots.length){body.appendChild(el('p','ag-s',T('bNoSlots')));return;}
-      slots=hourly(slots);
+      slots=hourly(slots,kind==='makeup');
       if(!slots.length){body.appendChild(el('p','ag-s',T('bNoSlots')));return;}
       var days={},order=[];slots.forEach(function(iso){var k=dayKey(iso);if(!days[k]){days[k]=[];order.push(k);}days[k].push(iso);});
       var sel=null,selDay=null,rep=false,dur=(r.data.dur||50),wkOk=kind==='new'&&(r.data.weekly_used||0)<(r.data.weekly_limit||1),wkLim=r.data.weekly_limit||1;

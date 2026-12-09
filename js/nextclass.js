@@ -68,7 +68,7 @@ function loadData(sb,ev,deps){
       sb.from('invite_state').select('vkey,idx,updated_at').like('vkey',u[0]+':%'),
       sb.from('invite_sent').select('status,via,kind').eq('event_key',base+'|'+new Date(ev.start_at).toISOString()),
       sb.from('lessons').select('start_at').eq('user_id',u[0]).gte('start_at',new Date().toISOString()).lt('start_at',new Date(Date.now()+35*864e5).toISOString()).limit(60),
-      sb.from('class_credits').select('user_id').in('user_id',u).is('made_up_at',null),
+      sb.from('class_credits').select('user_id').in('user_id',u).is('made_up_at',null).or('use_until.is.null,use_until.gte.'+new Date().toISOString().slice(0,10)),
       sb.from('exam_release').select('user_id,released_at').in('user_id',u).gte('released_at',new Date(Date.now()-14*864e5).toISOString()),
       sb.from('certificates').select('user_id,completed_on').in('user_id',u).gte('completed_on',new Date(Date.now()-7*864e5).toISOString().slice(0,10)),
       sb.from('availability_blocks').select('day').gte('day',new Date().toISOString().slice(0,10)).lte('day',new Date(Date.now()+10*864e5).toISOString().slice(0,10)).order('day')
