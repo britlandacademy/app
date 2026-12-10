@@ -128,7 +128,7 @@ var LDCSS='.g-ld{display:flex;flex-direction:column;align-items:center;justify-c
 '@keyframes gLd{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 4px var(--ld,#F5C542));opacity:.88}50%{transform:scale(1.04);filter:drop-shadow(0 0 20px var(--ld,#F5C542));opacity:1}}'+
 '@keyframes gBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}'+
 '.bl-sk{display:block;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.16),rgba(128,128,128,.30),rgba(128,128,128,.16));background-size:200% 100%;animation:gSk 1.4s ease-in-out infinite}'+
-'.g-ldp{position:relative;width:min(78vw,300px);aspect-ratio:300/440;margin:0 auto}.g-ldp img{position:absolute;left:22%;top:37.5%;width:56%;height:auto}.g-ldp .bar{position:absolute;left:25%;top:89.02%;width:50%;height:2px;margin:0}'+
+'.g-ldp{position:relative;width:min(78vw,300px);aspect-ratio:300/440;margin:0 auto}.g-ldp img{position:absolute;left:22%;top:37.5%;width:56%;height:auto;animation:none;filter:none}.g-ldp .bar{position:absolute;left:25%;top:89.02%;width:50%;height:2px;margin:0}'+
 '@keyframes gSk{0%{background-position:200% 0}100%{background-position:-200% 0}}'+
 '@media(prefers-reduced-motion:reduce){.g-ld img,.g-ld .bar i,.bl-sk{animation:none}}';
 var LD=null,LDP=0;
@@ -148,7 +148,7 @@ function ldMount(){
 function ldEnd(cb){if(!LD){cb();return;}var d=false,go=function(){if(d)return;d=true;try{LD.destroy();}catch(e){}LD=null;cb();};LD.finish(go);setTimeout(go,1700);}
 function loadingView(){
   var o=showOverlay();o.setAttribute('aria-label','Loading');o.setAttribute('aria-busy','true');
-  var sh=el('img',{src:(window.BL_BASE||'')+'img/britland-shield.svg',alt:''}),br=el('div',{class:'bar'},el('i',{}));/* same box as the gold animation (loadfx.js, 300x440): when it takes over, nothing moves */
+  var sh=el('img',{src:(window.BL_BASE||'')+'img/britland-shield.png',alt:''}),br=el('div',{class:'bar'},el('i',{}));/* same box as the gold animation (loadfx.js, 300x440): when it takes over, nothing moves */
   o.append(el('div',{class:'g-ld',role:'status'},ldOn()?el('div',{class:'g-ldp'},sh,br):sh,ldOn()?null:br));
   ldProg(.08);try{ldMount();}catch(e){}
 }
@@ -912,7 +912,7 @@ function tourPt(root){
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,l=[];while(n=w.nextNode())l.push(n);
   l.forEach(function(x){var s=x.nodeValue,c=s.trim();if(!c)return;var r=I18N.pt(c);if(r!==c)x.nodeValue=s.replace(c,r);});
 }
-function tourSeenKey(){return 'bl-tour1-'+user.id;}
+function tourSeenKey(){return 'bl-tour2-'+user.id;}
 function tourMaybe(){
   var force=location.hash==='#tour';
   if(!force){try{if(localStorage.getItem(tourSeenKey()))return;}catch(e){return;}}
@@ -947,17 +947,17 @@ function startTour(force){
   S.push({h:'7 days in a row: the golden Lion',p:['After a full week the Lion turns gold, glows and roars to celebrate. Then come more weeks, the month and the year.','You have 1 freeze per week, so a missed day does not break your streak.'],sel:['#streak'],lion:7});
   S.push({h:'Class ranking',p:['See who is studying every day. Tap “Class ranking” to open the list. Your name appears highlighted.'],sel:['#streak .sk-r','#streak']});
   S.push({h:'What to do today',p:['This is your path for the day. The bar shows your progress and the Continue button goes straight to what is most behind.'].concat(SP?[]:['If you only do one kind of activity, the app warns you.']),sel:['#today']});
-  S.push({h:'Lessons',p:['Read each lesson and listen to the audio. It also works offline after you open a lesson once.'],sel:['a.card[href="lessons.html"]']});
+  S.push({h:'Lessons',p:['Read each lesson and listen to the audio. It also works offline after you open a lesson once.'],sel:['a.card[href^="lessons.html"]']});
   if(SP){
-    S.push({h:'Review exercises',p:['Do the review exercises from the book. When you get one wrong, the app explains why.'],sel:['a.card[href="check.html"]']});
+    S.push({h:'Review exercises',p:['Do the review exercises from the book. When you get one wrong, the app explains why.'],sel:['a.card[href^="check.html"]']});
     S.push({h:'Gramática',p:['Read the theory of each unit and do its exercises.'],sel:['a.card[href="gramatica.html"]']});
     S.push({h:'DELE',p:['Prepare for the DELE exam, levels A1 to C2.'],sel:['a.card[href="dele.html"]']});
   }else{
-    S.push({h:'The three activities',p:['Always do all three: Lesson Checks (the questions from the book), Grammar Exercises and Workbook (pictures, matching, reading and dictation). When you get one wrong, the app explains why.'],sel:['a.card[href="exercises.html"]','a.card[href="workbook.html"]','a.card[href="check.html"]']});
+    S.push({h:'The three activities',p:['Always do all three: Lesson Checks (the questions from the book), Grammar Exercises and Workbook (pictures, matching, reading and dictation). When you get one wrong, the app explains why.'],sel:['a.card[href^="exercises.html"]','a.card[href^="workbook.html"]','a.card[href^="check.html"]']});
     S.push({h:'Stage Exam',p:['When your teacher opens it, the exam appears here. It is only visible while it is open.'],sel:['#examCard']});
   }
   S.push({h:'My Profile',p:['Your grades, exam history and payments are here. This is also where you turn on reminder notifications.'],sel:['a.card[href="account.html"]']});
-  S.push({h:'The menu on your picture',p:['Tap your picture to change it, use dark mode, change the language, make the text larger, get help or sign out. To see this tour again, open Help.'],sel:['.g-avbtn']});
+  S.push({h:'The menu on your picture',p:['Tap your picture to change it, use dark mode, change the language, make the text larger, get help or sign out. To see this tour again, open Help.'],sel:['.g-avbtn'],menu:1});
   S.push({h:'Game Mode',p:['Prefer to play? Game Mode turns your lessons into a metro line: every station is a lesson, and every 4 lessons you reach a Review at a famous landmark.','Questions come one at a time, with three lion lives, sounds and stars. Try one now.'],demo:1});
   S.push({h:'All set!',p:['Turn on notifications to get class reminders.'],last:1});
   S=S.filter(function(s){return !s.sel||document.querySelector(s.sel[s.sel.length-1])||s.sel.some(function(q){return document.querySelector(q);});});
@@ -1004,7 +1004,7 @@ function startTour(force){
     lay({left:L,right:R,top:T,bottom:B});
   }
   function show(){
-    var s=S[i],mn=$('.g-mn');
+    var s=S[i],mn=$('.g-mn');if(mn)mn.classList.toggle('on',!!s.menu);
     sheet.textContent='';
     (function(){var pz=i===0?'thumb':s.last?'crown':['book','think','thumb'][(i-1)%3],u=base+'img/leo/c-'+pz+(SP?'-es':'')+'.webp';if(lo.getAttribute('data-p')!==pz){lo.setAttribute('data-p',pz);li.src=u;li.style.animation='none';void li.offsetWidth;li.style.animation='';}})();
     var dots=el('div',{class:'tr-d'});S.forEach(function(x,k){dots.append(el('i',{class:k<=i?'on':''}));});
@@ -1023,7 +1023,7 @@ function startTour(force){
     }
     if(s.demo){
       var dm=el('div',{style:'margin:8px 0;padding:10px 12px;border:2px solid #F5C542;border-radius:10px;background:#FFF9E6'}),lv=el('div',{style:'display:flex;gap:6px;margin-bottom:8px','aria-label':'Lives: 3'}),lis=[];
-      for(var q=0;q<3;q++){var li=el('img',{src:'img/lion-gold.png',alt:'',width:'26',height:'30'});lis.push(li);lv.append(li);}
+      for(var q=0;q<3;q++){var lf=el('img',{src:'img/lion-gold.png',alt:'',width:'26',height:'30'});lis.push(lf);lv.append(lf);}
       var dq=el('p',{style:'font-weight:700;margin:0 0 8px;color:#0B1B33'},'She ___ a teacher.'),dr=el('div',{class:'tr-f',style:'margin:0'}),dfb=el('p',{role:'status',class:'tr-m',style:'margin:6px 0 0'},''),lost=0,fin=false;
       ['am','is','are'].forEach(function(w){dr.append(TB(w,'dm',function(){
         if(fin)return;
