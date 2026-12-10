@@ -1,0 +1,49 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { gemini, parseJson } from "./gem.ts";
+const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const DAILY = 60;
+const OK = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: H });
+  const b = await req.json().catch(() => ({}));
+  const contact = String(b.contact || "").trim().toLowerCase().slice(0, 200);
+  const audio = String(b.audio || "");
+  const lang = b.lang === "es" ? "Spanish" : "English";
+  const prompt = String(b.prompt || "").slice(0, 300);
+  // so audio WAV curto (ate ~40 s a 16 kHz)
+  if (!contact || !audio || audio.length > 2_600_000) return out({ skip: "bad" });
+  if (!Deno.env.get("GEMINI_API_KEY")) return out({ skip: "no-key" });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const d7 = new Date(Date.now() - 7 * 864e5).toISOString(), d1 = new Date(Date.now() - 864e5).toISOString();
+  const a = await sb.from("placement_speech_log").select("id", { count: "exact", head: true }).eq("contact", contact).gte("created_at", d7);
+  if ((a.count || 0) >= 1) return out({ skip: "limit" });
+  const c = await sb.from("placement_speech_log").select("id", { count: "exact", head: true }).gte("created_at", d1);
+  if ((c.count || 0) >= DAILY) return out({ skip: "daily" });
+  const ins = await sb.from("placement_speech_log").insert({ contact }).select("id").single();
+  try {
+    const sys = "You are a CEFR examiner for a language school. Listen to a short spoken answer by an adult learner of " + lang + ". Estimate the CEFR level shown ONLY by this recording (A1, A2, B1, B2, C1 or C2). Judge range and accuracy of grammar, vocabulary, fluency and coherence. Be fair and conservative: do not give a higher level than the speech clearly shows. Ignore accent, microphone quality and background noise unless they make the speech impossible to understand. The learner was asked: \"" + prompt + "\". If the recording is silent, unintelligible or not in " + lang + ", answer \"unclear\". Reply ONLY with JSON: {\"cefr\":\"A1|A2|B1|B2|C1|C2|unclear\",\"grammar\":0-5,\"vocabulary\":0-5,\"fluency\":0-5,\"on_topic\":true|false,\"note\":\"one short sentence in Brazilian Portuguese for the teacher\"}";
+    let t = "";
+    try {
+      t = await gemini({
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: "Evaluate this recording." }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: "application/json" },
+      }, { fn: "placement-speech", fast: true, timeoutMs: 25000 });
+    } catch (_e) {
+      // a IA falhou: libera o aluno para tentar de novo
+      if (ins.data?.id) await sb.from("placement_speech_log").delete().eq("id", ins.data.id);
+      return out({ skip: "ai-failed" });
+    }
+    let o: any = {};
+    try { o = parseJson(t); } catch { return out({ skip: "parse" }); }
+    const cefr = OK.includes(String(o.cefr)) ? String(o.cefr) : "unclear";
+    const n = (x: unknown) => Math.max(0, Math.min(5, Math.round(Number(x) || 0)));
+    if (ins.data?.id) await sb.from("placement_speech_log").update({ cefr }).eq("id", ins.data.id);
+    return out({ cefr, g: n(o.grammar), v: n(o.vocabulary), f: n(o.fluency), on: o.on_topic !== false, note: String(o.note || "").slice(0, 220) });
+  } catch (e) {
+    console.error("placement-speech failed:", String((e as Error).message || e).slice(0, 300));
+    return out({ skip: "error" });
+  }
+});

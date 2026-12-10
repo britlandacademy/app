@@ -3,6 +3,7 @@
 // Le public.site_visits, pede ao Gemini um plano curto, grava em public.site_insights e envia e-mail ao professor.
 // Deploy com "Verify JWT" DESLIGADO. Segredos: GEMINI_API_KEY, SMTP_USER, SMTP_PASS, MAIL_FROM, WEEKLY_EMAIL (opcional).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { gemini } from "./gem.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
@@ -30,17 +31,16 @@ Deno.serve(async (req) => {
   const { data: a } = await db.from("site_visits").select("*").gte("created_at", since).limit(5000);
   const { data: b } = await db.from("site_visits").select("*").gte("created_at", before).lt("created_at", since).limit(5000);
   const cur = summarize(a || []), prev = summarize(b || []);
-  const key = Deno.env.get("GEMINI_API_KEY");
   let body = "";
-  if (!key) body = "Sem chave da IA configurada. Resumo da semana: " + JSON.stringify(cur);
+  if (!Deno.env.get("GEMINI_API_KEY")) body = "Sem chave da IA configurada. Resumo da semana: " + JSON.stringify(cur);
   else {
     const prompt = `Você é consultor de marketing de uma escola online de idiomas (Britland Academy, método direto Callan, alunos no Brasil, Irlanda, Portugal e Reino Unido). Escreva em português do Brasil, tom direto e prático, para o dono (professor Paulo). Dados dos visitantes do site e do app (sem dados pessoais).
 Semana atual: ${JSON.stringify(cur)}
 Semana anterior: ${JSON.stringify(prev)}
 Faça: (1) 2 frases com o que mudou; (2) 3 ações concretas e específicas para aumentar visitas e conversão de leads na próxima semana (use países, origens, cliques e aparelhos dos dados); (3) 1 teste simples para fazer (A/B). Máximo 180 palavras, sem tabelas, sem emojis. Se houver poucos dados, diga isso e dê ações para gerar tráfego.`;
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
-    const j = await r.json().catch(() => ({}));
-    body = j?.candidates?.[0]?.content?.parts?.map((x: any) => x.text).join("") || "A IA não respondeu. Resumo: " + JSON.stringify(cur);
+    try {
+      body = await gemini({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 3000 } }, { fn: "acessos-weekly", timeoutMs: 40000 });
+    } catch (_e) { body = "A IA não respondeu. Resumo: " + JSON.stringify(cur); }
   }
   const row = { week_start: monday, body, stats: { atual: cur, anterior: prev } };
   const { error } = await db.from("site_insights").upsert(row, { onConflict: "week_start" });
