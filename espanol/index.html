@@ -195,7 +195,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     if(h==='check.html')a.setAttribute('href','check.html?lesson='+bNext('check',n));else if(h==='lessons.html')a.setAttribute('href','lessons.html?stage='+n);});}catch(e){}}
   /* "Tu tarea de hoy": la próxima actividad que falta (repasos de la etapa hasta la lección donde está el alumno).
      Va dentro de la tarjeta de la próxima clase (classday.js) o, sin clase próxima, en #today (taskcard.js). */
-  var pf=(Gate.profile&&Gate.profile())||ctx.profile||{};
+  var pf=(typeof Gate.profile==='function'?Gate.profile():Gate.profile)||ctx.profile||{};
   window.BL_TASK=function(row){
     if(upto<1)return null;var L=0;
     if(row&&row.data&&row.data.currentPosition)L=(pf.auto_release!==false&&pf.lessons_auto)||row.lesson||0;
