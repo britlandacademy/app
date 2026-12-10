@@ -1760,6 +1760,13 @@ async function avisosToday(av,stu){
     if(window.NextClass&&NextClass.lag){const LG=[];(pp.data||[]).forEach(r=>{if(!ids.has(r.user_id))return;const g=NextClass.lag(r.data);if(g)LG.push({n:nm[r.user_id],g,s:(r.data&&r.data.sheetName)||''});});
       if(LG.length){LG.sort((x,y)=>y.g.lag-x.g.lag);const c=el('div',{class:'avc'},el('div',{class:'avb'},'Atrasos no plano'));
         LG.forEach(x=>c.append(el('div',{class:'hint',style:'margin:4px 0 0;color:inherit'},el('b',{},String(x.n).split(' ')[0]),' \u00B7 '+(x.g.edit?'registro par. '+x.g.reg+', plano par. '+x.g.plan+' (o plano parece ser de outra edição)':x.g.lag+' parágrafos atrás (parou no par. '+x.g.reg+'; o plano pede o par. '+x.g.plan+')'))));av.append(c);}}
+    // reforço de gramática: unidades em que o aluno está errando (grammar_teacher_overview) + aviso quando a unidade se repete
+    try{const gr=await sb.rpc('grammar_teacher_overview');const G={};((gr&&gr.data)||[]).forEach(r=>{if(ids.has(r.user_id))(G[r.user_id]=G[r.user_id]||[]).push(r);});
+      Object.keys(G).sort((a,b)=>G[b].filter(r=>r.times_entered>=2).length-G[a].filter(r=>r.times_entered>=2).length||String(nm[a]).localeCompare(String(nm[b]))).forEach(u=>{const rows=G[u].sort((x,y)=>(y.times_entered>=2)-(x.times_entered>=2)||x.unit_number-y.unit_number),on=rows.filter(r=>r.in_reinforce).length;
+        const c=el('div',{class:'avc'},el('div',{class:'avb'},'Reforço de gramática \u00B7 '+String(nm[u]).split(' ')[0]),el('b',{},on?(on===1?'1 unidade em reforço':on+' unidades em reforço'):'Unidade que voltou a dar erro'));
+        rows.forEach(r=>{const d=el('div',{class:'hint',style:'margin:3px 0 0;color:inherit'},'Unit '+r.unit_number+' \u00B7 '+r.title+(r.in_reinforce?' \u2014 nível '+r.level:' \u2014 já fechou')+(r.tries_7d?' \u00B7 '+r.errs_7d+' erros em '+r.tries_7d+' (7 dias)':''));
+          if(r.times_entered>=2)d.append(' ',el('span',{style:'background:var(--bad-bg);color:var(--bad);border-radius:99px;padding:1px 9px;font-size:.75rem;font-weight:700;white-space:nowrap'},'repetiu '+r.times_entered+' vezes'));c.append(d);});
+        av.append(c);});}catch(e){}
   }catch(e){}
 }
 function renderToday(){

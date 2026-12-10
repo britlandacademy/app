@@ -11,9 +11,49 @@
   function save(tab,rid,s,t){
     return Gate.sb.from('review_results').insert({tab:tab,rid:rid,score:s,total:t}).then(function(r){if(r&&r.error)throw r.error;});
   }
+
+  /* Grammar bank (English app only): 1 multiple-choice question per lesson, drawn server-side from lesson_grammar_map (rpc grammar_pick).
+     The correct option arrives first (as in the other multiple-choice items); the page shuffles it. */
+  function gEl(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+  function gItem(it,id){
+    var opts=shuffle(it.opts.map(function(t,i){return {t:t,c:i===0};})),fs=gEl('fieldset'),radios=[],sent=false;
+    fs.appendChild(gEl('legend','q',it.prompt));
+    opts.forEach(function(o,i){
+      var r=document.createElement('input');r.type='radio';r.name=id+'-r';r.id=id+'-'+i;r.value=String(i);radios.push(r);
+      var lb=gEl('label','opt');lb.setAttribute('for',id+'-'+i);lb.appendChild(r);lb.appendChild(gEl('span',null,o.t));fs.appendChild(lb);
+    });
+    var nodes=[];
+    if(it.context){var s=gEl('p','sit');s.appendChild(gEl('i',null,it.context));nodes.push(s);}
+    nodes.push(fs);
+    return {nodes:nodes,get:function(){
+      var k=radios.findIndex(function(r){return r.checked;}),model=it.opts[0];
+      if(k<0)return {ok:false,msg:'Choose an option.',model:model};
+      if(!sent){sent=true;try{if(W.GrammarRF)GrammarRF.report(it.id,!!opts[k].c,'review');}catch(e){}}
+      return opts[k].c?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
+    },lock:function(){radios.forEach(function(r){r.disabled=true;});}};
+  }
+  function gGroup(it,n){
+    return {title:'Grammar',pre:function(){return [gEl('p','instr',it.instruction)];},
+      items:[{why:'',ans:[it.opts[0]],make:function(){return gItem(it,'gr'+n+'q');}}]};
+  }
+  function grammarFor(p){
+    var es=W.BL_COURSE&&W.BL_COURSE.id==='es';
+    if(es||!W.Gate||!Gate.sb||!Gate.sb.rpc)return Promise.resolve({});
+    var out={},tasks=[];
+    for(var l=p.from;l<=p.to;l++)(function(l){
+      tasks.push(Promise.resolve(Gate.sb.rpc('grammar_pick',{p_lesson:l,p_n:1})).then(function(r){
+        if(r&&!r.error&&Array.isArray(r.data))out[l]=r.data.filter(function(x){return x&&x.opts&&x.opts.length>1;});
+      }).catch(function(){}));
+    })(l);
+    return Promise.race([Promise.all(tasks),new Promise(function(res){setTimeout(res,4000);})]).then(function(){return out;});
+  }
   function run(o){
     var p=params();if(!p||!W.Duo)return false;
-    var groups=[];
+    grammarFor(p).then(function(gx){go(o,p,gx||{});},function(){go(o,p,{});});
+    return true;
+  }
+  function go(o,p,gx){
+    var groups=[],gn=0;
     for(var l=p.from;l<=p.to;l++){
       var cs=shuffle(o.cands(l)||[]),need=3;
       for(var i=0;i<cs.length&&need>0;i++){
@@ -21,6 +61,7 @@
         if(!idx.length)continue;need-=idx.length;
         groups.push({title:g.title,pre:g.pre,items:idx.map(function(k){return g.items[k];})});
       }
+      (gx[l]||[]).forEach(function(it){groups.push(gGroup(it,++gn));});
     }
     var N=groups.length,done=0,R=0,T=0;
     if(!N){save(o.tab,p.rid,1,1).then(function(){back({pass:true,pct:100});},function(){back(null);});return true;}
