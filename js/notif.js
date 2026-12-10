@@ -8,6 +8,7 @@ var ICONS={
   credit:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M12 9v11M3 6.5h18V9H3zM12 6.5C10 3 6.5 3.5 7.2 5.8 7.6 7 12 6.5 12 6.5zM12 6.5c2-3.500 5.500-3 4.800-.7C16.400 7 12 6.500 12 6.500z"/>',
   promo:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>',
   msg:'<path d="M5 18l-1.500 3 4-1.500M5 18C3.700 16.700 3 15 3 13c0-4.400 4-8 9-8s9 3.600 9 8-4 8-9 8c-1.500 0-2.900-.3-4-.9"/>',
+  tips:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/>',
   bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
@@ -48,6 +49,10 @@ function render(n,L){
     en:{t:'Your referral joined the Britland family!',b:(w?w+' is':'Your friend is')+' now studying with us, thanks to you. When they pay their monthly fee, your bonus is yours. Keep sharing the love for languages!'},
     pt:{t:'Sua indicação entrou para a família Britland!',b:(w||'Seu amigo')+' agora estuda com a gente, graças a você. Quando pagar a mensalidade, o seu bônus é seu. Continue espalhando o amor pelos idiomas!'},
     es:{t:'¡Tu referido ya es parte de la familia Britland!',b:(w||'Tu amigo')+' ahora estudia con nosotros, gracias a ti. Cuando pague su mensualidad, tu bono es tuyo. ¡Sigue compartiendo el amor por los idiomas!'}}[L];}
+  if(n.kind==='tips'){var k=+i.n||0;return{
+    en:{t:'Your weekly tips are here',b:k?k+' tips for next week: tap to read them.':'Your weekly report is ready: tap to read it.'},
+    pt:{t:'Suas dicas da semana chegaram',b:k?k+' dicas para a próxima semana: toque para ler.':'Seu relatório da semana está pronto: toque para ler.'},
+    es:{t:'Tus consejos de la semana llegaron',b:k?k+' consejos para la próxima semana: toca para leerlos.':'Tu informe de la semana está listo: toca para leerlo.'}}[L];}
   if(n.kind==='stage')return{
     en:{t:'Stage '+i.stage+' unlocked',b:'Your teacher opened Stage '+i.stage+' for you.'},
     pt:{t:'Stage '+i.stage+' liberado',b:'Seu professor liberou o Stage '+i.stage+' para você.'},
@@ -115,7 +120,7 @@ function paintBell(ring){
   if(ring&&n){st.bell.classList.remove('ring');void st.bell.offsetWidth;st.bell.classList.add('ring');setTimeout(function(){st.bell.classList.remove('ring');},1500);}
 }
 function go(n){
-  var done=function(){if(n.url){location.href=n.url;}};
+  var done=function(){if(n.url){toggle(false);location.href=n.url;}};
   if(!n.read_at){n.read_at=new Date().toISOString();paintBell(false);try{Promise.resolve(st.sb.rpc('notif_mark_read',{p_ids:[n.id]})).then(done,done);return;}catch(e){}}
   done();
 }

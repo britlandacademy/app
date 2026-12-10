@@ -665,7 +665,7 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 ["See tips →","Ver as dicas →","Ver los consejos →"],
 ["NEW · SATURDAY","NOVO · SÁBADO","NUEVO · SÁBADO"],
 ["Catch up, then go on","Recupere o atraso e siga em frente","Ponte al día y sigue adelante"],
-["YOUR TASK FOR TODAY","SUA TAREFA DE HOJE","TU TAREA DE HOY"],
+["Weekly tips","Dicas da semana","Consejos de la semana"],["YOUR TASK FOR TODAY","SUA TAREFA DE HOJE","TU TAREA DE HOY"],
 ["{0} OF {1} DONE","{0} DE {1} FEITAS","{0} DE {1} HECHAS"],
 ["Tap to start","Toque para começar","Toca para empezar"],
 ["Missed class","Aula perdida","Clase perdida"],
