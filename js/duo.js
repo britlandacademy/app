@@ -89,6 +89,10 @@
       ask:[['Ready for a lesson today?'],['Hoje tem lição?','Que tal uma lição?'],['¿Hoy hay lección?','¿Y si hacemos una lección?']],
       stn:[['Station complete!'],['Estação concluída!'],['¡Estación completada!']],
       stns:[['You are doing great'],['Você está indo muito bem'],['Lo estás haciendo muy bien']],
+      tstart:[['Tip: the menu with three dots at the top has the game rules and the sound.'],['Dica: no menu de três pontinhos lá em cima ficam as regras do jogo e o som.'],['Consejo: en el menú de tres puntitos arriba están las reglas del juego y el sonido.']],
+      txp:[['Right answer = +10 XP! Your XP is at the top.'],['Acertou = +10 XP! O seu XP fica lá em cima.'],['¡Acierto = +10 XP! Tu XP está arriba.']],
+      tlife:[['You lost a lion! You have 3 per practice. Get 5 right in a row to win one back.'],['Você perdeu um leão! São 3 por prática. Acerte 5 seguidas para recuperar um.'],['¡Perdiste un león! Tienes 3 por práctica. Acierta 5 seguidas para recuperar uno.']],
+      tcombo:[['3 in a row! Now every right answer gives +5 XP bonus.'],['3 seguidas! Agora cada acerto dá +5 XP de bônus.'],['¡3 seguidas! Ahora cada acierto da +5 XP de bono.']],
       over:[['Rest a little and try again.'],['Descanse um pouco e tente de novo.'],['Descansa un poco y vuelve a intentarlo.']]};
     var BTN=[['Start','Começar','Empezar']];
     var ES=/\/espanol\//.test(W.location.pathname||'');function nm(f){return ES&&(f==='body'||f==='scarf'||f.indexOf('c-')===0)?f+'-es':f;}
@@ -234,14 +238,19 @@
       var h=D.createElement('h2');h.textContent=pick('hello');card.appendChild(h);
       var u=(W.I18N&&W.I18N.lang==='pt')?1:(W.I18N&&W.I18N.lang==='es')?2:(W.I18N&&W.I18N.lang==='en')?0:L();
       var bt=D.createElement('button');bt.type='button';bt.className='dz-btn';bt.textContent=BTN[0][u];
-      function go(){if(pop.parentNode){pop.parentNode.removeChild(pop);faceGo(root,.1);}}
+      function go(){if(pop.parentNode){pop.parentNode.removeChild(pop);faceGo(root,.1);if(tip('start'))later(function(){if(root.isConnected)corner(root,pick('tstart'),7000,{card:'book'});},500);}}
       bt.addEventListener('click',go);pop.addEventListener('click',function(e){if(e.target===pop)go();});
       card.appendChild(bt);pop.appendChild(card);root.appendChild(pop);try{bt.focus();}catch(e){}
       later(function(){act(r,'wave',DUR.wave);},650);
       later(go,5600);}
     var cnt=0,lastAt=-9;
+    /* first-practice tips (once per device): what XP, lion lives and combos mean, shown the first time each happens */
+    function tip(k){try{var q='bl-gtip-'+k;if(localStorage.getItem(q))return false;localStorage.setItem(q,'1');return true;}catch(e){return false;}}
     function react(root,ok,combo,rv){
       if(rv)return;cnt++;var rec=(cnt-lastAt)<2;
+      if(ok&&combo===3&&tip('combo')){lastAt=cnt;return corner(root,pick('tcombo'),6500,{card:'thumb'});}
+      if(ok&&tip('xp')){lastAt=cnt;return corner(root,pick('txp'),6000,{card:'book'});}
+      if(!ok&&tip('life')){lastAt=cnt;return corner(root,pick('tlife'),7500,{card:'think'});}
       if(ok){
         if(combo>=5&&combo%5===0){lastAt=cnt;if(Math.random()<.75)return corner(root,pick('streak',{n:combo}),3800,{card:'crown'});return corner(root,pick('streak',{n:combo}),3800,{act:'jump',twice:1});}
         if(!rec&&Math.random()<.25){lastAt=cnt;if(Math.random()<.5)return corner(root,pick('ok'),2800,{card:'thumb'});return corner(root,pick('ok'),2800,{act:'jump'});}
@@ -1156,7 +1165,8 @@
       waitPending(2500).then(function(){W.location.href=game?'index.html?gm=1':'index.html';});
     }
     function leave(){goGameMap();}
-    function quit(){var done=idx>=total;if(done)return close();
+    function exitG(){if(game)goGameMap();else close();}
+    function quit(){var done=idx>=total;if(done)return exitG();
       if(!game){var qd=function(a){return a[ix()];};if(W.BL_DLG)W.BL_DLG.confirm(T('quit'),{danger:false,title:qd(['Leave this practice?','Sair desta prática?','¿Salir de esta práctica?']),ok:qd(['Leave','Sair','Salir']),cancel:qd(['Keep going','Continuar','Seguir'])}).then(function(k){if(k)close();});else if(W.confirm(T('quit')))close();return;}
       var made=idx+(state==='ask'?0:1);if(made<1)return leave();
       if(root.querySelector('.dz-xq'))return;
@@ -1329,7 +1339,7 @@
       /* no Modo Jogo, "Siguiente" e "Volver al mapa" levavam ao mesmo lugar (o metro com o trem andando): so o botao do mapa aparece */
       if(nx&&!home){var nb=el('button','dz-btn',X.next);nb.type='button';nb.addEventListener('click',function(){close(true);setTimeout(nx,60);});row.appendChild(nb);}
       if(home){mb=el('button','dz-btn',X.map);mb.type='button';mb.addEventListener('click',function(){mb.disabled=true;goGameMap();});row.insertBefore(mb,row.firstChild);if(nb)nb.className='dz-btn dz-ghost';}
-      var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',X.close);cb.type='button';cb.addEventListener('click',function(){close();});row.appendChild(cb);
+      if(!(game&&mb)){var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',X.close);cb.type='button';cb.addEventListener('click',function(){exitG();});row.appendChild(cb);}
       card.appendChild(row);pop.appendChild(card);root.appendChild(pop);
       /* sounds: ticket whoosh, stamp thud, one chime per star, station ding-dong on 3 stars */
       if(sndOn()){try{noise(0,.8,.16,500,3000);var v=stars<=1?.28:.5;tone(110,1.8,.22,'sine',v);noise(1.8,.08,v*.7,1800,300);
@@ -1364,7 +1374,7 @@
       var home=game&&(!/(^|\/)index\.html$|\/$/.test(W.location.pathname)||!!D.getElementById('bl-metro'));
       var mb=null;
       if(home){mb=el('button','dz-btn',T('map'));mb.type='button';mb.addEventListener('click',function(){mb.disabled=true;goGameMap();});row.insertBefore(mb,row.firstChild);if(nb)nb.className='dz-btn dz-ghost';}
-      var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',T('close'));cb.type='button';cb.addEventListener('click',function(){close();});row.appendChild(cb);
+      if(!(game&&mb)){var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',T('close'));cb.type='button';cb.addEventListener('click',function(){exitG();});row.appendChild(cb);}
       card.appendChild(row);pop.appendChild(card);root.appendChild(pop);
       if(right===total&&total>0)fireworks(root);
       Promise.all(pending).then(function(){if(failed)sv.textContent=T('nosave');});
@@ -1393,9 +1403,9 @@
       if(state==='ask')doCheck();
       else if(state==='intro')show();
       else if(state==='done')next();
-      else if(state==='end')close();
+      else if(state==='end')exitG();
     });
-    try{show();}catch(e){close(true);}
+    try{show();}catch(e){if(game){try{goGameMap();}catch(x){close(true);}}else close(true);}
   }
 
   function cta(onclick){

@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.205',d:['10 de dezembro','10 de diciembre'],t:['Tutorial do Leo no Modo Jogo','Tutorial de Leo en el Modo Juego'],p:['O Leo agora mostra como funciona o mapa do metrô e dá dicas na sua primeira prática, e o jogo abre direto dentro do vagão.','Leo ahora muestra cómo funciona el mapa del metro y da consejos en tu primera práctica, y el juego se abre directamente dentro del vagón.']},
 {v:'2.0.204',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.202',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.199',d:['9 de dezembro','9 de diciembre'],t:['O Leo apresenta o app','Leo te presenta la app'],p:['O Leo mostra o app em um tour com balões de fala (também no Ajuda, em Ver tutorial) e aparece de surpresa no mapa.','Leo te muestra la app en un tour con globos de diálogo (también en Ayuda, en Ver tutorial) y aparece por sorpresa en el mapa.']},
