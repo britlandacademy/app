@@ -141,7 +141,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <script src="../js/agenda.js" charset="utf-8"></script>
 <script src="../js/forecast.js" charset="utf-8"></script><script src="../js/classday.js" charset="utf-8"></script>
 <script src="../js/reviews.js" charset="utf-8"></script>
-<script src="../js/today.js" charset="utf-8"></script>
+<script src="../js/today.js" charset="utf-8"></script><script src="../js/taskcard.js" charset="utf-8"></script>
 <script src="../js/tips.js" charset="utf-8"></script>
 <script src="../js/landmarks.js" charset="utf-8"></script>
 <script src="../js/obra.js" charset="utf-8"></script>
@@ -193,19 +193,25 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
   function bNext(kind,n){var all=inSt(n),i;for(i=0;i<all.length;i++)if(all[i]<=upto&&best[all[i]]===undefined)return all[i];return all[0]||STAGES[n-1][0];}
   function bookLinks(n){try{Array.prototype.forEach.call(document.querySelectorAll('a.card'),function(a){var h=(a.getAttribute('href')||'').split('?')[0];
     if(h==='check.html')a.setAttribute('href','check.html?lesson='+bNext('check',n));else if(h==='lessons.html')a.setAttribute('href','lessons.html?stage='+n);});}catch(e){}}
-  function todayFor(st){
-    var next=bNext('check',st);if(best[next]!==undefined||next>upto)next=0;
-    (function(st){var r=STAGES[st-1],av=avail.filter(function(l){return l>=r[0]&&l<=r[1];}),dn=av.filter(function(l){return best[l]!==undefined;}).length,n=REP.indexOf(next)+1;
-      Today.mount(document.getElementById('today'),{cta:'Continuar →',title:'Qué hacer hoy',sub:'Dos pasos cortos para el repaso '+n+'.',stage:'Progreso de la Etapa '+st,done:dn,total:av.length,
-        steps:[{t:'Lee la lección y escucha el audio',href:'lessons.html',done:false},{t:'Ejercicio de repaso '+n,href:'check.html'+(next?'?lesson='+next:''),done:false}]});})(st);
+  /* "Tu tarea de hoy": la próxima actividad que falta (repasos de la etapa hasta la lección donde está el alumno).
+     Va dentro de la tarjeta de la próxima clase (classday.js) o, sin clase próxima, en #today (taskcard.js). */
+  var pf=(Gate.profile&&Gate.profile())||ctx.profile||{};
+  window.BL_TASK=function(row){
+    if(upto<1)return null;var L=0;
+    if(row&&row.data&&row.data.currentPosition)L=(pf.auto_release!==false&&pf.lessons_auto)||row.lesson||0;
+    if(!L)L=next||upto;if(L>upto)L=upto;if(L<1)return null;
+    var r=STAGES[0],st=1;STAGES.forEach(function(x,k){if(L>=x[0]&&L<=x[1]){r=x;st=k+1;}});
+    var it=REP.filter(function(l){return l>=r[0]&&l<=L&&l<=upto;}).map(function(l){return {k:'rp',name:'Ejercicio de repaso '+(REP.indexOf(l)+1),sub:'Lección '+l,href:'check.html?lesson='+l,done:best[l]!==undefined};});
+    if(!it.length)return null;
+    return {L:L,es:true,items:it,allHref:'lessons.html?stage='+st};
+  };
+  function taskCard(){
+    var box=document.getElementById('today');if(!box||!window.TaskCard||upto<1)return;
+    var go=function(row){setTimeout(function(){TaskCard.mount(box,BL_TASK(row));},1500);};
+    try{Gate.sb.from('plan_progress').select('lesson,data').eq('user_id',ctx.user.id).maybeSingle().then(function(q){go(q&&q.data);},function(){go(null);});}catch(e){go(null);}
   }
-  if(upto>0){try{BK=Book.mount({box:document.getElementById('cont'),ctx:ctx,upto:upto,stages:STAGES,es:true,key:(window.BL_COURSE&&BL_COURSE.stageKey)||'callan-stage',sb:Gate.sb,acts:BA,stat:bStat,nextL:bNext,onChange:function(n){todayFor(n);bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());}catch(e){}}
-  if(next){
-    var st=BK?BK.chosen():realSt;
-    todayFor(st);
-  }else if(upto>0){
-    Today.mount(document.getElementById('today'),{cta:'Continuar →',title:'Estás al día',sub:'Has terminado todos los ejercicios de repaso disponibles. Pide a tu profesor las próximas lecciones.',stage:'Progreso',done:done,total:avail.length,steps:[{t:'Practica las pruebas DELE',href:'dele.html',done:false}]});
-  }
+  if(upto>0){try{BK=Book.mount({box:document.getElementById('cont'),ctx:ctx,upto:upto,stages:STAGES,es:true,key:(window.BL_COURSE&&BL_COURSE.stageKey)||'callan-stage',sb:Gate.sb,acts:BA,stat:bStat,nextL:bNext,onChange:function(n){bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());}catch(e){}}
+  taskCard();
 });
 </script><script src="../js/track.js" defer></script>
 </body></html>

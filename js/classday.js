@@ -217,7 +217,8 @@ function preOf(row,ls,o){
  if(!row||!row.data)return null;var d=row.data,nx=d.nextClass,cp=d.currentPosition||{},me=d.me||{};ls=ls||null;
  var ms=ls?new Date(ls.start_at).getTime()-Date.now():1e12;if(!nx||!nx.classNumber||(ls&&new Date(ls.end_at)<new Date()))return null;
  var L=row.lesson||0;if(o&&o.upto>0&&L>o.upto)L=o.upto;var St=(window.Covers&&Covers.stageOf&&L)?Covers.stageOf(L):(row.stage||1);
- return {todo:L?todoOf(row,o,L,row.stage||1):[],row:row,near:ms<=24*3600e3,num:nx.classNumber,stage:row.stage||St,start:ls?ls.start_at:'',meet:ls?ls.meet_url||'':'',rev:nx.review&&nx.review.from!=null?nx.review:null,nw:nx.newWords&&nx.newWords.from!=null?nx.newWords:null,stopPar:cp.paragraph,stopWord:cp.lastWord||me.lastWord||'',L:L,St:St,
+ var tk=null;try{tk=window.BL_TASK?BL_TASK(row):null;}catch(e){}
+ return {todo:[],task:tk,row:row,near:ms<=24*3600e3,num:nx.classNumber,stage:row.stage||St,start:ls?ls.start_at:'',meet:ls?ls.meet_url||'':'',rev:nx.review&&nx.review.from!=null?nx.review:null,nw:nx.newWords&&nx.newWords.from!=null?nx.newWords:null,stopPar:cp.paragraph,stopWord:cp.lastWord||me.lastWord||'',L:L,St:St,
   Lc:(window.Covers&&Covers.stageOf&&L>1)?Covers.stageOf(L-1):St};
 }
 function fcOf(row,ls){try{var d=row&&row.data;if(!d||!d.classesTotal||!window.BL_FORECAST)return '';var n=Date.now(),f=0,q=0;(ls||[]).forEach(function(x){if(new Date(x.start_at).getTime()>n)f++;else q++;});
@@ -233,7 +234,8 @@ function preTop(p){
   h+='<div class="xact"></div></div>';}
  else h+='<div class="xact"></div>';
  if(p.L){var tk=function(ic,tt,sm,hr){return '<a class="song" href="'+hr+'"><span class="ic2">'+ic+'</span><span><b>'+tt+'</b><small>'+sm+'</small></span></a>';},NM={lc:t('lchk'),gr:'Grammar',wb:'Workbook'},IK={lc:IC.ckb,gr:IC.activity,wb:IC.bk};
-  h+='<div class="sec xs"><div class="k">'+(ES?'EJERCICIOS PARA TI':'EXERCISES FOR YOU')+'</div><div class="xau"></div>';
+  if(p.task&&window.TaskCard){h+='<div class="sec" data-noi18n="1">'+TaskCard.html(p.task)+'</div>';try{TaskCard.inCard();}catch(e){}}
+  h+='<div class="sec xs">'+(p.todo&&p.todo.length?'<div class="k">'+(ES?'EJERCICIOS PARA TI':'EXERCISES FOR YOU')+'</div>':'')+'<div class="xau"></div>';
   if(p.todo&&p.todo.length)p.todo.forEach(function(x){h+=tk(IK[x.k],NM[x.k]+' · '+t('lesson')+' '+x.n,x.miss?(ES?'Clase perdida':'Missed class'):x.redo?(ES?'Repítelo':'Do it again'):'',x.h);});
   h+='</div>';}
  return h;}

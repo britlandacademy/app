@@ -665,6 +665,12 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 ["See tips →","Ver as dicas →","Ver los consejos →"],
 ["NEW · SATURDAY","NOVO · SÁBADO","NUEVO · SÁBADO"],
 ["Catch up, then go on","Recupere o atraso e siga em frente","Ponte al día y sigue adelante"],
+["YOUR TASK FOR TODAY","SUA TAREFA DE HOJE","TU TAREA DE HOY"],
+["{0} OF {1} DONE","{0} DE {1} FEITAS","{0} DE {1} HECHAS"],
+["Tap to start","Toque para começar","Toca para empezar"],
+["Missed class","Aula perdida","Clase perdida"],
+["All done for today!","Tudo feito por hoje!","¡Todo hecho por hoy!"],
+["You did every activity of Lesson {0}.","Você fez todas as atividades da Lição {0}.","Hiciste todas las actividades de la Lección {0}."],
 ["CATCH UP","RECUPERAR","RECUPERAR"],
 ["Pictures, words, reading and dictation","Figuras, palavras, leitura e ditado","Imágenes, palabras, lectura y dictado"],
 ["Lesson {0} of {1}","Lição {0} de {1}","Lección {0} de {1}"],
@@ -878,7 +884,7 @@ D.forEach(function(e,i){if(e[0]==='Request access'&&!F1)F1=i;if(e[0]==='Wrong e-
  R.forEach(function(r){var a=ix(r[0]),b=ix(r[1]);if(a<0||b<0)return;for(var i=a;i<=b;i++)D[i].nf=1;});
  ['My Profile','Game Mode','Change picture','Dark mode','Game mode','Help'].forEach(function(k){var i=ix(k);if(i>=0)D[i].nf=1;});
  D.forEach(function(e){if(ex[e[0]])e.nf=0;});
- ['Skip to content','Sign out','Check','Continue','Finish','Why?','Try again','Close','Redo','Continue →','Start over','Lesson {0} Check','Back to the stage','Exercise {0} of {1}'].forEach(function(k){D.concat(X).forEach(function(e){if(e[0]===k)e.nf=1;});});})();
+ ['Skip to content','Sign out','Check','Continue','Finish','Why?','Try again','Close','Redo','Continue →','Start over','Lesson {0} Check','Back to the stage','Exercise {0} of {1}','Lesson Check · Lesson {0}','Grammar Exercises · Lesson {0}','Workbook · Lesson {0}'].forEach(function(k){D.concat(X).forEach(function(e){if(e[0]===k)e.nf=1;});});})();
 D.forEach(function(e,i){if(!e.nf&&(i<F1||(i>=F2&&i<D.findIndex(function(z){return z[0]==='Signed in:';}))))e.f=1;add(e);});
 X.forEach(function(e){e.f=e.nf?0:1;add(e);});
 TPL.sort(function(a,b){return b.re.source.length-a.re.source.length;});

@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.206',d:['10 de dezembro','10 de diciembre'],t:['Sua tarefa de hoje','Tu tarea de hoy'],p:['O cartão da sua próxima aula agora mostra a próxima atividade que falta da lição em que você está: é só tocar para começar.','La tarjeta de tu próxima clase ahora muestra la próxima actividad que te falta de la lección en la que estás: solo toca para empezar.']},
 {v:'2.0.205',d:['10 de dezembro','10 de diciembre'],t:['Tutorial do Leo no Modo Jogo','Tutorial de Leo en el Modo Juego'],p:['O Leo agora mostra como funciona o mapa do metrô e dá dicas na sua primeira prática, e o jogo abre direto dentro do vagão.','Leo ahora muestra cómo funciona el mapa del metro y da consejos en tu primera práctica, y el juego se abre directamente dentro del vagón.']},
 {v:'2.0.204',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.202',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
