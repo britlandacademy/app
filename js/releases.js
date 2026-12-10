@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.0.202',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'2.0.199',d:['9 de dezembro','9 de diciembre'],t:['O Leo apresenta o app','Leo te presenta la app'],p:['O Leo mostra o app em um tour com balões de fala (também no Ajuda, em Ver tutorial) e aparece de surpresa no mapa.','Leo te muestra la app en un tour con globos de diálogo (también en Ayuda, en Ver tutorial) y aparece por sorpresa en el mapa.']},
 {v:'2.0.198',d:['9 de dezembro','9 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.0.197',d:['9 de dezembro','9 de diciembre'],t:['Novos personagens no Modo Jogo','Nuevos personajes en el Modo Juego'],p:['As perguntas do Modo Jogo ganharam 24 personagens novos, entre pessoas e bichinhos amigos do Leo, que se mexem quando a pergunta aparece e quando você acerta.','Las preguntas del Modo Juego tienen 24 personajes nuevos, entre personas y animalitos amigos de Leo, que se mueven cuando aparece la pregunta y cuando aciertas.']},

@@ -289,9 +289,9 @@ function player(label,path,lazy){
   return sec;
 }
 function parOpen(id,data){
-  const fpb=b=>((b[0]==='v'?b[1].join(''):b[0]==='qa'?b[1]:b[0]==='c'?'See Chart '+b[1]:'')+'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,28);
+  const fpb=b=>((b[0]==='v'?b[1].join(''):b[0]==='qa'||b[0]==='s'?b[1]:b[0]==='c'?'See Chart '+b[1]:'')+'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,28);
   const pn=(!BUS&&window.PARANUM&&window.PARANUM[id])||[],at={},seen={};
-  data.forEach((b,i)=>{const t=b[0];if(t!=='v'&&t!=='qa'&&t!=='c')return;const key=t+'|'+fpb(b),o=seen[key]||0;seen[key]=o+1;at[key+'|'+o]=i;});
+  data.forEach((b,i)=>{const t=b[0];if(t!=='v'&&t!=='qa'&&t!=='c'&&t!=='s')return;const key=t+'|'+fpb(b),o=seen[key]||0;seen[key]=o+1;at[key+'|'+o]=i;});
   const open={};pn.forEach(r=>{const i=at[r[1]+'|'+r[2]+'|'+r[3]];if(i!=null&&!(i in open))open[i]=r[0];});
   return open;
 }
