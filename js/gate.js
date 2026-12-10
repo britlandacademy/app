@@ -935,7 +935,7 @@ function gameTour(force){
 }
 /* Game Mode: a metro-carriage cover (Leo looking out of the window at the real next station) hides the plain page until the practice opens; if none opens, back to the map */
 function gameCover(){
-  if(!gameIsOn()||OPTS.admin||OPTS.bare||(prof&&prof.is_admin)||document.getElementById('bl-gcov'))return;
+  if(!gameIsOn()||OPTS.admin||OPTS.bare||document.getElementById('bl-gcov'))return;
   var pg=(location.pathname.split('/').pop()||'').replace(/\.html$/,''),ES=COURSE.id==='es',BS=window.BL_BASE||'';
   var city={check:ES?'Madrid':'London',exercises:'Ireland',workbook:'New York'}[pg];if(!city)return;
   var q=new URLSearchParams(location.search),ls=parseInt(q.get('lesson'),10)||0,L=(function(){var l=window.I18N&&window.I18N.lang;return l==='pt'?1:l==='es'?2:l==='en'?0:gLang();})();
