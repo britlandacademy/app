@@ -151,7 +151,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 .gu-nav{flex:none;width:52px;min-height:52px;border:2px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .gu-nav:disabled{opacity:.4;cursor:default}
 .gu-selbox{flex:1;min-width:0}.gu-selbox select{width:100%;min-height:52px;font-weight:700}
-.gu-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.gu-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 14px}
 .gu-tabs button{min-height:48px;padding:6px 8px;font:inherit;font-weight:700;font-size:.95rem;border:2px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer}
 .gu-tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #guMain{max-width:760px}
@@ -226,7 +226,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
   <div class="gu-tabs" role="tablist" id="guTabs">
     <button type="button" role="tab" id="tabTh" data-t="th">Theory</button>
     <button type="button" role="tab" id="tabEx" data-t="ex">Exercises</button>
-    <button type="button" role="tab" id="tabRf" data-t="rf">Reinforcement</button>
+    <button type="button" role="tab" id="tabRf" data-t="rf" hidden style="display:none">Reinforcement</button>
   </div>
   <div id="guMain" aria-live="polite"></div>
 </div>
@@ -443,9 +443,9 @@ sb.rpc('grammar_units_list').then(r=>{
   units=(r&&r.data)||[];
   if(!units.length){$('app').hidden=false;$('guMain').append(el('p',{class:'gu-empty'},'Não foi possível carregar as unidades. Verifique a conexão e recarregue a página.'));return;}
   order=units.map(u=>u.unit_number);order.push(0);
-  const t=qs.get('tab');if(t==='th'||t==='ex'||t==='rf')tab=t;
+  const t=qs.get('tab');if(t==='th'||t==='ex')tab=t;
   let n=qs.has('unit')?+qs.get('unit'):null;
-  if(n==null||!order.includes(n)){const rf=units.find(u=>u.in_reinforce);n=rf?rf.unit_number:1;if(!qs.has('tab'))tab=rf?'rf':'ex';}
+  if(n==null||!order.includes(n)){const rf=units.find(u=>u.in_reinforce);n=rf?rf.unit_number:1;if(!qs.has('tab'))tab='ex';}
   buildSelect();$('app').hidden=false;openUnit(n,true);
 },()=>{$('app').hidden=false;$('guMain').append(el('p',{class:'gu-empty'},'Não foi possível carregar as unidades. Verifique a conexão e recarregue a página.'));});
 });

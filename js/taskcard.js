@@ -39,7 +39,7 @@ function fillRf(){
     if(el.getAttribute('data-done')||!rfRows.length)return;el.setAttribute('data-done','1');
     var base=+el.getAttribute('data-min')||0,tot=base,h='<div class="k" style="margin-top:14px;display:flex;justify-content:space-between"><span>TO REINFORCE</span><span style="color:#d9ae3a">'+(rfRows.length===1?'1 UNIT':rfRows.length+' UNITS')+'</span></div>';
     rfRows.forEach(function(r){var m=minOf(r.level);tot+=m;
-      h+='<a class="song" href="grammar-units.html?unit='+r.unit_number+'&tab=rf"><span class="ic2">'+RFI+'</span><span><b>'+esc(r.title)+'</b><small>Unit '+r.unit_number+' · level '+r.level+' of 3 · 5 exercises</small><small style="display:block;color:#d9ae3a">'+CK+'<span>about '+m+' min</span></small></span>'+AR+'</a>';});
+      h+='<a class="song" href="grammar-units.html?unit='+r.unit_number+'&tab=ex"><span class="ic2">'+RFI+'</span><span><b>'+esc(r.title)+'</b><small>Unit '+r.unit_number+' · level '+r.level+' of 3 · 5 exercises</small><small style="display:block;color:#d9ae3a">'+CK+'<span>about '+m+' min</span></small></span>'+AR+'</a>';});
     h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.82rem;color:var(--muted)">'+CK+'<span>Total for today: about '+tot+' min</span></div>';
     el.innerHTML=h;});
 }
