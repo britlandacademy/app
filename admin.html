@@ -1873,7 +1873,7 @@ function renderNext0(force){const b=$('tpNext');if(!b)return;if(!NEXT&&!PEND.len
 document.addEventListener('bl-class-closed',()=>setTimeout(()=>{loadPend().then(()=>loadNext());},3000));
 
 let AV=null,AVOPEN=true;
-const AVI={cal:'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',chat:'M4 5h16v11H9l-5 4z',euro:'M17 6a6 6 0 100 12M5 10h8M5 14h8',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'};
+const AVI={ai:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',cal:'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',chat:'M4 5h16v11H9l-5 4z',euro:'M17 6a6 6 0 100 12M5 10h8M5 14h8',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'};
 function loadAvisos(){sb.rpc('panel_avisos').then(r=>{if(r.error){AV=null;return;}AV=r.data||[];renderHome();}).catch(()=>{});}
 function avAgo(t){const m=Math.max(0,(Date.now()-new Date(t))/6e4);return m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+' h':m<2880?'ontem':Math.round(m/1440)+' d';}
 function avDismiss(keys,hours){const until=new Date(Date.now()+hours*36e5).toISOString();AV=AV.filter(x=>!keys.includes(x.key));renderHome();sb.from('teacher_dismissed').upsert(keys.map(k=>({key:k,until:until}))).then(()=>{});}
@@ -1888,7 +1888,7 @@ function renderAvisos(h){
   bb.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>');
   al.append(bb,el('i',{},AVOPEN?'Fechar':'Abrir'));al.onclick=()=>{AVOPEN=!AVOPEN;renderHome();};
   box.textContent='';
-  const open=x=>{if(/\.html$/.test(x.go))location.href=x.go;else go(x.go);};
+  const open=x=>{if(x.go==='stats-ia'){if(window.StatsTab)StatsTab.sub('ia');go('stats');}else if(/\.html$/.test(x.go))location.href=x.go;else go(x.go);};
   const row=x=>{const r=el('div',{class:'tp-avr '+(x.kind==='act'?'act':'')});
     const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('viewBox','0 0 24 24');sv.innerHTML='<path d="'+(AVI[x.ico]||AVI.star)+'"/>';
     const tx=el('div',{class:'tx',onclick:()=>open(x)},el('b',{},x.title),el('small',{},x.sub||''));

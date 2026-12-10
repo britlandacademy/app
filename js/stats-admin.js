@@ -65,8 +65,9 @@
       q(sb.from('contracts').select('user_id,status,sent_at,signed_at,updated_at')),
       q(sb.from('charges').select('id,due_date,paid_on,amount,currency,subs(student_name,user_id)').gte('due_date', m0.toISOString().slice(0, 10)).order('due_date', { ascending: true }).limit(500)),
       q(sb.from('pay_claims').select('charge_id,status').eq('status', 'pendente')),
-      q(sb.from('stats_settings').select('*').eq('id', 1))
-    ]).then(function (a) { D = { errs: a[0], devs: a[1], pv: a[2], ct: a[3], ch: a[4], cl: a[5], st: a[6] && a[6][0] }; LOADING = false; }, function () { LOADING = false; D = D || { errs: null }; });
+      q(sb.from('stats_settings').select('*').eq('id', 1)),
+      q(sb.from('ai_errors').select('id,created_at,fn,msg,src').neq('fn', 'selftest').gte('created_at', since).order('created_at', { ascending: false }).limit(1000))
+    ]).then(function (a) { D = { errs: a[0], devs: a[1], pv: a[2], ct: a[3], ch: a[4], cl: a[5], st: a[6] && a[6][0], ai: a[7] }; LOADING = false; }, function () { LOADING = false; D = D || { errs: null }; });
   }
   function latest() { var v = window.BL_VERSION || '0'; (D.devs || []).forEach(function (d) { if (vnum(d.version) > vnum(v)) v = d.version; }); return v; }
   function devOf() { var m = {}; (D.devs || []).forEach(function (d) { var o = m[d.user_id]; if (!o || d.last_seen > o.last_seen) m[d.user_id] = d; }); return m; }
@@ -197,6 +198,69 @@
     out.push(two); return out;
   }
 
+  /* ---------- IA (Gemini) ---------- */
+  var AIFN = [['pay-ocr', 'Leitura de comprovantes', 'O comprovante fica para você conferir à mão em Pagamentos.'],
+    ['weekly-tips', 'Dicas da semana', 'O aluno fica sem as dicas daquela semana; o envio tenta de novo na próxima rodada do sábado.'],
+    ['ai-text', 'Legendas', 'Você vê um erro ao gerar a legenda no painel; é só tentar de novo.'],
+    ['review-help', 'Rascunho de avaliação', 'O rascunho não aparece; dá para tentar de novo ou escrever à mão.'],
+    ['placement-speech', 'Fala do nivelamento', 'A pessoa pode gravar de novo; a fala fica sem a nota da IA.'],
+    ['placement-map', 'Mapa do nivelamento', 'O mapa sai com o texto padrão, sem a análise personalizada.'],
+    ['acessos-weekly', 'Relatório de Acessos', 'O relatório sai só com os números, sem a orientação da IA.'],
+    ['leo-chat', 'Leo', 'O aluno vê um aviso de erro e a mensagem não é descontada do limite.']];
+  function aiName(fn, src) { var f = AIFN.find(function (x) { return x[0] === fn; }); return (f ? f[1] : fn) + (src === 'es' ? ' (espanhol)' : ''); }
+  function aiExplain(msg) {
+    msg = String(msg || '');
+    if (/ 503 |high demand|UNAVAILABLE|overloaded/i.test(msg)) return { k: 'busy', t: 'Google sobrecarregado', sig: 'O Google estava com muita procura e os dois modelos de IA (o principal e o reserva) não responderam.', fazer: 'Nada, em geral. Costuma passar em minutos. Se repetir o dia todo, me avise.', g: 'bx' };
+    if (/ 429 |quota|RESOURCE_EXHAUSTED/i.test(msg)) return { k: 'quota', t: 'Limite de uso do Google atingido', sig: 'A cota gratuita da chave da IA acabou por hoje (ou por este minuto).', fazer: 'Esperar a cota renovar (no dia seguinte). Se acontecer sempre, vale ativar o faturamento no Google AI Studio.', g: 'alta' };
+    if (/tempo esgotado|timeout/i.test(msg)) return { k: 'slow', t: 'A IA demorou demais', sig: 'O Google não respondeu dentro do tempo limite.', fazer: 'Tentar de novo. Se ficar frequente, me avise para ajustar o tempo.', g: 'med' };
+    if (/no-key| 401 | 403 |API key|PERMISSION_DENIED/i.test(msg)) return { k: 'key', t: 'Chave da IA inválida ou ausente', sig: 'O Google recusou a chave da IA (GEMINI_API_KEY) ou ela não está configurada.', fazer: 'Conferir a chave no Google AI Studio e me avisar para trocá-la no Supabase.', g: 'alta' };
+    if (/ 404 |not found|no longer available/i.test(msg)) return { k: 'model', t: 'Modelo de IA desativado', sig: 'O Google desligou o modelo de IA usado pelo app.', fazer: 'Me avisar para trocar o modelo.', g: 'alta' };
+    if (/resposta vazia|MAX_TOKENS|SAFETY|bad-shape|json/i.test(msg)) return { k: 'empty', t: 'Resposta vazia ou cortada', sig: 'A IA respondeu, mas sem texto útil (cortado no meio ou bloqueado).', fazer: 'Tentar de novo. Se repetir no mesmo recurso, me avise.', g: 'med' };
+    return { k: 'other', t: 'Falha nova da IA', sig: msg.slice(0, 200) || 'Sem mensagem.', fazer: 'Copiar a mensagem e me enviar; eu acrescento a explicação.', g: 'med' };
+  }
+  function ia() {
+    var el = X.el, now = Date.now(), A = D.ai;
+    if (A === null || A === undefined) return [card('Saúde da IA', note('Não consegui ler o registro de falhas da IA (rode ai_errors_setup.sql).'))];
+    var a24 = A.filter(function (e) { return now - new Date(e.created_at).getTime() < DAY; }), a7 = A.filter(function (e) { return now - new Date(e.created_at).getTime() < 7 * DAY; });
+    var out = [card('Saúde da IA', [el('div', { class: 'kpr', style: 'grid-template-columns:repeat(2,1fr)' }, [['Falhas 24 h', a24.length, a24.length > 0], ['Falhas 7 dias', a7.length, false]].map(function (i) { return el('div', {}, el('small', {}, i[0]), el('b', i[2] ? { style: 'color:var(--bad)' } : {}, String(i[1]))); })), note('Quando o modelo principal falha, o app tenta de novo e passa para o modelo reserva. Aqui aparecem só as vezes em que os dois falharam.')])];
+    var rows = [];
+    AIFN.forEach(function (f) {
+      ['en', 'es'].forEach(function (src) {
+        var mine = A.filter(function (e) { return e.fn === f[0] && (e.src || 'en') === src; });
+        if (src === 'es' && !mine.length) return;
+        var n24 = mine.filter(function (e) { return now - new Date(e.created_at).getTime() < DAY; }).length, n7 = mine.filter(function (e) { return now - new Date(e.created_at).getTime() < 7 * DAY; }).length;
+        rows.push([aiName(f[0], src), n24 ? badge(n24 === 1 ? '1 falha hoje' : n24 + ' falhas hoje', 'bad') : n7 ? badge(n7 + ' na semana', 'wt') : badge('OK', 'ok'), mine.length ? fmt(mine[0].created_at) : '—']);
+      });
+    });
+    out.push(card('Por recurso', table(['Recurso', 'Situação', 'Última falha'], rows)));
+    out.push(el('h2', { style: 'margin:16px 0 6px' }, 'Falhas explicadas · últimos 30 dias'));
+    if (!A.length) { out.push(note('Nenhuma falha da IA nos últimos 30 dias.')); return out; }
+    var g = {}; A.forEach(function (e) { var o = aiExplain(e.msg), x = g[o.k] || (g[o.k] = { o: o, rows: [], fns: {} }); x.rows.push(e); x.fns[aiName(e.fn, e.src)] = 1; });
+    Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.rows.length - a.rows.length; }).forEach(function (x, i) {
+      var gr = GR[x.o.g], first = x.rows[0], f = AIFN.find(function (y) { return y[0] === first.fn; });
+      var det = el('details', { style: 'margin:8px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px' });
+      if (i === 0) det.open = true;
+      det.append(el('summary', { style: 'cursor:pointer;font-weight:700;padding:4px 0' }, x.o.t + '  ', badge(gr[0], gr[1]), '  ', badge(x.rows.length + '×', 'gr')));
+      var dl = el('div', { style: 'display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:10px 0;font-size:.93rem' });
+      [['O que significa', x.o.sig], ['O que o aluno vê', f ? f[2] : 'Depende do recurso.'], ['O que fazer', x.o.fazer], ['Recursos', Object.keys(x.fns).join(', ')], ['Quando', x.rows.slice(0, 6).map(function (e) { return fmt(e.created_at); }).join(' · ') + (x.rows.length > 6 ? ' …' : '')], ['Mensagem técnica', String(first.msg || '').slice(0, 220)]].forEach(function (r) {
+        dl.append(el('div', { style: 'font-weight:700;color:var(--muted);text-transform:uppercase;font-size:.75rem;letter-spacing:.05em;padding-top:2px' }, r[0]), el('div', { style: 'overflow-wrap:anywhere' }, r[1]));
+      });
+      det.append(dl); out.push(det);
+    });
+    return out;
+  }
+  function aiAlertCard() {
+    var el = X.el, st = D.st || {};
+    var on = el('input', { type: 'checkbox', checked: st.ai_on !== false }), lim = el('input', { type: 'number', min: '1', value: String(st.ai_limit || 3), style: 'width:5.2em', 'aria-label': 'Quantas falhas' }), msg = el('span', { class: 'msg' });
+    var save = el('button', { type: 'button', onclick: function () {
+      var v = Math.max(1, parseInt(lim.value, 10) || 3); msg.textContent = 'Salvando…'; msg.className = 'msg';
+      X.sb.from('stats_settings').upsert({ id: 1, ai_on: on.checked, ai_limit: v }).then(function (r) { if (r.error) { msg.textContent = 'Não foi possível salvar (rode ai_errors_setup.sql).'; msg.className = 'msg bad'; } else { msg.textContent = 'Salvo'; msg.className = 'msg ok'; if (D.st) { D.st.ai_on = on.checked; D.st.ai_limit = v; } } }, function () { msg.textContent = 'Erro ao salvar.'; msg.className = 'msg bad'; });
+    } }, 'Salvar');
+    return card('Aviso de falha da IA', [note('Você recebe uma notificação em português quando o mesmo recurso da IA falha várias vezes na mesma hora (uma vez por hora, entre 9h e 19h). O aviso também aparece no Início do painel.'),
+      el('div', { class: 'row' }, el('label', {}, on, ' Avisar quando a IA falhar '), lim, ' vezes em 1 hora'),
+      el('div', { class: 'row' }, save, msg)]);
+  }
+
   /* ---------- alertas ---------- */
   function alerts() {
     var el = X.el, st = D.st || { alert_on: true, err_limit: 5, stu_on: true, stu_limit: 3 };
@@ -206,7 +270,7 @@
       msg.textContent = 'Salvando…'; msg.className = 'msg';
       X.sb.from('stats_settings').upsert({ id: 1, alert_on: on.checked, err_limit: Math.max(1, parseInt(lim.value, 10) || 5), stu_on: son.checked, stu_limit: Math.max(1, parseInt(slim.value, 10) || 3) }).then(function (r) { if (r.error) { msg.textContent = 'Não foi possível salvar (rode stats_setup.sql).'; msg.className = 'msg bad'; } else { msg.textContent = 'Salvo ✓'; msg.className = 'msg ok'; D.st = { alert_on: on.checked, err_limit: lim.value, stu_on: son.checked, stu_limit: slim.value }; } }, function () { msg.textContent = 'Erro ao salvar.'; msg.className = 'msg bad'; });
     } }, 'Salvar');
-    return [card('Aviso de erro repetido', [warn, note('Você recebe uma notificação em português, no mesmo canal dos outros avisos do painel, quando o mesmo erro se repete. O aviso é enviado uma vez por erro (quando cruza o limite).'),
+    return [aiAlertCard(), card('Aviso de erro repetido', [warn, note('Você recebe uma notificação em português, no mesmo canal dos outros avisos do painel, quando o mesmo erro se repete. O aviso é enviado uma vez por erro (quando cruza o limite).'),
       el('div', { class: 'row' }, el('label', {}, on, ' Avisar quando o mesmo erro passar de '), lim, ' ocorrências em 24 horas'),
       el('div', { class: 'row' }, el('label', {}, son, ' Avisar também quando '), slim, ' ou mais alunos tiverem o mesmo erro'),
       el('div', { class: 'row' }, save, msg)]),
@@ -217,18 +281,19 @@
   function render() {
     if (!BOX) return; var el = X.el; BOX.textContent = '';
     var tabs = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px', role: 'tablist' });
-    [['geral', 'Visão geral'], ['uso', 'Uso'], ['neg', 'Negócio'], ['alerta', 'Alertas']].forEach(function (t) {
+    [['geral', 'Visão geral'], ['uso', 'Uso'], ['neg', 'Negócio'], ['ia', 'IA'], ['alerta', 'Alertas']].forEach(function (t) {
       tabs.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(SUB === t[0]), class: SUB === t[0] ? '' : 'ghost', style: 'border-radius:99px', onclick: function () { SUB = t[0]; render(); } }, t[1]));
     });
     tabs.append(el('button', { type: 'button', class: 'ghost', onclick: function () { D = null; run(); } }, 'Atualizar'));
     BOX.append(tabs);
     if (!D) { BOX.append(el('p', { class: 'hint' }, 'Carregando…')); return; }
-    try { flat(SUB === 'uso' ? usage() : SUB === 'neg' ? business() : SUB === 'alerta' ? alerts() : overview()).forEach(function (n) { BOX.append(n); }); }
+    try { flat(SUB === 'uso' ? usage() : SUB === 'neg' ? business() : SUB === 'alerta' ? alerts() : SUB === 'ia' ? ia() : overview()).forEach(function (n) { BOX.append(n); }); }
     catch (e) { BOX.append(el('p', { class: 'msg bad' }, 'Não consegui montar esta parte: ' + e.message)); }
   }
   function run() { render(); load().then(render); }
   window.StatsTab = {
     mount: function (box, ctx) { BOX = box; X = ctx; if (!D) run(); else render(); },
+    sub: function (s) { SUB = s; if (BOX && D) render(); },
     explain: explain
   };
 })();
