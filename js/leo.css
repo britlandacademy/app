@@ -2,7 +2,7 @@
 .lh{display:flex;align-items:center;gap:12px;padding:10px 0 14px;border-bottom:1px solid var(--line)}
 .lback{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--chip);flex:none}
 .lback svg,.bar2 button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lhead{border-radius:50%;background:var(--chip);flex:none}.lt{flex:1;min-width:0}.lt b{display:block;font-size:1.15rem}.lt span{color:var(--muted);font-size:.85rem}
+.lhead{border-radius:50%;background:var(--chip);flex:none}.lt{flex:1;min-width:0}.lt b{display:block;font-size:1.15rem}.lt span{color:var(--muted);font-size:.85rem;white-space:nowrap}
 .lcount{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:700;white-space:nowrap}
 .hero{display:flex;align-items:center;gap:14px;padding:22px 0 10px}.lbig{flex:none;width:130px;height:130px;object-fit:contain}
 .balloon{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;font-size:1.05rem;line-height:1.35}
@@ -28,3 +28,17 @@
 @media(prefers-reduced-motion:no-preference){.lbig{animation:lfl 4s ease-in-out infinite}html.low .lbig,html.fx-off .lbig{animation:none}}
 @keyframes lfl{50%{transform:translateY(-5px)}}
 .bar2[hidden],.note[hidden],.lcount[hidden]{display:none}
+.mode.wide{grid-column:1/-1;border-color:var(--accent);background:linear-gradient(135deg,var(--chip),var(--card))}
+.mode.lock{opacity:.55}.mode.lock:hover{border-color:var(--line)}
+.vp{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-style:normal;font-size:.68rem;font-weight:800;letter-spacing:.04em;vertical-align:2px}
+.fw{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);font-size:.8rem;font-weight:700;white-space:normal}
+.fw+.fw{border-top:0;padding-top:0;margin-top:4px}.fw.wt{color:var(--muted)}
+.fw svg,.tm svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msg.team{border-color:var(--accent);border-left-width:3px}
+.tm{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:var(--accent);font-size:.8rem}
+:root[data-theme="light"] .fw,:root[data-theme="light"] .tm{color:#1F4E99}
+.lrow{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:92%}
+.lrow .msg{max-width:none;align-self:auto}
+.lav{width:44px;height:44px;flex:none;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){.lbig.pop{animation:lpop .32s ease-out}html.low .lbig.pop,html.fx-off .lbig.pop{animation:none}}
+@keyframes lpop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:none}}

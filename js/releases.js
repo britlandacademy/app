@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'2.1.6',d:['10 de dezembro','10 de diciembre'],t:['Tire dúvidas com o Leo','Resuelve tus dudas con Leo'],p:['Agora todos os alunos podem perguntar ao Leo sobre aulas, pagamentos, o app e provas. O que ele não souber vai para a equipe, que responde no próprio chat.','Ahora todos los alumnos pueden preguntar a Leo sobre clases, pagos, la app y exámenes. Lo que no sepa va al equipo, que responde en el mismo chat.'],c:'en'},
 {v:'2.1.5',d:['10 de dezembro','10 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.1.4',d:['10 de dezembro','10 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'2.1.3',d:['10 de dezembro','10 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
