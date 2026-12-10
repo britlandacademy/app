@@ -1004,7 +1004,7 @@ function startTour(force){
     lay({left:L,right:R,top:T,bottom:B});
   }
   function show(){
-    var s=S[i],mn=$('.g-mn');if(mn)mn.classList.toggle('on',!!s.menu);
+    var s=S[i],mn=$('.g-mn');if(mn){mn.classList.toggle('on',!!s.menu);setTimeout(function(){if(S[i]===s)mn.classList.toggle('on',!!s.menu);},0);}
     sheet.textContent='';
     (function(){var pz=i===0?'thumb':s.last?'crown':['book','think','thumb'][(i-1)%3],u=base+'img/leo/c-'+pz+(SP?'-es':'')+'.webp';if(lo.getAttribute('data-p')!==pz){lo.setAttribute('data-p',pz);li.src=u;li.style.animation='none';void li.offsetWidth;li.style.animation='';}})();
     var dots=el('div',{class:'tr-d'});S.forEach(function(x,k){dots.append(el('i',{class:k<=i?'on':''}));});
