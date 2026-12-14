@@ -273,7 +273,7 @@ function render(box,ev,deps,opts){opts=opts||{};
       var go=el('button','nc-btn go','Salvar e enviar para a planilha'),msg=el('div','nc-m','Grava na linha da aula nº '+nx.classNumber+' da aba "'+sh+'"'+(isMock?' · a prova do Estágio '+stg+' será liberada':''));go.type='button';
       go.addEventListener('click',function(){
         var att={},late={},nsAll=d.uids.length===1&&d.att[d.uids[0]]&&d.att[d.uids[0]].status==='ns';
-        d.uids.forEach(function(u){var a=d.att[u],fn=String(name(u)).trim().split(/\s+/)[0];if(a&&a.status){att[fn]=a.status!=='ns';if(a.status==='late')late[fn]=a.late_min||10;}});
+        d.uids.forEach(function(u){var a=d.att[u],fn=(d.links[u]&&String(d.links[u].student_col||'').trim())||String(name(u)).trim().split(/\s+/)[0];if(a&&a.status){att[fn]=a.status!=='ns';if(a.status==='late')late[fn]=a.late_min||10;}});
         var pl={sheetName:sh,lesson:nx.classNumber,date:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(start)};
         if(Object.keys(att).length)pl.attendance=att;if(Object.keys(late).length)pl.late=late;
         if(nsAll){pl.paragraph='NS';pl.lastWord='NO SHOW';pl.insert=true;}

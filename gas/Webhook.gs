@@ -161,7 +161,12 @@ function doPost(e) {
     if (d.attendance) {
       for (const nome in d.attendance) {
         const alvo = nome.trim().toLowerCase();
-        const k = stuCols.find(x => L.head[x - 1] === alvo);
+        let k = stuCols.find(x => L.head[x - 1] === alvo);
+        if (!k) {
+          const fw = alvo.split(/\s+/)[0];
+          const m = stuCols.filter(x => (L.head[x - 1] || '').split(/\s+/)[0] === fw);
+          if (m.length === 1) k = m[0];
+        }
         if (!k) continue;
         const cell = sh.getRange(row, k);
         cell.setValue(!!d.attendance[nome]);
@@ -232,11 +237,6 @@ function newStudent(d) {
     stuCols.forEach(k => { const g = sh.getRange(r, k); g.setValue(false); g.clearNote(); g.setBackground(null); });
     garantirFormulas(sh, L, r, stuCols);
     if (c.notes) sh.getRange(r, c.notes).setValue(txt_(p.notes || ''));
-  }
-  // 1ª aula com data e hora do TN (horário de Brasília)
-  if (d.start && c.date) {
-    const m = String(d.start).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-    if (m) sh.getRange(CAB + 1, c.date).setNumberFormat('dd/mm/yyyy HH:mm').setValue(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
   }
   // cabeçalho (linhas acima da tabela): título, início, horário, mensalidade, progresso
   const top = sh.getRange(1, 1, CAB - 1, nCols).getValues();

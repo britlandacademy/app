@@ -58,9 +58,21 @@ function syncAll() {
   Logger.log('Abas ligadas: ' + links.length);
   links.forEach(function (l) {
     var res = readTab_(l.sheet_name);
-    if (!res.ok || !res.currentPosition) { bad.push(l.sheet_name + ': ' + (res.error || 'sem aula dada')); return; }
+    if (!res.ok || (!res.currentPosition && !res.nextClass)) { bad.push(l.sheet_name + ': ' + (res.error || 'sem aula dada')); return; }
     /* each student only gets his own column (never the other students' attendance) */
-    if (l.student_col && res.students && res.students[l.student_col]) { res.me = res.students[l.student_col]; res.studentCol = l.student_col; }
+    if (l.student_col && res.students) {
+      var sc = String(l.student_col).trim(), sk = res.students[sc] ? sc : null;
+      if (!sk) {
+        var scl = sc.toLowerCase(), keys = Object.keys(res.students);
+        sk = keys.filter(function (k) { return k.toLowerCase() === scl; })[0] || null;
+        if (!sk) {
+          var fw = scl.split(/\s+/)[0];
+          var fwm = keys.filter(function (k) { return k.trim().toLowerCase().split(/\s+/)[0] === fw; });
+          if (fwm.length === 1) sk = fwm[0];
+        }
+      }
+      if (sk && res.students[sk]) { res.me = res.students[sk]; res.studentCol = sk; }
+    }
     if (res.currentPosition) { var lp = res.lang === 'es' ? lessonByParEs_(res.currentPosition.paragraph, res.stage) : lessonByPar_(res.currentPosition.paragraph, res.stage); if (lp) { res.currentPosition.lesson = lp; res.currentPosition.lessonFinished = false; } }
     if (res.currentPosition && res.currentPosition.lesson == null) fillLesson_(res.currentPosition, res.stage && SB[res.stage]);
     if (res.me && res.me.missed) res.me.missed.forEach(function (x) { if (x.lesson == null && x.newWords) { var t = { lastNewWord: x.newWords.to }; fillLesson_(t, res.stage && SB[res.stage]); x.lesson = t.lesson; } });
@@ -144,20 +156,24 @@ function parsePlanTab(values, sheetName) {
   for (i = 0; i < h && stage == null; i++)
     for (j = 0; j < values[i].length; j++) { m = norm(values[i][j]).match(/STAGE\s*(\d+)\s*PROGRESS/i) || norm(values[i][j]).match(/PROGRESO\s*ETAPA\s*(\d+)/i); if (m) { stage = parseInt(m[1], 10); break; } }
 
-  /* 3. Class rows: from the header down while there is a status. */
+  /* 3. Class rows: from the header down while there is content (stop at footer rows). */
   var rows = [];
   for (i = h + 1; i < values.length; i++) {
     var r = values[i], status = norm(r[col.status]), contents = norm(r[col.contents]);
-    if (!contents || !status) { if (rows.length) break; else continue; }
+    if (!contents) { if (rows.length) break; else continue; }
     if (/^(lançamento|nota|pontua|b[oô]nus|resultado|bonificaci|conversaci[oó]n con)/i.test(contents)) break;
+    if (col.cls != null && /^(stage|etapa|stg|etp|conversa|extra|presen|total|status)\b/i.test(norm(r[col.cls]))) break;
     var word = col.word != null ? norm(r[col.word]) : '', par = col.par != null ? norm(r[col.par]) : '';
     var noShow = /no.?show/i.test(word) || /^ns$/i.test(par) || /^falta$/i.test(status);
+    var att = scols.map(function (sc) { return { name: sc.name, here: /^true$/i.test(norm(r[sc.k])) }; });
+    var dchk = col.done != null && /^true$/i.test(String(r[col.done]));
+    var hasWork = word !== '' || par !== '' || dchk || att.some(function (a) { return a.here; });
     rows.push({
       row: i + 1, cls: col.cls != null ? num(r[col.cls]) : null, contents: contents,
-      att: scols.map(function (sc) { return { name: sc.name, here: /^true$/i.test(norm(r[sc.k])) }; }),
+      att: att,
       conv: /^e$/i.test(par) || /conversation|conversaci[oó]n/i.test(contents),
-      dchk: col.done != null && /^true$/i.test(String(r[col.done])),
-      status: status, noShow: noShow, done: /^(completed|realizada|completada)$/i.test(status) && !noShow,
+      dchk: dchk,
+      status: status, noShow: noShow, done: /^(completed|realizada|completada)$/i.test(status) && !noShow && hasWork,
       paragraph: num(par), word: noShow ? '' : word,
       read: col.read != null ? norm(r[col.read]) : '', dict: col.dict != null ? norm(r[col.dict]) : '',
       lc: col.lc != null ? norm(r[col.lc]) : ''
@@ -224,6 +240,12 @@ function parsePlanTab(values, sheetName) {
   var wordRow = null;
   var parRow = null;
   rows.forEach(function (x) { if (x.done && !x.conv && x.word && !/^[—–-]+$/.test(x.word)) wordRow = x; if (x.done && x.paragraph != null) parRow = x; });
+  var effPar = parRow ? parRow.paragraph : null;
+  if (wordRow && wordRow.paragraph == null && (!parRow || wordRow.row > parRow.row) && wordRow.nw) {
+    var wl = wordRow.word.toLowerCase();
+    if (wordRow.nw.toWord && wordRow.nw.toWord.trim().toLowerCase() === wl) effPar = wordRow.nw.to;
+    else if (wordRow.nw.fromWord && wordRow.nw.fromWord.trim().toLowerCase() === wl) effPar = wordRow.nw.from;
+  }
   var pending = function (v) { return v !== '' && !dash.test(v); };
   /* leitura/ditado de aula ja dada que ficou sem Done e ainda tem numero: pendente (vai para a proxima aula, nunca pulado) */
   var pendR = null, pendD = null, nIdx = nextRow ? rows.indexOf(nextRow) : rows.length;
@@ -235,7 +257,7 @@ function parsePlanTab(values, sheetName) {
   return {
     ok: true, sheetName: sheetName, stage: stage, lang: es ? 'es' : 'en', students: students,
     currentPosition: lastRow ? {
-      classNumber: lastRow.cls, lesson: current, lessonFinished: finished, paragraph: parRow ? parRow.paragraph : null,
+      classNumber: lastRow.cls, lesson: current, lessonFinished: finished, paragraph: effPar,
       lastWord: wordRow ? wordRow.word : '', lastNewWord: lastNW,
       reading: lastRow.read, dictation: lastRow.dict, lessonCheck: lastRow.lc
     } : null,

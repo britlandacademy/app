@@ -47,8 +47,9 @@ function pushMsg(kind,c){var n=c.name,dt=wdm(c.iso,c.tz,'pt');
 function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa ':'Estágio ';css();
   var sb=x.sb,uids=x.uids,group=uids.length>1,key=x.key,box=el('div','cc');host.appendChild(box);
   Promise.all([sb.from('class_log').select('*').in('user_id',uids).order('class_start',{ascending:false}).limit(200),
-    sb.from('plan_links').select('user_id,sheet_name').in('user_id',uids)].map(function(q){return Promise.resolve(q).then(function(r){return r&&!r.error?r.data||[]:[];},function(){return [];});})).then(function(a){
-    var logs=a[0],mine={},mx={};logs.forEach(function(l){if(l.event_key===key)mine[l.user_id]=l;if(l.status==='given'&&l.event_key!==key&&l.class_number>(mx[l.stage]||0))mx[l.stage]=l.class_number;});
+    sb.from('plan_links').select('user_id,sheet_name,student_col').in('user_id',uids)].map(function(q){return Promise.resolve(q).then(function(r){return r&&!r.error?r.data||[]:[];},function(){return [];});})).then(function(a){
+    var logs=a[0],mine={},mx={},scol={};logs.forEach(function(l){if(l.event_key===key)mine[l.user_id]=l;if(l.status==='given'&&l.event_key!==key&&l.class_number>(mx[l.stage]||0))mx[l.stage]=l.class_number;});
+    a[1].forEach(function(l){if(l.student_col)scol[l.user_id]=String(l.student_col).trim();});
     var u0=uids[0],pr=(x.prog[u0]||{}),sm=a[1][0]&&/(?:stage|stg)\s*(\d+)/i.exec(a[1][0].sheet_name||'');
     var stage=+((mine[u0]&&mine[u0].stage)||pr.stage||(sm?sm[1]:0))||0,num=(mine[u0]&&mine[u0].class_number)||+x.nextN||Math.max(mx[stage]||0,+pr.stage===stage?+pr.class_number||0:0)+1;   /* aula gravada > próxima aula da planilha > maior aula dada NO MESMO Stage + 1 (a contagem recomeça no 1 a cada Stage) */
     var sheet=(a[1][0]&&a[1][0].sheet_name)||'',ed=ES?'es':((mine[u0]&&mine[u0].edition)||(/2nd/i.test(sheet)?'e2':'e3'));
@@ -168,7 +169,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       }).then(function(){go.disabled=false;st.textContent='';box.firstChild.textContent='Fechar a aula · salva ✓';try{document.dispatchEvent(new CustomEvent('bl-class-closed'));}catch(e){}if(cb)cb();else note('Aula '+n+' salva no app ✓','Aula salva',3000);},function(e){go.disabled=false;st.textContent='';note('Não foi possível salvar ('+((e&&e.message)||'erro')+').\n\nToque em Salvar aula para tentar de novo.','Não salvou');});};
     function ymd(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date(x.ev.start_at));}
     function pushSheet(keep){
-      var n=+nIn.value,fn=function(u){return String(x.name(u)).trim().split(/\s+/)[0];},a={},late={},nsAll=true,ct=ctOf(),isMock=/MOCK\s*EXAM/i.test(ct),isRev=!isMock&&!/OFFICIAL.*EXAM/i.test(ct)&&/FULL\s*REVISION|REVIS/i.test(ct);
+      var n=+nIn.value,fn=function(u){return scol[u]||String(x.name(u)).trim().split(/\s+/)[0];},a={},late={},nsAll=true,ct=ctOf(),isMock=/MOCK\s*EXAM/i.test(ct),isRev=!isMock&&!/OFFICIAL.*EXAM/i.test(ct)&&/FULL\s*REVISION|REVIS/i.test(ct);
       uids.forEach(function(u){var came=group?!isAbs(u):status==='given',at=x.att[u];if(came)nsAll=false;a[fn(u)]=came&&!(at&&at.status==='ns');if(at&&at.status==='late')late[fn(u)]=at.late_min||10;});
       var pl={sheetName:sheet,lesson:n,date:ymd(),attendance:a};if(Object.keys(late).length)pl.late=late;
       if(nsAll){pl.paragraph='NS';pl.lastWord='NO SHOW';pl.insert=true;}

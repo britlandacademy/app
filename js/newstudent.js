@@ -17,7 +17,7 @@ function onb(rows,es){var r=(rows||[]).slice();if(es&&r.length&&!/^\s*ONBOARDING
 function create(sb,c,done){
   var ES=c.course==='es',PP=ES?window.BL_PLANS_ES:window.BL_PLANS,P=PP&&PP[c.stage];if(!P){done('Plano '+(ES?'da Etapa ':'do Estágio ')+c.stage+' indisponível.');return;}
   var tab=c.tabName||(c.name+(c.vip?' VIP':'')+(ES?' - ETP ':' - STG ')+c.stage),first=String(c.name).split(' ')[0],gs=c.students&&c.students.length?c.students:null;
-  var pl={sheetName:tab,lesson:1,action:'newStudent',tabName:tab,template:ES?TPL_ES:TPL_EN,firstName:first,vip:!!c.vip,stage:c.stage,lessonsText:P.lessons,plan:onb(P.rows,ES),start:ymd(c.start_at)+'T'+hm(c.start_at)};
+  var pl={sheetName:tab,lesson:1,action:'newStudent',tabName:tab,template:ES?TPL_ES:TPL_EN,firstName:first,vip:!!c.vip,stage:c.stage,lessonsText:P.lessons,plan:onb(P.rows,ES),start:ymd(c.start_at)};
   if(gs){pl.students=gs.map(function(x){return x.first;});pl.groupLabel=c.groupLabel||'Group';}
   if(c.fee)pl.fee=c.fee;
   sb.functions.invoke('sheet-push',{body:pl}).then(function(r){var q=r&&r.data;
