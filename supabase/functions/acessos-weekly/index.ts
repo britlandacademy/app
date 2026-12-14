@@ -1,12 +1,38 @@
 // acessos-weekly: orientacao semanal da IA sobre os acessos ao site e ao app.
 // Toda segunda 9h (Brasilia) o cron chama; tambem pode ser chamada pelo painel com {force:true}.
 // Le public.site_visits, pede ao Gemini um plano curto, grava em public.site_insights e envia e-mail ao professor.
-// Deploy com "Verify JWT" DESLIGADO. Segredos: GEMINI_API_KEY, SMTP_USER, SMTP_PASS, MAIL_FROM, WEEKLY_EMAIL (opcional).
+// Deploy com "Verify JWT" DESLIGADO (valida x-cron-secret ou JWT admin internamente). Segredos: GEMINI_API_KEY, SMTP_USER, SMTP_PASS, MAIL_FROM, WEEKLY_EMAIL (opcional).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { gemini } from "./gem.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set(["https://www.britlandacademy.co.uk", "https://britlandacademy.co.uk", "http://127.0.0.1:8080", "http://localhost:8080"]);
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    vary: "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
+async function isAuthorized(req: Request): Promise<boolean> {
+  const srv = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const auth = req.headers.get("authorization") || "";
+  if (srv && auth === "Bearer " + srv) return true;
+  const s = req.headers.get("x-cron-secret") || "";
+  if (s) {
+    const { data } = await db.rpc("cron_ok", { p: s });
+    if (data === true) return true;
+  }
+  const jwt = auth.replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return false;
+  const { data: u } = await db.auth.getUser(jwt);
+  if (!u?.user) return false;
+  const { data: me } = await db.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle();
+  return !!me?.is_admin;
+}
 const MAIL_TO = Deno.env.get("WEEKLY_EMAIL") || "britlandacademy@gmail.com";
 const top = (m: Record<string, number>, n = 6) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
 function summarize(rows: any[]) {
@@ -23,7 +49,10 @@ function summarize(rows: any[]) {
   return { visitas: c.v, tempo_medio_s: c.v ? Math.round(c.dur / c.v) : 0, rolaram_50: c.scroll50, clicaram_plano: c.plano, clicaram_whatsapp: c.wa, alunos_logados: c.logados, paises: top(c.paises), origens: top(c.origens), aparelhos: top(c.aparelhos), cliques: top(c.cliques, 10) };
 }
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
+  if (!(await isAuthorized(req))) return out({ error: "forbidden" }, 403);
   let force = false; try { force = !!(await req.json()).force; } catch (_) { /* cron sem corpo */ }
   const now = Date.now(), monday = new Date(now - ((new Date(now - 3 * 3600e3).getUTCDay() + 6) % 7) * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
   if (!force) { const { data } = await db.from("site_insights").select("id").eq("week_start", monday).maybeSingle(); if (data) return out({ skip: "ja gerado" }); }

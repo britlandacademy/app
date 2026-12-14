@@ -16,3 +16,10 @@ data/
 public/assets/grammar/
 supabase/migrations/20261203_create_grammar_bank.sql
 __pycache__/
+backup/
+*.sql
+commitmsg.tmp.txt
+CLAUDE.md
+GEMINI.md
+*-3-opcoes.png
+login-ambassador-codigo.png

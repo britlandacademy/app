@@ -1,15 +1,34 @@
 // weekly-tips: relatorio semanal "sanduiche" (elogio, 3 correcoes, elogio + motivacao) para cada aluno.
-// Chamado pelo agendamento de sabado (10h de Brasilia). Seguro de chamar varias vezes: gera no maximo 1 por aluno por semana.
+// Chamado pelo agendamento de sabado (10h de Brasilia, com x-cron-secret). Seguro de chamar varias vezes: gera no maximo 1 por aluno por semana.
 // Alunos com pouco uso recebem um texto fixo de incentivo (sem IA). O nome do aluno NAO vai para o Gemini.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gemini as gem, parseJson } from "./gem.ts";
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set(["https://www.britlandacademy.co.uk", "https://britlandacademy.co.uk", "http://127.0.0.1:8080", "http://localhost:8080"]);
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    vary: "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ES = URL_.includes("utjiyhjoretlgnlqpxrk");
 const LANG = ES ? "espanhol" : "inglês";
 const MIN_EX = 3;
+
+async function cronOk(req: Request): Promise<boolean> {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (key && req.headers.get("authorization") === "Bearer " + key) return true;
+  const s = req.headers.get("x-cron-secret") || "";
+  if (!s) return false;
+  const { data } = await sb.rpc("cron_ok", { p: s });
+  return data === true;
+}
 
 const brt = (d = new Date()) => new Date(d.getTime() - 3 * 3600_000);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -57,6 +76,8 @@ async function aiTip(r: any, topics: Map<number, string>) {
 }
 
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response("ok", { headers: H });
   const b = await req.json().catch(() => ({}));
   let admin = false;
@@ -65,6 +86,8 @@ Deno.serve(async (req) => {
     const { data: u } = await uc.auth.getUser();
     if (u?.user) { const { data: me } = await sb.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle(); admin = !!me?.is_admin; }
   } catch (_e) { /* ignora */ }
+  const isCron = await cronOk(req);
+  if (!admin && !isCron) return out({ error: "forbidden" }, 403);
   const now = new Date(), l = brt(now), dow = l.getUTCDay(), hr = l.getUTCHours();
   if (!admin && (b.force || b.preview || b.dry || b.only)) return out({ error: "forbidden" }, 403);
   if (!(admin && (b.force || b.preview || b.dry)) && !(dow === 6 && hr >= 9 && hr < 19)) return out({ skipped: "fora da janela de sábado, 9h às 19h" });
@@ -102,7 +125,7 @@ Deno.serve(async (req) => {
       } else body = light(fn, r.n_ex, hash(r.user_id + weekStart));
       const { error: ie } = await sb.from("weekly_tips").insert({ user_id: r.user_id, week_start: weekStart, kind, body, stats: { n_ex: r.n_ex, days: r.days, avg_pct: r.avg_pct, weak: r.weak } });
       if (ie) { failed++; continue; }
-      await sb.from("student_msgs").insert({ user_id: r.user_id, body: `${fn || "Oi"}, suas dicas da semana chegaram! 🦁`, url: ES ? "/app/espanol/#dicas" : "/app/#dicas" });
+      await sb.from("student_msgs").insert({ user_id: r.user_id, body: `${fn || "Oi"}, suas dicas da semana chegaram!`, url: ES ? "/app/espanol/#dicas" : "/app/#dicas" });
       kind === "ai" ? ai++ : lightN++;
     }
   }
