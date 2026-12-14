@@ -3,8 +3,24 @@
 // O limite diario e a elegibilidade sao checados no banco (rpc leo_take); o aluno nao consegue passar por fora.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { gemini, parseJson } from "./gem.ts";
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+type OutFn = (o: unknown, s?: number) => Response;
+const ALLOWED_ORIGINS = new Set([
+  "https://www.britlandacademy.co.uk",
+  "https://britlandacademy.co.uk",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080",
+]);
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 
 const MODES: Record<string, string> = {
   duvida: "MODO DUVIDA: o aluno pergunta sobre gramatica, vocabulario, pronuncia ou uma licao. Explique de forma curta e clara, com 1 ou 2 exemplos no idioma que ele estuda, e termine com uma pergunta curta para ele praticar.",
@@ -14,6 +30,8 @@ const MODES: Record<string, string> = {
 };
 
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out: OutFn = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   const auth = req.headers.get("authorization") || "";
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
@@ -24,14 +42,14 @@ Deno.serve(async (req) => {
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data: k } = await adm.from("faq_mail_key").select("key").eq("id", 1).maybeSingle();
     if (!k?.key || req.headers.get("x-secret") !== k.key) return out({ ok: false, reason: "secret" }, 403);
-    return body.action === "mail_pending" ? mailPending(adm) : mailAnswer(adm, Number(body.id), String(body.text || ""));
+    return body.action === "mail_pending" ? mailPending(adm, out) : mailAnswer(adm, Number(body.id), String(body.text || ""), out);
   }
   // teste do Modo Escola sem login: token de uso unico em ai_selftest (so o servidor grava), valido por 10 min
   if (body.action === "escola_selftest") {
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data: t } = await adm.from("ai_selftest").delete().eq("token", String(body.token || "")).gt("created_at", new Date(Date.now() - 600000).toISOString()).select("token");
     if (!t?.length || !body.uid) return out({ ok: false, reason: "token" }, 403);
-    return escola(null, String(body.uid), String(body.text || "").trim().slice(0, 2000));
+    return escola(null, String(body.uid), String(body.text || "").trim().slice(0, 2000), out);
   }
   const { data: who } = await db.auth.getUser();
   const uid = who?.user?.id;
@@ -54,7 +72,7 @@ Deno.serve(async (req) => {
 
   const text = String(body.text || "").trim().slice(0, 2000);
   if (!text) return out({ ok: false, reason: "empty" }, 400);
-  if (body.action === "escola" || body.mode === "escola") return escola(db, uid, text);
+  if (body.action === "escola" || body.mode === "escola") return escola(db, uid, text, out);
   const mode = MODES[body.mode] ? String(body.mode) : "duvida";
 
   const { data: take } = await db.rpc("leo_take");
@@ -124,7 +142,7 @@ function encaminhada(lang: string, setor: string) {
 }
 const money = (c: number, cur: string) => (cur === "BRL" ? "R$ " : cur === "EUR" ? "€ " : cur + " ") + Number(c).toFixed(2).replace(".", ",");
 
-async function escola(db: any, uid: string, text: string) {
+async function escola(db: any, uid: string, text: string, out: OutFn) {
   const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const test = !db;
   const take = test ? { ok: true, used: 0, limit: 0, left: 0 } : (await db.rpc("faq_take")).data;
@@ -216,7 +234,7 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
 
 // ---------- E-mail das duvidas encaminhadas (script do Gmail) ----------
 // Lista as duvidas abertas ainda sem e-mail, com o contexto do aluno, e marca como enviadas.
-async function mailPending(adm: any) {
+async function mailPending(adm: any, out: OutFn) {
   const { data: qs } = await adm.from("faq_questions").select("id,user_id,q,sector,created_at,q_lang").eq("status", "aberta").is("emailed_at", null).order("id").limit(20);
   const items = [];
   for (const x of qs || []) {
@@ -240,7 +258,7 @@ async function mailPending(adm: any) {
 
 // Grava a resposta do professor, avisa o aluno e decide se entra no FAQ.
 // Comecar a resposta com "FAQ" salva sempre; com "PESSOAL" nao salva.
-async function mailAnswer(adm: any, id: number, raw: string) {
+async function mailAnswer(adm: any, id: number, raw: string, out: OutFn) {
   let txt = raw.trim();
   if (!id || !txt) return out({ ok: false, reason: "empty" }, 400);
   const { data: q } = await adm.from("faq_questions").select("id,user_id,q,q_lang,status").eq("id", id).maybeSingle();

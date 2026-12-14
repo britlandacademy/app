@@ -2,8 +2,23 @@
 // O aluno sempre le, edita e envia: o texto publicado e o que ele aprovou. Limite: 5 pedidos por aluno por dia.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gemini, parseJson } from "./gem.ts";
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set([
+  "https://www.britlandacademy.co.uk",
+  "https://britlandacademy.co.uk",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080",
+]);
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ES = URL_.includes("utjiyhjoretlgnlqpxrk");
@@ -21,6 +36,8 @@ Regras:
 Responda SOMENTE um JSON: {"text":"..."}`;
 
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response("ok", { headers: H });
   try {
     const auth = req.headers.get("Authorization") || "";

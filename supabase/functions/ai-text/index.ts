@@ -1,9 +1,26 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gemini, parseJson, MODELS } from "./gem.ts";
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set([
+  "https://www.britlandacademy.co.uk",
+  "https://britlandacademy.co.uk",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080",
+]);
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response("ok", { headers: H });
   const b = await req.json().catch(() => ({}));
   // ping: so diz se a chave existe (nao chama o Gemini)

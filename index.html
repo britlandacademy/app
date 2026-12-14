@@ -146,7 +146,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <script src="js/home2.js" charset="utf-8"></script>
 <script src="js/landmarks.js" charset="utf-8"></script>
 <script src="js/obra.js" charset="utf-8"></script>
-<script>try{if(localStorage.getItem('bl-game')==='1')document.write('<script src="js/metro.js" charset="utf-8"><\/script>');}catch(e){}</script>
+<script>window.__BL_METRO_P=null;try{if(localStorage.getItem('bl-game')==='1'){window.__BL_METRO_P=new Promise(function(res){var s=document.createElement('script');s.src='js/metro.js';s.charset='utf-8';s.onload=s.onerror=res;document.head.appendChild(s);});}}catch(e){}</script>
 <script>
 var STAGES=[[1,12],[13,27],[28,44],[45,63],[64,82],[83,101],[102,120],[121,138],[139,156],[157,174],[175,190],[191,206]];
 Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
@@ -178,7 +178,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
   var exSet={},wbSet={};
   (ctx.attempts||[]).forEach(function(a){if(a.k==='ex'){if(/^wb/.test(a.e))wbSet[a.e]=1;else exSet[a.e]=1;return;}var p=a.t?a.s/a.t:0;if(best[a.l]===undefined||p>best[a.l])best[a.l]=p;});
   var done=Object.keys(best).length,sum=0;Object.keys(best).forEach(function(k){sum+=best[k];});
-  if(window.Metro&&Metro.gameOn()){var sx=((ctx.upto||0)<1&&bz>0)?'?course=business':'';
+  (window.__BL_METRO_P||Promise.resolve()).then(function(){if(window.Metro&&Metro.gameOn()){var sx=((ctx.upto||0)<1&&bz>0)?'?course=business':'';
     var SETS={check:{},grammar:{},workbook:{}};
     (ctx.attempts||[]).forEach(function(a){var q=a.t?a.s/a.t:0,st=a.k==='check'?SETS.check:(a.k==='ex'?(/^wb/.test(a.e)?SETS.workbook:SETS.grammar):null);if(st&&(st[a.l]===undefined||q>st[a.l]))st[a.l]=q;});
     var STR=function(q){return q>=.9?3:q>=.6?2:1;};
@@ -190,7 +190,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
         rlink:function(r){return d[4]+(d[4].indexOf('?')<0?'?':'&')+'rev='+r.from+'-'+r.to+'&rid='+r.id+((window.Covers&&d[4].indexOf('course=')<0)?'&stage='+Covers.stageOf(r.from):'');}};});
     var mounted=false,go=function(){if(mounted)return;mounted=true;Metro.mount(ctx,{upto:upto,max:206,best:best,acts:acts,stages:STAGES,gate:Gate.gates(),raw:Gate.rawUpto()});};
     var ltp=Promise.resolve();try{ltp=Gate.once('level_tests',function(){return Gate.sb.from('level_tests').select('stage,taken_at,score,total,passed');}).then(function(r){window.BL_LT=(r&&!r.error&&r.data)||[];},function(){});}catch(e){}
-    try{Gate.sb.from('review_results').select('tab,rid,score,total').then(function(r){((r&&r.data)||[]).forEach(function(x){var q=x.total?x.score/x.total:0,t=RV[x.tab];if(t&&(t[x.rid]===undefined||q>t[x.rid]))t[x.rid]=q;});ltp.then(go);},function(){ltp.then(go);});}catch(e){go();}}
+    try{Gate.sb.from('review_results').select('tab,rid,score,total').then(function(r){((r&&r.data)||[]).forEach(function(x){var q=x.total?x.score/x.total:0,t=RV[x.tab];if(t&&(t[x.rid]===undefined||q>t[x.rid]))t[x.rid]=q;});ltp.then(go);},function(){ltp.then(go);});}catch(e){go();}}});
   if(window.Streak)Streak.mount(document.getElementById('streak'),{head:document.querySelector('.head')});
   if(window.Agenda)Agenda.mount(document.getElementById('agenda'),ctx);
   try{if(window.ClassDay&&!(ctx.profile&&ctx.profile.is_admin))ClassDay.mount(document.getElementById('classday'),{sb:Gate.sb,uid:ctx.user&&ctx.user.id,attempts:ctx.attempts,upto:ctx.upto});}catch(e){}

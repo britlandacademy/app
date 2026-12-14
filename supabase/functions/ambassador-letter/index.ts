@@ -1,8 +1,23 @@
 // ambassador-letter: carta heroica e personalizada para a area Ambassador (gerada pelo Gemini a cada visita).
 // Usa so os fatos da historia abaixo; se a IA falhar, devolve um texto fixo. Verify JWT ligado (o ambassador esta logado).
 import { createClient } from "npm:@supabase/supabase-js@2";
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set([
+  "https://www.britlandacademy.co.uk",
+  "https://britlandacademy.co.uk",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080",
+]);
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-secret",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 const HIST = `Fatos reais da Britland Academy (nao invente nada alem disto):
 - Em marco de 2020 a pandemia de COVID-19 chegou ao Brasil, fechou salas de aula e mudou a vida de todos.
 - O Professor Paulo Cruz, de Franca (SP), ja ensinava idiomas ha mais de 10 anos e tem Letras (Unifran), Cambridge CAE (C1) e DELE C1 (Instituto Cervantes); ja viveu na Europa.
@@ -12,6 +27,8 @@ const HIST = `Fatos reais da Britland Academy (nao invente nada alem disto):
 - A escola cresceu de boca em boca: indicacoes de alunos, ex-alunos e amigos, que acreditaram desde o inicio.
 - Hoje tem app proprio, turmas e aulas individuais.`;
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   const auth = req.headers.get("authorization") || "";
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });

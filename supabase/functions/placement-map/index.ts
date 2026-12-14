@@ -7,8 +7,23 @@ import { gemini, parseJson } from "./gem.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const H = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-cron-secret, x-client-info" };
-const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+const ALLOWED_ORIGINS = new Set([
+  "https://www.britlandacademy.co.uk",
+  "https://britlandacademy.co.uk",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080",
+]);
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") || "";
+  const h: Record<string, string> = {
+    "content-type": "application/json",
+    "access-control-allow-headers": "authorization, apikey, content-type, x-cron-secret, x-client-info",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h["access-control-allow-origin"] = origin;
+  return h;
+}
 const SITE = "https://www.britlandacademy.co.uk/app/";
 const STORE = URL_ + "/storage/v1/object/public/pix-qr/brand/";
 const RAW = "https://raw.githubusercontent.com/britlandacademy/app/main/";
@@ -208,6 +223,8 @@ async function adminInfo() {
 }
 
 Deno.serve(async (req) => {
+  const H = corsHeaders(req);
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response("ok", { headers: H });
   const b = await req.json().catch(() => ({}));
   const action = String(b.action || "");

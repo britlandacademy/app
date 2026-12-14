@@ -3,7 +3,7 @@
 'use strict';
 var D=document,ES0=/\/espanol\//.test(location.pathname),ES=ES0,SN=ES?6:12,SL=ES?'Etapa ':'Estágio ';   /* Spanish course: 6 etapas, single edition, no word index */
 function el(t,c,x){var e=D.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
-function note(msg,title,auto){if(!window.BL_DLG){try{alert(msg);}catch(e){}return;}BL_DLG.alert(msg,{title:title||'Aviso'});var o=D.querySelectorAll('.bld-ov'),l=o[o.length-1];if(auto)setTimeout(function(){var b=l&&l.parentNode&&l.querySelector('.bld-a button');if(b)b.click();},auto);}
+function note(msg,title,auto){if(!window.BL_DLG){var t=el('div',null,msg);t.setAttribute('role','status');t.style.cssText='position:fixed;bottom:16px;right:16px;z-index:9999;background:#0b1733;color:#f2f5fa;border:1px solid #c9a13b;border-radius:10px;padding:10px 14px;font:600 .9rem system-ui,sans-serif;max-width:320px';D.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},auto||4000);return;}BL_DLG.alert(msg,{title:title||'Aviso'});var o=D.querySelectorAll('.bld-ov'),l=o[o.length-1];if(auto)setTimeout(function(){var b=l&&l.parentNode&&l.querySelector('.bld-a button');if(b)b.click();},auto);}
 function css(){if(D.getElementById('cc-css'))return;var s=el('style');s.id='cc-css';s.textContent=
 '.cc{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;background:var(--card);padding:12px 14px;display:grid;gap:10px}'+
 '.cc .cc-k{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}.cc .cc-m{color:var(--muted);font-size:.86rem}'+
