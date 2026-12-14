@@ -148,6 +148,7 @@ function encaminhada(lang: string, setor: string) {
   return [`Encaminhei sua dúvida para ${nome === "secretaria" || nome === "ouvidoria" ? "a " + nome : "o " + nome}. `, `I have forwarded your question to the ${nome}. `, `Envié tu duda ${nome === "secretaría" || nome === "defensoría del alumno" ? "a la " + nome : "al " + nome}. `][i] + prazo(lang);
 }
 const money = (c: number, cur: string) => (cur === "BRL" ? "R$ " : cur === "EUR" ? "€ " : cur + " ") + Number(c).toFixed(2).replace(".", ",");
+const APP_GO = new Set(["payments", "home", "class", "lessons", "audio", "exercises", "grammar", "workbook", "exam", "account"]);
 
 async function escola(db: any, uid: string, text: string, out: OutFn) {
   const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -192,13 +193,14 @@ ${RECESSOS}
 Dados deste aluno (use so para perguntas sobre ele mesmo; nunca revele dados de outras pessoas):
 ${pessoal}
 Classifique a pergunta e responda APENAS com JSON, sem texto fora dele:
-{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
+{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account","answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
 - "faq": a resposta esta no FAQ. Informe o faq_id usado.
 - "pessoal": depende dos dados do aluno (datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
 - "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), e cat (pagamentos, aulas, app, metodo ou outros).
 - "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
 - Duvidas de gramatica ou de idioma nao sao deste modo: responda em uma frase que essas duvidas ficam no chat de estudo com o Leo, kind "faq", faq_id null.
 - Nunca invente regras, precos, datas ou prazos. Na duvida, "professor".
+- "go": se levar o aluno a uma tela do app ajudar a resolver a duvida, informe a chave certa (payments=mensalidade/fatura/pagamento, home=agenda/proximas aulas/progresso, class=entrar na aula ao vivo, lessons=licoes/livro, audio=audios, exercises=exercicios, grammar=gramatica, workbook=workbook, exam=provas/exames, account=conta/perfil/idioma/senha/notificacoes). Caso contrario, use null.
 IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da pergunta. Pergunta em ingles: answer em ingles. Pergunta em espanhol: answer em espanhol. new_q e new_a sempre em portugues.`;
 
   let raw = "", res: any = null;
@@ -229,6 +231,7 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     }
   }
   const setor = kind === "professor" ? (SETORES[res.setor] ? res.setor : "secretaria") : null;
+  const go = typeof res.go === "string" && APP_GO.has(res.go) ? res.go : null;
   const answer = kind === "professor" ? encaminhada(qlang, setor!) : String(res.answer).trim();
   const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: answer, kind, faq_id: kind === "pessoal" || kind === "professor" ? null : faqId, lang: me?.lang || null, q_lang: qlang, sector: setor, status: kind === "professor" ? "aberta" : "ok" }).select("id").single();
   if (kind === "professor") {
@@ -236,7 +239,7 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     const nome = String(me?.display_name || me?.name || "Aluno").split(" ")[0];
     if (a1) await adm.from("teacher_events").insert({ student_id: a1.id, kind: "msg", label: `${SETOR_NOME[setor!]}: dúvida de ${nome} (#${row?.id ?? "?"}): ${text.slice(0, 140)}` });
   }
-  return out({ ok: true, reply: answer, kind, sector: setor, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
+  return out({ ok: true, reply: answer, kind, sector: setor, go, course: curso, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
 }
 
 // ---------- E-mail das duvidas encaminhadas (script do Gmail) ----------

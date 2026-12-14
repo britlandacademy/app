@@ -42,6 +42,19 @@ var SEC={financeiro:{en:'Finance team',pt:'Setor financeiro',es:'Departamento fi
  secretaria:{en:'School office',pt:'Secretaria',es:'Secretaría'},suporte:{en:'Technical support',pt:'Suporte técnico',es:'Soporte técnico'},
  comercial:{en:'Sales team',pt:'Setor comercial',es:'Departamento comercial'},marketing:{en:'Marketing team',pt:'Setor de marketing',es:'Departamento de marketing'},
  ouvidoria:{en:'Feedback team',pt:'Ouvidoria',es:'Defensoría del alumno'}};
+var GO_MAP={
+ payments:{en:'payments.html',es:'espanol/payments.html',lbl:{en:'Open Payments',pt:'Abrir Pagamentos',es:'Abrir Pagos'}},
+ home:{en:'index.html',es:'espanol/index.html',lbl:{en:'Open Home & Schedule',pt:'Abrir Início e Agenda',es:'Abrir Inicio y Agenda'}},
+ 'class':{en:'class.html',es:'espanol/class.html',lbl:{en:'Open Live Class',pt:'Abrir Sala de Aula',es:'Abrir Clase en Vivo'}},
+ lessons:{en:'lessons.html',es:'espanol/lessons.html',lbl:{en:'Open Lessons',pt:'Abrir Lições',es:'Abrir Lecciones'}},
+ audio:{en:'audio.html',es:'espanol/audio.html',lbl:{en:'Open Audio',pt:'Abrir Áudios',es:'Abrir Audios'}},
+ exercises:{en:'exercises.html',es:'espanol/exercicios.html',lbl:{en:'Open Exercises',pt:'Abrir Exercícios',es:'Abrir Ejercicios'}},
+ grammar:{en:'grammar.html',es:'espanol/gramatica.html',lbl:{en:'Open Grammar',pt:'Abrir Gramática',es:'Abrir Gramática'}},
+ workbook:{en:'workbook.html',es:'espanol/workbook.html',lbl:{en:'Open Workbook',pt:'Abrir Workbook',es:'Abrir Workbook'}},
+ exam:{en:'exam.html',es:'espanol/exam.html',lbl:{en:'Open Exams',pt:'Abrir Provas',es:'Abrir Exámenes'}},
+ account:{en:'account.html',es:'espanol/account.html',lbl:{en:'Open Account',pt:'Abrir Minha Conta',es:'Abrir Mi Cuenta'}}
+};
+var IC_GO='<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>';
 var ESC=['escola',{en:'School questions',pt:'Dúvidas da escola',es:'Dudas sobre la escuela'},{en:'Lessons, payments, the app and exams',pt:'Aulas, pagamentos, app e provas',es:'Clases, pagos, la app y exámenes'},'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/>'];
 var MODES=[
  ['duvida',{en:'Ask a question',pt:'Tirar dúvida',es:'Resolver duda'},{en:'Grammar, words, anything',pt:'Gramática, palavras, tudo',es:'Gramática, palabras, todo'},'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1-1.5 2"/><path d="M12 17h.01"/>'],
@@ -79,7 +92,8 @@ function add(cls,t,face){var d=document.createElement('div');d.className='msg '+
 function kill(d){(d._row||d).remove();}
 function badge(d,ic,t,cls){var b=document.createElement('span');b.className='fw'+(cls?' '+cls:'');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>';b.appendChild(document.createTextNode(t));d.appendChild(b);}
 function addTeam(t){var d=add('leo team','',FACE.team);var h=document.createElement('b');h.className='tm';h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC_TEAM+'</svg>';h.appendChild(document.createTextNode(tx('team')));d.appendChild(h);d.appendChild(document.createTextNode(t));}
-function addForward(t,sector,open){var d=add('leo',t,FACE.professor);if(sector&&SEC[sector])badge(d,IC_FW,L(SEC[sector]));if(open)badge(d,IC_WAIT,tx('wait'),'wt');}
+function addForward(t,sector,open){var d=add('leo',t,FACE.professor);if(sector&&SEC[sector])badge(d,IC_FW,L(SEC[sector]));if(open)badge(d,IC_WAIT,tx('wait'),'wt');return d;}
+function addGo(d,k,crs){var g=k&&GO_MAP[k];if(!g||!d)return;var es=crs==='es'||(window.Gate&&Gate.profile&&/^es/i.test(String(Gate.profile.course||'')));var a=document.createElement('a');a.className='lgo';a.href=es?g.es:g.en;a.appendChild(document.createTextNode(L(g.lbl)));a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true">'+IC_GO+'</svg>');d.appendChild(a);}
 function clearChat(){$('chat').innerHTML='';}
 function loadEscola(){
   sb.from('faq_questions').select('id,q,a,kind,status,sector,teacher_answer,created_at').order('id',{ascending:false}).limit(30).then(function(h){var m=h&&h.data&&h.data.slice().reverse();if(mode!=='escola')return;
@@ -120,7 +134,7 @@ function send(e){e.preventDefault();var t=$('inp').value.trim();if(!t||busy)retu
   sb.functions.invoke('leo-chat',{body:esc?{action:'escola',text:t}:{text:t,mode:m}}).then(function(r){
     kill(w);var d=r&&r.data,er=r&&r.error;
     if(d&&d.ok){
-      if(esc){if(d.kind==='professor')addForward(d.reply,d.sector,true);else add('leo',d.reply,FACE[d.kind]||FACE.faq);qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
+      if(esc){var b=d.kind==='professor'?addForward(d.reply,d.sector,true):add('leo',d.reply,FACE[d.kind]||FACE.faq);if(d.go)addGo(b,d.go,d.course);qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
       else{add('leo',d.reply,FACE.vip);vipLeft=d.left;pose(POSE.idle);}
       showCount();return;}
     var st=er&&er.context&&er.context.status;
