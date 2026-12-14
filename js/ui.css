@@ -38,7 +38,9 @@ input:not([type=checkbox]):not([type=radio]):focus-visible,select:focus-visible,
 .g-logoc span{display:flex;flex-direction:column;line-height:1}
 .g-logoc b{font:700 18px/1 BLSerif,Georgia,serif;color:#fff!important;letter-spacing:.01em}
 .g-logoc i{font:500 9.5px/1 BLSans,Arial,sans-serif;font-style:normal;letter-spacing:.22em;margin-top:4px;color:#F3C65F}
-@media(max-width:560px){.g-bar:not(.gp) .g-name{display:none}}
+.g-bar:not(.gp) .g-name{margin-left:auto;max-width:min(20vw,210px);text-align:right}
+.g-bar:not(.gp):has(.n-bell) .g-name{margin-right:48px}
+@media(max-width:760px){.g-bar:not(.gp) .g-name{display:none}}
 @media(max-width:380px){.g-logoc span{display:none}}
 /* only one logo per screen: the big one in the page header goes away */
 .head .bl-lock,.band .bl-lock{display:none!important}
