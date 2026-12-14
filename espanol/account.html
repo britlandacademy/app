@@ -42,7 +42,8 @@ td.g{background:var(--ok-bg)}td.m{background:var(--warn-bg)}td.r{background:var(
 </head>
 <body>
 <style>
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:0 0 14px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:99;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:8px;font-weight:700;text-decoration:none}.skip:focus{left:12px}
 .tabs button{flex-direction:column;justify-content:center;gap:6px;min-height:84px;padding:12px 6px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px!important;font-size:.92rem}
 .tabs button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
@@ -111,18 +112,21 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}
 .smp{background:var(--surface);border-radius:14px;padding:10px 14px;margin-top:8px}
 </style>
 <div class="wrap">
+<a class="skip" href="#main">Saltar al contenido</a>
 <div class="band"><p>Britland Academy</p><h1>My Profile</h1></div>
+<main id="main">
 <section class="card hero" id="hero"><button type="button" class="ed" id="edav" aria-label="Change picture"><span class="pf-av xl" data-pf-av="1"></span><span class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span></button><div class="hi"><h2 id="hn"></h2><p id="hs"></p><div class="bar" id="hbar" hidden><i style="width:0"></i></div><p class="sm" id="hbt"></p><p><button type="button" class="btn" id="chg">Change picture</button></p></div></section>
-<div class="tabs" role="tablist"><button type="button" role="tab" id="t-g" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Grades</span></button><button type="button" role="tab" id="t-p" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Payments</span></button><button type="button" role="tab" id="t-s" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Settings</span></button></div>
-<section class="card" id="p-g"><div id="g"></div></section>
-<section class="card" id="p-p" hidden><div id="p"></div></section>
-<section class="card" id="p-s" hidden><h2>Settings</h2>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="t-g" aria-controls="p-g" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Grades</span></button><button type="button" role="tab" id="t-p" aria-controls="p-p" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Payments</span></button><button type="button" role="tab" id="t-s" aria-controls="p-s" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Settings</span></button></div>
+<section class="card" id="p-g" role="tabpanel" aria-labelledby="t-g"><div id="g"></div></section>
+<section class="card" id="p-p" role="tabpanel" aria-labelledby="t-p" hidden><div id="p"></div></section>
+<section class="card" id="p-s" role="tabpanel" aria-labelledby="t-s" hidden><h2>Settings</h2>
 <h3>Appearance</h3><p class="hint">Choose how Britland Academy looks on your device.</p>
 <div class="choices" id="thm"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Automatic</button></div>
 <h3>Text size</h3><p class="hint">Make the text larger or smaller.</p>
 <div class="choices" id="sz"><button type="button" data-d="-1" aria-label="Smaller text">A−</button><button type="button" data-d="1" aria-label="Larger text">A+</button></div>
 <div class="smp">The quick brown fox jumps over the lazy dog.</div>
 <p class="hint" style="margin-top:12px">Your choices are saved in your account and follow you to other devices.</p></section>
+</main>
 </div>
 <script src="js/config.js" charset="utf-8"></script>
 <script src="js/i18n-es.js" charset="utf-8"></script>

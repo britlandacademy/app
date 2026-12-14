@@ -203,9 +203,12 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var pc=tot?Math.min(100,Math.round(n/tot*100)):0;p.hidden=false;if(tot<0)p.querySelector('.bar').hidden=true;else p.querySelector('.bar div').style.width=pc+'%';p.querySelector('small').textContent=txt;}
   var nx0=0;for(var q=1;q<=upto;q++){if(best[q]===undefined){nx0=q;break;}}
   prog(0,nx0||upto,206,nx0?'Lesson '+nx0+' of 206':(upto===1?upto+' lesson released':upto+' lessons released'));
-  prog(1,Object.keys(exSet).length,upto*2,Object.keys(exSet).length+' of '+(upto*2)+' exercises done');
-  prog(2,Object.keys(wbSet).length,upto*4,Object.keys(wbSet).length+' of '+(upto*4)+' sections done');
-  prog(3,done,upto,done+' of '+upto+' checks done');
+  var exN=Object.keys(exSet).length,exT=Math.max(upto*2,exN);
+  var wbN=Object.keys(wbSet).length,wbT=Math.max(upto*4,wbN);
+  var ckT=Math.max(upto,done);
+  prog(1,exN,exT,exN+' of '+exT+' exercises done');
+  prog(2,wbN,wbT,wbN+' of '+wbT+' sections done');
+  prog(3,done,ckT,done+' of '+ckT+' checks done');
   var next=0;for(var i=1;i<=upto;i++){if(best[i]===undefined){next=i;break;}}
   var realSt=1;STAGES.forEach(function(r,k){if(Math.max(upto,1)>=r[0])realSt=k+1;});
   var BK=null,BA=[{kind:'check',label:'Lesson Check',href:'check.html'},{kind:'ex',label:'Grammar',href:'exercises.html'},{kind:'wb',label:'Workbook',href:'workbook.html'}];

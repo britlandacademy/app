@@ -120,7 +120,7 @@ var CSS2=
 '.g-mn .g-sz button{min-width:40px;min-height:36px;padding:0 8px}.g-mn .lang-sel{gap:6px}'+
 '.g-nav{position:fixed;left:0;right:0;bottom:0;z-index:5000;display:flex;background:var(--card,#fff);border-top:1px solid var(--line,#999);padding-bottom:env(safe-area-inset-bottom,0px)}.g-nav .gn-i{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;min-height:56px;box-sizing:border-box;color:var(--muted,#666);text-decoration:none;font-size:.8rem;font-weight:700}.g-nav .gn-i.on{color:var(--accent,#c9a13b)}.g-nav .gn-e{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;line-height:1}.g-nav .gn-e svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gp{display:block!important;max-width:none!important;margin:8px 0 0!important;padding:0!important}.g-gamebody{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}'+
 '.g-ig{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#999);color:var(--accent,#c9a13b);text-decoration:none}.g-ig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.g-ig:hover{background:var(--chip,#eee)}.g-hov{position:fixed;inset:0;z-index:10000;background:rgba(5,10,25,.65);display:flex;align-items:center;justify-content:center;padding:16px}.g-hdlg{background:var(--card,#fff);color:var(--ink,#111);border-top:6px solid var(--accent,#c9a13b);border-radius:14px;max-width:480px;width:100%;padding:20px;box-sizing:border-box;max-height:90vh;overflow:auto}'+
-'@media(max-width:560px){.g-mn{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;border-radius:18px;max-height:85vh;overflow:auto}.g-name{max-width:34vw}}';
+'@media(max-width:560px){.g-mn{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;border-radius:18px;max-height:85vh;overflow:auto}.g-name{max-width:34vw}}body.bl-mg #bl-off{top:0!important;bottom:auto!important}';
 var LDCSS='.g-ld{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh}'+
 '.g-ld img{width:min(34vw,150px);height:auto;animation:gLd 1.8s ease-in-out infinite;filter:drop-shadow(0 0 14px var(--ld,#F5C542))}'+
 '.g-ld .bar{width:min(46vw,190px);height:3px;margin-top:26px;border-radius:3px;background:rgba(128,128,128,.28);overflow:hidden}'+
@@ -180,9 +180,15 @@ function landing(){
       el('div',{class:'cd'},el('b',{},'Corrección al instante'),el('p',{},'Cada error se corrige en el momento en que ocurre y repites hasta que suene natural.')),
       el('div',{class:'cd'},el('b',{},'Estudia también fuera de clase'),el('p',{},'Un área en línea con textos, audios y ejercicios corregidos automáticamente para practicar entre clases.'))),
     el('h3',{},'Planes'),
-    el('div',{class:'cards'},
-      el('div',{class:'cd vip'},el('b',{},'VIP · atención exclusiva'),el('div',{class:'amt'},'€120',el('small',{},' /mes')),el('p',{},'Clases individuales en vivo, 2 por semana. Horarios acordados contigo.')),
-      el('div',{class:'cd'},el('b',{},'En grupo'),el('div',{class:'amt'},'€80',el('small',{},' /mes')),el('p',{},'Grupo de máximo 4 alumnos. Todos hablan en cada clase.'))));
+    (function(){
+      var pE=el('span',{'data-plan':'essential'},'€39'),pF=el('span',{'data-plan':'fluency-club'},'€126'),pV=el('span',{'data-plan':'vip-intensive'},'€279');
+      var g=el('div',{class:'cards'},
+        el('div',{class:'cd'},el('b',{},'Essential · hasta 4 alumnos'),el('div',{class:'amt'},pE,el('small',{},' /mes')),el('p',{},'1 clase en vivo por semana (50 min), ritmo constante.')),
+        el('div',{class:'cd vip'},el('b',{},'Fluency Club · hasta 2 alumnos'),el('div',{class:'amt'},pF,el('small',{},' /mes')),el('p',{},'2 clases en vivo por semana (50 min). Horarios acordados contigo.')),
+        el('div',{class:'cd'},el('b',{},'VIP Intensive · individual'),el('div',{class:'amt'},pV,el('small',{},' /mes')),el('p',{},'3 clases particulares por semana (50 min), enfocadas en tu objetivo.')));
+      try{if(CFG&&CFG.url&&CFG.key)fetch(CFG.url+'/rest/v1/pricing?id=eq.1&select=data',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var P=j&&j[0]&&j[0].data&&j[0].data.plans;if(!P)return;if(P.essential&&P.essential.EUR)pE.textContent='€'+P.essential.EUR;if(P['fluency-club']&&P['fluency-club'].EUR)pF.textContent='€'+P['fluency-club'].EUR;if(P['vip-intensive']&&P['vip-intensive'].EUR)pV.textContent='€'+P['vip-intensive'].EUR;}).catch(function(){});}catch(e){}
+      return g;
+    })());
   return L;
 }
 function message(title,lines,buttons){

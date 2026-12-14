@@ -927,7 +927,7 @@ var FP=false,F1=0,F2=0;
 D.forEach(function(e,i){if(e[0]==='Request access'&&!F1)F1=i;if(e[0]==='Wrong e-mail or password.')F2=i;});
 /* UI labels follow the language chosen in the menu; only tutorials, warnings and instructions stay forced to Portuguese */
 (function(){function ix(k){return D.findIndex(function(z){return z[0]===k;});}
- var R=[['My account','Receipts'],['I\'ve paid','Other'],['Next medal','All paid. Thank you!']],ex={'Talk to the school':1};
+ var R=[['Log in','Sign in or create account'],['Forgot my password','The two passwords are different.'],['My account','Receipts'],['I\'ve paid','Other'],['Next medal','All paid. Thank you!']],ex={'Talk to the school':1};
  R.forEach(function(r){var a=ix(r[0]),b=ix(r[1]);if(a<0||b<0)return;for(var i=a;i<=b;i++)D[i].nf=1;});
  ['My Profile','Game Mode','Change picture','Dark mode','Game mode','Help'].forEach(function(k){var i=ix(k);if(i>=0)D[i].nf=1;});
  D.forEach(function(e){if(ex[e[0]])e.nf=0;});
@@ -983,11 +983,11 @@ function tr(s){
   if(!core)return s;
   var e=MAP.hasOwnProperty(core)?MAP[core]:null,out=null;
   if(/^Answer as each question asks:.*;/.test(core))return m[1]+['Answer the question.','Responda à pergunta.','Responde a la pregunta.'][IDX[lang]]+m[3];
-  if(e)out=e[(FP&&!pref()&&e.f&&lang==='en')?1:IDX[lang]];
+  if(e)out=e[(FP&&!pref()&&!document.documentElement.classList.contains('g-open')&&e.f&&lang==='en')?1:IDX[lang]];
   else{
     for(var i=0;i<TPL.length;i++){
       var r=TPL[i].re.exec(core);
-      if(r){out=TPL[i].entry[(FP&&!pref()&&TPL[i].entry.f&&lang==='en')?1:IDX[lang]].replace(/\{(\d)\}/g,function(_,n){return r[+n+1]!==undefined?r[+n+1]:'';});break;}
+      if(r){out=TPL[i].entry[(FP&&!pref()&&!document.documentElement.classList.contains('g-open')&&TPL[i].entry.f&&lang==='en')?1:IDX[lang]].replace(/\{(\d)\}/g,function(_,n){return r[+n+1]!==undefined?r[+n+1]:'';});break;}
     }
   }
   return out===null?s:m[1]+out+m[3];
