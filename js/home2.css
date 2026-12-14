@@ -83,7 +83,7 @@
 .grid a.card.hc.fire{transform:scale(.985)}
 html:not([data-theme="light"]) .grid a.card.hc{box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06)}
 a.card.hc .art{position:absolute;right:-6px;bottom:-4px;width:196px;height:196px;pointer-events:none;z-index:0}
-a.card.hc .tt{position:relative;z-index:2;max-width:52%}
+a.card.hc .tt{position:relative;z-index:2;max-width:62%}
 a.card.hc .ic{position:relative;z-index:2;width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:var(--hcG);margin:0 0 12px}
 a.card.hc .ic svg{width:24px;height:24px;animation:none!important}
 a.card.hc .ic svg *{animation:none!important}
@@ -116,7 +116,7 @@ a.card.hx .tt .hk{display:block;font:700 11px/1.2 'FreeSet',Arial,sans-serif;let
 .hx .tt{max-width:56%}.hx .art{width:200px;height:200px;right:10px}
 a.card.hx .hchip{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:99px;background:#c9a23a;color:#111;font-weight:700;font-size:.9rem;box-shadow:0 3px 0 #8c6d1a}
 .grid a.card.hx .ic{display:none}
-@media(max-width:460px){a.card.hc .art{width:150px;height:150px}a.card.hc .art[style]{width:156px!important;height:156px!important}.grid a.card.hc{padding:18px;min-height:200px}a.card.hc .tt{max-width:56%}.hp .ph{width:70%}a.card.hp .hn{font-size:1.5rem}.hp .tt{max-width:62%}.hx .art{width:150px;height:150px}}
+@media(max-width:460px){a.card.hc .art{width:150px;height:150px}a.card.hc .art[style]{width:156px!important;height:156px!important}.grid a.card.hc{padding:18px;min-height:200px}a.card.hc .tt{max-width:64%}.hp .ph{width:70%}a.card.hp .hn{font-size:1.5rem}.hp .tt{max-width:64%}.hx .art{width:150px;height:150px}}
 /* light reflex (A): one soft diagonal band on press */
 .rfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:4}
 .rfx:before{content:"";position:absolute;top:-30%;bottom:-30%;left:-60%;width:34%;opacity:0;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent)}

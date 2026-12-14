@@ -81,7 +81,7 @@ var CSS=
 '.g-btn.g-submit{width:100%;min-height:48px;font-size:1.05rem}'+
 /* sign-in screen scrolls with the page: no inner scrollbar */
 'html.g-open,html.g-open body{overflow-x:hidden;height:auto;min-height:100dvh}html.g-open body{padding:0!important;margin:0}html.g-open body>*:not(.g-ov):not(script):not(style):not(link){display:none!important}html.g-open .g-ov{position:relative;inset:auto;min-height:100dvh;overflow:visible}'+
-'.g-land{max-width:720px;margin-inline:auto;margin-block:0 28px;text-align:center}.g-land .eyebrow{font:700 .78rem system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent,#F5C542);margin:6px 0 10px}.g-land h2{font:700 clamp(1.7rem,6vw,2.5rem)/1.15 BLSerif,Georgia,serif;margin:0 0 12px;color:var(--ink,#fff)}.g-land h2 em{font-style:normal;color:var(--accent,#F5C542)}.g-land .lead{font-size:1.05rem;color:var(--muted,#ccc);max-width:36em;margin:0 auto 18px}.g-land .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}.g-land .acts a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;font-weight:700;text-decoration:none;border:2px solid var(--accent,#F5C542)}.g-land .acts a.pri{background:var(--accent,#F5C542);color:var(--accent-ink,#111)}.g-land .acts a.sec{color:var(--ink,#fff)}.g-land h3{font:700 1.15rem system-ui,sans-serif;margin:26px 0 12px;color:var(--ink,#fff)}.g-land .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;text-align:left}.g-land .cd{background:var(--card,#222);border:1px solid var(--line,#444);border-radius:14px;padding:16px}.g-land .cd b{display:block;margin-bottom:4px}.g-land .cd p{margin:0;color:var(--muted,#ccc);font-size:.95rem}.g-land .cd.vip{border:2px solid var(--accent,#F5C542)}.g-land .amt{font:800 1.9rem system-ui,sans-serif;color:var(--ink,#fff)}.g-land .amt small{font-size:.9rem;font-weight:600;color:var(--muted,#ccc)}'+
+'.g-land{max-width:720px;margin-inline:auto;margin-block:0 28px;text-align:center}.g-land .eyebrow{font:700 .78rem system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent,#F5C542);margin:6px 0 10px}.g-land h2{font:700 clamp(1.7rem,6vw,2.5rem)/1.15 BLSerif,Georgia,serif;margin:0 0 12px;color:var(--ink,#fff)}.g-land h2 em{font-style:normal;color:var(--accent,#F5C542)}.g-land .lead{font-size:1.05rem;color:var(--muted,#ccc);max-width:36em;margin:0 auto 18px}.g-land .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}.g-land .acts a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;font-weight:700;text-decoration:none;border:2px solid var(--accent,#F5C542)}.g-land .acts a.pri{background:var(--accent,#F5C542);color:var(--accent-ink,#111)}.g-land .acts a.sec{color:var(--ink,#fff)}.g-land h3{font:700 1.15rem system-ui,sans-serif;margin:26px 0 12px;color:var(--ink,#fff)}.g-land .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;text-align:left}.g-land .cd{background:var(--card,#222);border:1px solid var(--line,#444);border-radius:14px;padding:16px}.g-land .cd b{display:block;margin-bottom:4px}.g-land .cd p{margin:0;color:var(--muted,#ccc);font-size:.95rem}.g-land .cd.vip{border:2px solid var(--accent,#F5C542)}.g-land .amt{font:800 1.9rem system-ui,sans-serif;color:var(--ink,#fff)}.g-land .amt small{font-size:.9rem;font-weight:600;color:var(--muted,#ccc)}.g-land .curbar{display:inline-flex;gap:6px;margin:0 auto 14px;padding:4px;border-radius:99px;border:1px solid var(--line,#612C31);background:var(--card,#361215)}.g-land .curbar button{min-height:44px;padding:6px 14px;border:0;border-radius:99px;background:transparent;color:var(--ink,#fff);font-weight:700;cursor:pointer}.g-land .curbar button[aria-pressed="true"]{background:var(--accent,#F5C542);color:var(--accent-ink,#310D10)}.g-land .cd{display:flex;flex-direction:column;gap:8px}.g-land .cd p{flex:1}.g-land .cd a.ccta{margin-top:6px;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:99px;font-weight:700;font-size:.92rem;text-decoration:none;border:1.5px solid var(--accent,#F5C542);color:var(--ink,#fff)}.g-land .cd.vip a.ccta{background:var(--accent,#F5C542);color:var(--accent-ink,#310D10)}.g-land .plbox{margin-top:16px;padding:16px;border-radius:14px;border:1px solid var(--accent,#F5C542);background:var(--card,#361215);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}.g-land .plbox a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:99px;font-weight:700;background:var(--accent,#F5C542);color:var(--accent-ink,#310D10);text-decoration:none}'+
 '.g-box label{display:block;font-weight:700;margin:14px 0 4px}'+
 '.g-box input{width:100%;min-height:46px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink,#111);background:var(--surface,var(--bg,#fff));border:2px solid var(--line,#b8b8b8);border-radius:3px}'+
 'html input:not([type=checkbox]):not([type=radio]):not([type=range]),html select,html textarea{border-color:var(--muted,#6b7280)}'+
@@ -117,7 +117,7 @@ var CSS2=
 '.g-mr>span:first-of-type{flex:1}.g-mi svg,.g-mr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}'+
 '.g-bar .g-mi.out{border-top:1px solid var(--line,#999);border-radius:0 0 10px 10px;margin-top:4px}'+
 '.g-bar .g-sw{width:46px;height:26px;min-height:26px;border-radius:13px;border:0;background:#8a8f99;position:relative;padding:0;flex:none}.g-sw u{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.g-bar .g-sw.on{background:var(--accent,#c9a13b)}.g-sw.on u{left:23px}'+
-'.g-mn .g-sz button{min-width:40px;min-height:36px;padding:0 8px}.g-mn .lang-sel{gap:6px}'+
+'.g-mn .g-sz button{min-width:44px;min-height:44px;padding:0 10px}.g-mn-g{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#666);padding:8px 10px 2px;margin-top:4px;border-top:1px solid var(--line,#999)}.g-mn-g:first-of-type{border-top:0;margin-top:0}.g-mn .lang-sel{gap:6px}'+
 '.g-nav{position:fixed;left:0;right:0;bottom:0;z-index:5000;display:flex;background:var(--card,#fff);border-top:1px solid var(--line,#999);padding-bottom:env(safe-area-inset-bottom,0px)}.g-nav .gn-i{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;min-height:56px;box-sizing:border-box;color:var(--muted,#666);text-decoration:none;font-size:.8rem;font-weight:700}.g-nav .gn-i.on{color:var(--accent,#c9a13b)}.g-nav .gn-e{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;line-height:1}.g-nav .gn-e svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gp{display:block!important;max-width:none!important;margin:8px 0 0!important;padding:0!important}.g-gamebody{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}'+
 '.g-ig{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#999);color:var(--accent,#c9a13b);text-decoration:none}.g-ig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.g-ig:hover{background:var(--chip,#eee)}.g-hov{position:fixed;inset:0;z-index:10000;background:rgba(5,10,25,.65);display:flex;align-items:center;justify-content:center;padding:16px}.g-hdlg{background:var(--card,#fff);color:var(--ink,#111);border-top:6px solid var(--accent,#c9a13b);border-radius:14px;max-width:480px;width:100%;padding:20px;box-sizing:border-box;max-height:90vh;overflow:auto}'+
 '@media(max-width:560px){.g-mn{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;border-radius:18px;max-height:85vh;overflow:auto}.g-name{max-width:34vw}}body.bl-mg #bl-off{top:0!important;bottom:auto!important}';
@@ -160,7 +160,7 @@ function showOverlay(){
 }
 function hideOverlay(){document.documentElement.classList.remove('g-open');if(LD){try{LD.destroy();}catch(e){}LD=null;}if(overlay){overlay.remove();overlay=null;if(window.I18N){if(I18N.after)I18N.after();else if(I18N.def)I18N.def(COURSE.uiLang||'en');}}}
 function langRow(){return window.I18N?el('div',{class:'g-langrow'},window.I18N.selector(true)):null;}
-function brand(){return el('p',{class:'g-hint'},'Student Area - Teacher Paulo Cruz');}
+function brand(){return el('p',{class:'g-hint'},COURSE.id==='es'?'Área del alumno · Prof. Paulo Cruz':'Student Area - Teacher Paulo Cruz');}
 
 function box(title){
   var o=showOverlay(),b=el('div',{class:'g-box'},langRow(),el('div',{class:'bl-lock','aria-label':'Britland Academy'},el('img',{src:'img/britland-shield.svg',alt:''}),BLWordmark({cls:'bl-name'})),brand(),el('h1',{},title));
@@ -169,8 +169,20 @@ function box(title){
 /* /espanol: show the value proposition before the closed sign-in screen */
 function landing(){
   var WA='https://wa.me/5511914881274?text='+encodeURIComponent('¡Hola! Quiero agendar mis 2 clases gratis en Britland Academy.');
+  var waPlan=function(nm){return 'https://wa.me/5511914881274?text='+encodeURIComponent('¡Hola! Quiero probar las 2 clases gratis de español en el plan '+nm+' de Britland Academy.');};
+  var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+  var cur=/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Manaus|Belem|Cuiaba|Campo_Grande|Rio_Branco|Porto_Velho|Boa_Vista|Maceio|Araguaina|Noronha)/.test(tz)?'BRL':'EUR';
+  var P={essential:{EUR:39,BRL:179},'fluency-club':{EUR:126,BRL:490},'vip-intensive':{EUR:279,BRL:1290}},fxUsd=1.08;
+  var fmtP=function(k){var x=P[k];if(cur==='BRL')return 'R$ '+x.BRL;if(cur==='USD')return 'US$ '+Math.round(x.EUR*fxUsd);return '€'+x.EUR;};
+  var pE=el('span',{'data-plan':'essential'},fmtP('essential')),pF=el('span',{'data-plan':'fluency-club'},fmtP('fluency-club')),pV=el('span',{'data-plan':'vip-intensive'},fmtP('vip-intensive'));
+  var paintP=function(){pE.textContent=fmtP('essential');pF.textContent=fmtP('fluency-club');pV.textContent=fmtP('vip-intensive');};
+  var curBtns=[['EUR','EUR €'],['BRL','BRL R$'],['USD','USD US$']].map(function(x){
+    var b=el('button',{type:'button','aria-pressed':String(cur===x[0])},x[1]);
+    b.onclick=function(){cur=x[0];curBtns.forEach(function(q,i){q.setAttribute('aria-pressed',String(['EUR','BRL','USD'][i]===cur));});paintP();};
+    return b;
+  });
   var L=el('section',{class:'g-land','aria-labelledby':'g-land-h'},
-    el('p',{class:'eyebrow'},'Britland Academy · Curso de Español'),
+    el('p',{class:'eyebrow'},'Britland Academy · Español · Preparación DELE A1–C2'),
     el('h2',{id:'g-land-h'},'Hable español ',el('em',{},'sin trabarse')),
     el('p',{class:'lead'},'Clases en vivo por videollamada con el Prof. Paulo Cruz. Hablas desde el primer minuto, te corrigen al instante y avanzas a tu ritmo.'),
     el('div',{class:'acts'},el('a',{class:'pri',href:WA,target:'_blank',rel:'noopener'},'Agendar 2 clases gratis →'),el('a',{class:'sec',href:'#g-login',onclick:function(ev){ev.preventDefault();var t=document.getElementById('g-login');if(!t)return;var rm=false;try{rm=matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}t.scrollIntoView({behavior:rm?'auto':'smooth',block:'center'});setTimeout(function(){var i=document.getElementById('g-email');if(i)i.focus({preventScroll:true});},rm?0:550);}},'Ya soy alumno: acceder al panel ↓')),
@@ -180,15 +192,19 @@ function landing(){
       el('div',{class:'cd'},el('b',{},'Corrección al instante'),el('p',{},'Cada error se corrige en el momento en que ocurre y repites hasta que suene natural.')),
       el('div',{class:'cd'},el('b',{},'Estudia también fuera de clase'),el('p',{},'Un área en línea con textos, audios y ejercicios corregidos automáticamente para practicar entre clases.'))),
     el('h3',{},'Planes'),
+    el('div',{class:'curbar',role:'group','aria-label':'Moneda'},curBtns),
     (function(){
-      var pE=el('span',{'data-plan':'essential'},'€39'),pF=el('span',{'data-plan':'fluency-club'},'€126'),pV=el('span',{'data-plan':'vip-intensive'},'€279');
       var g=el('div',{class:'cards'},
-        el('div',{class:'cd'},el('b',{},'Essential · hasta 4 alumnos'),el('div',{class:'amt'},pE,el('small',{},' /mes')),el('p',{},'1 clase en vivo por semana (50 min), ritmo constante.')),
-        el('div',{class:'cd vip'},el('b',{},'Fluency Club · hasta 2 alumnos'),el('div',{class:'amt'},pF,el('small',{},' /mes')),el('p',{},'2 clases en vivo por semana (50 min). Horarios acordados contigo.')),
-        el('div',{class:'cd'},el('b',{},'VIP Intensive · individual'),el('div',{class:'amt'},pV,el('small',{},' /mes')),el('p',{},'3 clases particulares por semana (50 min), enfocadas en tu objetivo.')));
-      try{if(CFG&&CFG.url&&CFG.key)fetch(CFG.url+'/rest/v1/pricing?id=eq.1&select=data',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var P=j&&j[0]&&j[0].data&&j[0].data.plans;if(!P)return;if(P.essential&&P.essential.EUR)pE.textContent='€'+P.essential.EUR;if(P['fluency-club']&&P['fluency-club'].EUR)pF.textContent='€'+P['fluency-club'].EUR;if(P['vip-intensive']&&P['vip-intensive'].EUR)pV.textContent='€'+P['vip-intensive'].EUR;}).catch(function(){});}catch(e){}
+        el('div',{class:'cd'},el('b',{},'Essential · hasta 4 alumnos'),el('div',{class:'amt'},pE,el('small',{},' /mes')),el('p',{},'1 clase en vivo por semana (50 min), ritmo constante.'),el('a',{class:'ccta',href:waPlan('Essential'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')),
+        el('div',{class:'cd vip'},el('b',{},'Fluency Club · hasta 2 alumnos'),el('div',{class:'amt'},pF,el('small',{},' /mes')),el('p',{},'2 clases en vivo por semana (50 min). Horarios acordados contigo.'),el('a',{class:'ccta',href:waPlan('Fluency Club'),target:'_blank',rel:'noopener'},'Empezar 2 clases gratis →')),
+        el('div',{class:'cd'},el('b',{},'VIP Intensive · individual'),el('div',{class:'amt'},pV,el('small',{},' /mes')),el('p',{},'3 clases particulares por semana (50 min), enfocadas en tu objetivo.'),el('a',{class:'ccta',href:waPlan('VIP Intensive'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')));
+      try{if(CFG&&CFG.url&&CFG.key){
+        fetch(CFG.url+'/rest/v1/pricing?id=eq.1&select=data',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var D=j&&j[0]&&j[0].data&&j[0].data.plans;if(!D)return;['essential','fluency-club','vip-intensive'].forEach(function(k){if(D[k]){if(D[k].EUR)P[k].EUR=D[k].EUR;if(D[k].BRL)P[k].BRL=D[k].BRL;}});paintP();}).catch(function(){});
+        fetch(CFG.url+'/rest/v1/rpc/intl_fx',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.ok?r.json():null;}).then(function(a){if(Array.isArray(a))a.forEach(function(x){if(x.cur==='USD'&&+x.per_eur>0)fxUsd=+x.per_eur;});paintP();}).catch(function(){});
+      }}catch(e){}
       return g;
-    })());
+    })(),
+    el('div',{class:'plbox'},el('div',{},el('b',{},'¿Cuál es tu nivel de español?'),el('p',{class:'g-hint',style:'margin:2px 0 0'},'Haz el test gratuito en 5 minutos y descubre tu etapa ideal.')),el('a',{href:'placement.html'},'Hacer test de nivel →')));
   return L;
 }
 function message(title,lines,buttons){
@@ -630,9 +646,12 @@ function addBar(){
   var fxSw=el('button',{type:'button',class:'g-sw'+(fxOn()?' on':''),role:'switch','aria-checked':String(fxOn()),'aria-label':'Animations and sounds',onclick:function(){var v=!fxOn();if(window.BLFX)window.BLFX.set(v);else{try{localStorage.setItem('bl-tfx',v?'1':'0');}catch(e){}document.documentElement.classList.toggle('fx-off',!v);}fxSw.classList.toggle('on',v);fxSw.setAttribute('aria-checked',String(v));}},el('u'));
   var lab=el('span',{style:'display:none','aria-live':'polite'});
   sizeUi={minus:minus,plus:plus,lab:lab};updateSizeUi();
+  var mgl=gLang();
   mn.append(head,
+    el('div',{class:'g-mn-g','data-noi18n':'1'},['Account','Conta','Cuenta'][mgl]),
     COURSE.profile===false?document.createComment(''):mi('user','My Profile',{href:'account.html'}),
     COURSE.profile===false?document.createComment(''):mi('edit','Change picture',{href:'account.html#picture'}),
+    el('div',{class:'g-mn-g','data-noi18n':'1'},['Preferences','Preferências','Preferencias'][mgl]),
     el('div',{class:'g-mr'},ico('moon'),el('span',{},'Dark mode'),themeSw),
     el('div',{class:'g-mr'},ico('game'),el('span',{},'Game mode'),gameSw),
     el('div',{class:'g-mr'},ico('spark'),el('span',{},'Animations and sounds'),fxSw),
@@ -640,11 +659,13 @@ function addBar(){
     el('div',{class:'g-mr'},ico('tsize'),el('span',{},'Text size'),el('span',{class:'g-sz',role:'group','aria-label':'Text size'},minus,plus,lab)));
   if(window.I18N)mn.append(el('div',{class:'g-mr'},ico('globe'),el('span',{},'Language'),window.I18N.selector('ui')));
   (function(){try{localStorage.setItem(COURSE.id==='es'?'bl-has-es':'bl-has-en','1');}catch(e){}})();
+  if(prof.is_admin)mn.append(el('div',{class:'g-mn-g','data-noi18n':'1'},'Admin'));
   if(prof.is_admin&&/\/admin(\.html)?\/?$/.test(location.pathname))mn.append(mi('home','Student home',{href:'index.html?aluno=1'}));
   if(prof.is_admin)(function(){var es=COURSE.id==='es',sw=el('button',{type:'button',class:'g-sw'+(es?' on':''),role:'switch','aria-checked':String(es),'aria-label':'Spanish app'},el('u'));
     sw.addEventListener('click',function(){var to=!sw.classList.contains('on');sw.classList.toggle('on',to);sw.setAttribute('aria-checked',String(to));setTimeout(function(){location.href=to?(es?'index.html?aluno=1':'espanol/index.html?aluno=1'):(es?'../index.html?aluno=1':'index.html?aluno=1');},220);});
     mn.append(el('div',{class:'g-mr'},ico('globe'),el('span',{},'Spanish app'),sw));})();
   if(prof.is_admin)mn.append(mi('panel','Teacher panel',{href:COURSE.id==='es'?'../admin.html':'admin.html'}));
+  mn.append(el('div',{class:'g-mn-g','data-noi18n':'1'},['Support','Ajuda','Ayuda'][mgl]));
   /* Ambassador: every approved student has access (site /ambassador) */
   if(!prof.is_admin)(function(){var a=mi('gift','Ambassador',{href:'https://britlandacademy.co.uk/ambassador',target:'_blank',rel:'noopener'});
     var sp=a.querySelector('span');sp.append(el('small',{class:'g-mi-s'},'Invite friends, earn a month'));a.classList.add('g-amb');mn.append(a);})();

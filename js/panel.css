@@ -42,7 +42,7 @@
 .wrap #stt .pl{white-space:normal}
 @media(max-width:900px){
  .wrap #stt .sdw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 2px;justify-items:center;min-width:0}
- .wrap #stt tr.sr .sd{width:40px;height:40px;font-size:.9rem}
+ .wrap #stt tr.sr .sd{width:44px;height:44px;font-size:.9rem}
  .wrap #stt .lim{flex-wrap:wrap}.wrap #stt .lim select{flex:1 1 180px}
 }
 #stt .nmc>span,#stt .nmc>span>span:not(.stav){min-width:0}
@@ -87,12 +87,12 @@
 /* ---- menus ---- */
 @media(max-width:899px){body:has(#tpTabs){padding-bottom:calc(110px + env(safe-area-inset-bottom))}.wrap :focus{scroll-margin-bottom:110px}}
 @media(min-width:900px){
- .tp-side .tp-tab{flex:none;font-size:.9rem;min-height:38px;padding:6px 12px}
+ .tp-side .tp-tab{flex:none;font-size:.9rem;min-height:42px;padding:6px 12px}
  .tp-side .sb-grp{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:12px 12px 4px;margin-top:2px;border-top:1px solid var(--line)}
  .tp-side .sb-grp:first-of-type{border-top:0;padding-top:4px;margin-top:0}
  .tp-side .tp-tab:hover:not(.on){background:var(--chip)}
 }
-@media(min-width:900px) and (max-height:900px){.tp-side{gap:2px}.tp-side .tp-tab{min-height:34px;padding-top:4px;padding-bottom:4px}}
+@media(min-width:900px) and (max-height:900px){.tp-side{gap:2px}.tp-side .tp-tab{min-height:40px;padding-top:4px;padding-bottom:4px}}
 
 /* ---- agenda desktop 2-column workspace ---- */
 .ag-desk{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
@@ -111,7 +111,7 @@
 .stu-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md,12px)}
 .stu-toolbar #stq{flex:1 1 240px;min-width:200px;margin:0}
 .stu-lang{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
-.stu-lang button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.stu-lang button{min-height:42px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
 .stu-lang button.on{background:var(--accent);color:var(--accent-ink)}
 .stu-shell{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 @media(min-width:960px){
