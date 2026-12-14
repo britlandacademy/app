@@ -161,12 +161,15 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
   const { data: me } = await adm.from("profiles").select("name,display_name,course,lang,tz,country,classes_per_week,lessons_upto,status").eq("id", uid).maybeSingle();
   const curso = String(me?.course || "").toLowerCase().startsWith("es") ? "es" : "en";
   const today = new Date().toISOString().slice(0, 10);
-  const [faqR, subR, credR, promoR] = await Promise.all([
+  const [faqR, subR, credR, promoR, unitsR] = await Promise.all([
     adm.from("faq").select("id,cat,q,a").eq("status", "ativo").in("course", ["all", curso]).order("id"),
     adm.from("subs").select("id,plan,currency,amount,due_day,pay_method,active").eq("user_id", uid).eq("active", true).order("created_at", { ascending: false }).limit(1),
     adm.from("class_credits").select("title,class_at,use_until").eq("user_id", uid).is("made_up_at", null).is("used_event", null),
     adm.from("promo_credits").select("currency,amount,expires_at").eq("user_id", uid).eq("used", false),
+    curso === "en" && db ? db.rpc("grammar_units_list").then((r: any) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
   ]);
+  const unitsList = Array.isArray(unitsR?.data) ? unitsR.data : [];
+  const unitsTxt = unitsList.map((u: any) => `${u.unit_number}: ${u.title}`).join("; ");
   const sub = subR.data?.[0];
   let plano = "", charges: any[] = [];
   if (sub) {
@@ -192,13 +195,14 @@ ${faqTxt}
 ${RECESSOS}
 Dados deste aluno (use so para perguntas sobre ele mesmo; nunca revele dados de outras pessoas):
 ${pessoal}
+${unitsTxt ? "Unidades de gramatica do app (ingles, cada unidade tem teoria e exercicios): " + unitsTxt : ""}
 Classifique a pergunta e responda APENAS com JSON, sem texto fora dele:
-{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account","answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
+{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account","unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
 - "faq": a resposta esta no FAQ. Informe o faq_id usado.
 - "pessoal": depende dos dados do aluno (datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
 - "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), e cat (pagamentos, aulas, app, metodo ou outros).
 - "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
-- Duvidas de gramatica ou de idioma nao sao deste modo: responda em uma frase que essas duvidas ficam no chat de estudo com o Leo, kind "faq", faq_id null.
+- Pedidos para achar exercicios, pratica ou teoria no app sobre um tema de gramatica (ex: can e can't, passado, preposicoes) ou numero de licao: SEMPRE ajude neste modo (aberto a todos os alunos), com kind "faq" e faq_id null. Se bater com uma unidade de gramatica listada acima, use go "grammar", preencha "unit" com o numero exato da unidade e "tab" com "ex" (exercicios/pratica) ou "th" (explicacao/teoria). Se citar numero de licao, use go "exercises" (ou "lessons") e preencha "lesson". So encaminhe para o chat de estudo VIP se o aluno quiser explicacao longa, correcao de texto ou conversacao ao vivo aqui no chat.
 - Nunca invente regras, precos, datas ou prazos. Na duvida, "professor".
 - "go": se levar o aluno a uma tela do app ajudar a resolver a duvida, informe a chave certa (payments=mensalidade/fatura/pagamento, home=agenda/proximas aulas/progresso, class=entrar na aula ao vivo, lessons=licoes/livro, audio=audios, exercises=exercicios, grammar=gramatica, workbook=workbook, exam=provas/exames, account=conta/perfil/idioma/senha/notificacoes). Caso contrario, use null.
 IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da pergunta. Pergunta em ingles: answer em ingles. Pergunta em espanhol: answer em espanhol. new_q e new_a sempre em portugues.`;
@@ -232,6 +236,13 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
   }
   const setor = kind === "professor" ? (SETORES[res.setor] ? res.setor : "secretaria") : null;
   const go = typeof res.go === "string" && APP_GO.has(res.go) ? res.go : null;
+  const uNum = Number(res.unit);
+  const uObj = Number.isInteger(uNum) ? unitsList.find((u: any) => u.unit_number === uNum) : null;
+  const unit = uObj ? uObj.unit_number : null;
+  const unitTitle = uObj ? String(uObj.title || "") : null;
+  const tab = res.tab === "th" ? "th" : (res.tab === "ex" ? "ex" : null);
+  const lNum = Number(res.lesson);
+  const lesson = Number.isInteger(lNum) && lNum > 0 && lNum <= 300 ? lNum : null;
   const answer = kind === "professor" ? encaminhada(qlang, setor!) : String(res.answer).trim();
   const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: answer, kind, faq_id: kind === "pessoal" || kind === "professor" ? null : faqId, lang: me?.lang || null, q_lang: qlang, sector: setor, status: kind === "professor" ? "aberta" : "ok" }).select("id").single();
   if (kind === "professor") {
@@ -239,7 +250,7 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     const nome = String(me?.display_name || me?.name || "Aluno").split(" ")[0];
     if (a1) await adm.from("teacher_events").insert({ student_id: a1.id, kind: "msg", label: `${SETOR_NOME[setor!]}: dúvida de ${nome} (#${row?.id ?? "?"}): ${text.slice(0, 140)}` });
   }
-  return out({ ok: true, reply: answer, kind, sector: setor, go, course: curso, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
+  return out({ ok: true, reply: answer, kind, sector: setor, go, unit, unitTitle, tab, lesson, course: curso, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
 }
 
 // ---------- E-mail das duvidas encaminhadas (script do Gmail) ----------

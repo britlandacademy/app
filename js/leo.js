@@ -93,7 +93,7 @@ function kill(d){(d._row||d).remove();}
 function badge(d,ic,t,cls){var b=document.createElement('span');b.className='fw'+(cls?' '+cls:'');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>';b.appendChild(document.createTextNode(t));d.appendChild(b);}
 function addTeam(t){var d=add('leo team','',FACE.team);var h=document.createElement('b');h.className='tm';h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC_TEAM+'</svg>';h.appendChild(document.createTextNode(tx('team')));d.appendChild(h);d.appendChild(document.createTextNode(t));}
 function addForward(t,sector,open){var d=add('leo',t,FACE.professor);if(sector&&SEC[sector])badge(d,IC_FW,L(SEC[sector]));if(open)badge(d,IC_WAIT,tx('wait'),'wt');return d;}
-function addGo(d,k,crs){var g=k&&GO_MAP[k];if(!g||!d)return;var es=crs==='es'||(window.Gate&&Gate.profile&&/^es/i.test(String(Gate.profile.course||'')));var a=document.createElement('a');a.className='lgo';a.href=es?g.es:g.en;a.appendChild(document.createTextNode(L(g.lbl)));a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true">'+IC_GO+'</svg>');d.appendChild(a);}
+function addGo(d,k,crs,ex){var g=k&&GO_MAP[k];if(!g||!d)return;var es=crs==='es'||(window.Gate&&Gate.profile&&/^es/i.test(String(Gate.profile.course||'')));var href=es?g.es:g.en,lbl=L(g.lbl);if(k==='grammar'&&!es&&ex&&ex.unit){var tb=ex.tab==='th'?'th':'ex';href='grammar-units.html?unit='+encodeURIComponent(ex.unit)+'&tab='+tb;var uLbl={en:'Unit '+ex.unit+(tb==='th'?' · Theory':' · Exercises'),pt:'Unidade '+ex.unit+(tb==='th'?' · Teoria':' · Exercícios'),es:'Unidad '+ex.unit+(tb==='th'?' · Teoría':' · Ejercicios')};lbl=L(uLbl)+(ex.unitTitle?' ('+ex.unitTitle+')':'');}else if(k==='exercises'&&!es&&ex&&ex.lesson){href='exercises.html?lesson='+encodeURIComponent(ex.lesson);lbl=L({en:'Exercises · Lesson '+ex.lesson,pt:'Exercícios · Lição '+ex.lesson,es:'Ejercicios · Lección '+ex.lesson});}var a=document.createElement('a');a.className='lgo';a.href=href;a.appendChild(document.createTextNode(lbl));a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true">'+IC_GO+'</svg>');d.appendChild(a);}
 function clearChat(){$('chat').innerHTML='';}
 function loadEscola(){
   sb.from('faq_questions').select('id,q,a,kind,status,sector,teacher_answer,created_at').order('id',{ascending:false}).limit(30).then(function(h){var m=h&&h.data&&h.data.slice().reverse();if(mode!=='escola')return;
@@ -134,7 +134,7 @@ function send(e){e.preventDefault();var t=$('inp').value.trim();if(!t||busy)retu
   sb.functions.invoke('leo-chat',{body:esc?{action:'escola',text:t}:{text:t,mode:m}}).then(function(r){
     kill(w);var d=r&&r.data,er=r&&r.error;
     if(d&&d.ok){
-      if(esc){var b=d.kind==='professor'?addForward(d.reply,d.sector,true):add('leo',d.reply,FACE[d.kind]||FACE.faq);if(d.go)addGo(b,d.go,d.course);qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
+      if(esc){var b=d.kind==='professor'?addForward(d.reply,d.sector,true):add('leo',d.reply,FACE[d.kind]||FACE.faq);if(d.go)addGo(b,d.go,d.course,d);qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
       else{add('leo',d.reply,FACE.vip);vipLeft=d.left;pose(POSE.idle);}
       showCount();return;}
     var st=er&&er.context&&er.context.status;
