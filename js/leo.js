@@ -43,13 +43,13 @@ var SEC={financeiro:{en:'Finance team',pt:'Setor financeiro',es:'Departamento fi
  comercial:{en:'Sales team',pt:'Setor comercial',es:'Departamento comercial'},marketing:{en:'Marketing team',pt:'Setor de marketing',es:'Departamento de marketing'},
  ouvidoria:{en:'Feedback team',pt:'Ouvidoria',es:'Defensoría del alumno'}};
 var GO_MAP={
- payments:{en:'payments.html',es:'espanol/payments.html',lbl:{en:'Open Payments',pt:'Abrir Pagamentos',es:'Abrir Pagos'}},
+ payments:{en:'account.html#payments',es:'espanol/account.html#payments',lbl:{en:'Open Payments',pt:'Abrir Pagamentos',es:'Abrir Pagos'}},
  home:{en:'index.html',es:'espanol/index.html',lbl:{en:'Open Home & Schedule',pt:'Abrir Início e Agenda',es:'Abrir Inicio y Agenda'}},
  'class':{en:'class.html',es:'espanol/class.html',lbl:{en:'Open Live Class',pt:'Abrir Sala de Aula',es:'Abrir Clase en Vivo'}},
  lessons:{en:'lessons.html',es:'espanol/lessons.html',lbl:{en:'Open Lessons',pt:'Abrir Lições',es:'Abrir Lecciones'}},
- audio:{en:'audio.html',es:'espanol/audio.html',lbl:{en:'Open Audio',pt:'Abrir Áudios',es:'Abrir Audios'}},
+ audio:{en:'lessons.html',es:'espanol/lessons.html',lbl:{en:'Open Audio',pt:'Abrir Áudios',es:'Abrir Audios'}},
  exercises:{en:'exercises.html',es:'espanol/exercicios.html',lbl:{en:'Open Exercises',pt:'Abrir Exercícios',es:'Abrir Ejercicios'}},
- grammar:{en:'grammar.html',es:'espanol/gramatica.html',lbl:{en:'Open Grammar',pt:'Abrir Gramática',es:'Abrir Gramática'}},
+ grammar:{en:'grammar-units.html',es:'espanol/gramatica.html',lbl:{en:'Open Grammar',pt:'Abrir Gramática',es:'Abrir Gramática'}},
  workbook:{en:'workbook.html',es:'espanol/workbook.html',lbl:{en:'Open Workbook',pt:'Abrir Workbook',es:'Abrir Workbook'}},
  exam:{en:'exam.html',es:'espanol/exam.html',lbl:{en:'Open Exams',pt:'Abrir Provas',es:'Abrir Exámenes'}},
  account:{en:'account.html',es:'espanol/account.html',lbl:{en:'Open Account',pt:'Abrir Minha Conta',es:'Abrir Mi Cuenta'}}

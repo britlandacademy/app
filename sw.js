@@ -1,6 +1,6 @@
 /* Britland Academy service worker.
    Change VERSION every time the app is updated, so students always get the new files. */
-const VERSION = '2.1.14';
+const VERSION = '2.1.15';
 const CACHE = 'bl-' + VERSION;
 const CORE = ['offline.html', 'img/britland-shield.svg', 'img/britland-wordmark.svg', 'js/brandmark.css', 'img/icons/icon-192.png', 'img/icons/badge-96.png', 'espanol/img/britland-shield.svg', 'favicon-32.png'];
 
