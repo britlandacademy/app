@@ -417,10 +417,10 @@ function footer(p){
       c.addEventListener('click',()=>{if(MOCK&&MOCK.voice&&(p.id==='yesno'||p.id==='oral')){vqShow(p,n);return;}const q=document.getElementById('q'+n);if(q){q.scrollIntoView({behavior:'smooth',block:'center'});q.classList.add('flash');setTimeout(()=>q.classList.remove('flash'),900);const f1=q.querySelector('input,.opt');if(f1)f1.focus({preventScroll:true});}});chips.append(c);});}
   else chips.append(el('span',{class:'lab'},p.id==='oralx'?'Mark the four criteria for each question.':'Write the whole dictation in the box.'));
   const last=part===items.parts.length-1;
-  if(MOCK&&MOCK.teach){const nb=el('button',{type:'button',class:'xnext'},last?'Close':'Next part →');nb.addEventListener('click',()=>{if(last){window.close();setTimeout(()=>{location.href='admin.html';},250);}else{part++;draw();}});
-    if(part>0){const pb=el('button',{type:'button',class:'xnext',style:'background:#fff;color:var(--navy);border:2px solid var(--navy);margin-right:8px'},'← Previous part');pb.addEventListener('click',()=>{part--;draw();});f.append(chips,pb,nb);}else f.append(chips,nb);
+  if(MOCK&&MOCK.teach){const nb=el('button',{type:'button',class:'xnext'},last?'Close':'Next part');nb.addEventListener('click',()=>{if(last){window.close();setTimeout(()=>{location.href='admin.html';},250);}else{part++;draw();}});
+    if(part>0){const pb=el('button',{type:'button',class:'xnext',style:'background:#fff;color:var(--navy);border:2px solid var(--navy);margin-right:8px'},'Previous part');pb.addEventListener('click',()=>{part--;draw();});f.append(chips,pb,nb);}else f.append(chips,nb);
     const eb0=document.getElementById('endb');if(eb0)eb0.hidden=true;return;}
-  const nx=el('button',{type:'button',class:'xnext'},last?'End exam':'Next part →');
+  const nx=el('button',{type:'button',class:'xnext'},last?'End exam':'Next part');
   nx.addEventListener('click',()=>confirmNext(last));
   f.append(chips,nx);
   const eb=document.getElementById('endb');if(eb){eb.hidden=!last;placeEnd();}

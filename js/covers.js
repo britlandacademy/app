@@ -99,7 +99,7 @@ function celebrate(o){
   if(o.n<NST&&o.canNext){row.append(el('span','cv-arrow','→'));var nx=el('div','cv-nx');nx.append(cover(o.n+1,100));row.append(nx);}
   var pct=Math.round(o.avg*100);
   var sub=el('p','cv-sub',o.kind==='Workbook'?T('Workbook: all sections done, average '+pct+'%.'):T('Lesson Checks: all checks done, average '+pct+'%.'));
-  var act=el('div','cv-act'),go=el('button','cv-btn',o.n<NST&&o.canNext?T('Go to Stage '+(o.n+1)+' →'):T('Continue'));
+  var act=el('div','cv-act'),go=el('button','cv-btn',o.n<NST&&o.canNext?T('Go to Stage '+(o.n+1)):T('Continue'));
   go.type='button';
   function close(){document.removeEventListener('keydown',kd);ov.classList.add('out');setTimeout(function(){ov.remove();},250);}
   function kd(e){if(e.key==='Escape')close();}

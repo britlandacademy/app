@@ -93,8 +93,8 @@ a.card.hc .pr{margin-top:14px;width:150px;max-width:100%}
 a.card.hc .pr .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.18);width:100%}
 a.card.hc .pr .bar div{height:100%;border-radius:9px;background:linear-gradient(90deg,#c9a23a,var(--hcG))}
 a.card.hc .pr small{display:block;margin-top:6px;color:#e3e9f7;font-size:.8rem;white-space:normal}
-a.card.hc .go{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:50%;background:#c9a23a;color:#111;display:grid;place-items:center;font-size:1rem;font-weight:700;z-index:3;transition:transform .25s}
-a.card.hc:hover .go,a.card.hc:focus-visible .go{transform:translateX(3px)}
+.grid a.card.hc .go{display:none}
+a.card.hc:hover .go,a.card.hc:focus-visible .go{transform:none}
 /* profile card */
 .grid a.card.hp{grid-column:1/-1;min-height:210px;padding:26px 30px}
 .hp .ph{position:absolute;right:0;top:0;bottom:0;width:62%;z-index:0;overflow:hidden;background:rgba(255,255,255,.05);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 55%);mask-image:linear-gradient(90deg,transparent 0,#000 55%)}
@@ -108,7 +108,17 @@ a.card.hp .tt .hk{display:block;font:700 11px/1.2 'FreeSet',Arial,sans-serif;let
 a.card.hp .hn{font-size:1.9rem;margin:2px 0}
 a.card.hp .hs{color:#c5d0ea;font-size:.95rem}
 a.card .hchip{font-style:normal;display:inline-block;margin-top:12px;padding:6px 16px;border-radius:99px;background:#c9a23a;color:#111;font-weight:700;font-size:.9rem;box-shadow:0 3px 0 #8c6d1a}
-.hp .go{top:18px;right:18px;width:34px;height:34px}
+/* leo card */
+.grid a.card.hc.hl{background:radial-gradient(circle at 82% 76%,rgba(240,207,107,.24),transparent 54%),linear-gradient(135deg,var(--hcA),var(--hcB));box-shadow:0 8px 20px rgba(14,31,74,.26),inset 0 0 0 1.5px rgba(240,207,107,.42)}
+.grid a.card.hc.hl:hover,.grid a.card.hc.hl:focus-visible{box-shadow:0 12px 26px rgba(14,31,74,.34),inset 0 0 0 1.5px rgba(240,207,107,.75)}
+.grid a.card.hc.hl .tt{max-width:60%}
+.grid a.card.hc.hl .hchip{margin-top:12px}
+.grid a.card.hc.hl img.leo-art{position:absolute;right:16px;bottom:14px;width:138px;height:138px;border-radius:50%;object-fit:cover;pointer-events:none;z-index:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.42));animation:leoFloat 4s ease-in-out infinite}
+@keyframes leoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.grid a.card.hc.hl img.leo-art{animation:none!important}}
+.grid a.card.hc.hl .lbadge{display:inline-flex;align-items:center;gap:5px;margin-bottom:6px;padding:3px 9px;border-radius:99px;background:#a93f55;color:#fff;font:700 10.5px/1 'FreeSet',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;width:auto}
+.grid a.card.hc.hl .lbadge[hidden]{display:none}
+.grid a.card.hc.hl .lbadge:before{content:"";width:6px;height:6px;border-radius:50%;background:#f5c542}
 /* exam card */
 .grid a.card.hx{grid-column:1/-1;min-height:190px;background:linear-gradient(135deg,var(--hcB),var(--hcA) 60%,#4a2a44)}
 a.card.hx .tt .tag{width:auto;display:inline-block;background:#a93f55;color:#fff;font:700 11px/1 'FreeSet',Arial,sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:99px;margin-bottom:6px}
@@ -116,7 +126,7 @@ a.card.hx .tt .hk{display:block;font:700 11px/1.2 'FreeSet',Arial,sans-serif;let
 .hx .tt{max-width:56%}.hx .art{width:200px;height:200px;right:10px}
 a.card.hx .hchip{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:99px;background:#c9a23a;color:#111;font-weight:700;font-size:.9rem;box-shadow:0 3px 0 #8c6d1a}
 .grid a.card.hx .ic{display:none}
-@media(max-width:460px){a.card.hc .art{width:150px;height:150px}a.card.hc .art[style]{width:156px!important;height:156px!important}.grid a.card.hc{padding:18px;min-height:200px}a.card.hc .tt{max-width:64%}.hp .ph{width:70%}a.card.hp .hn{font-size:1.5rem}.hp .tt{max-width:64%}.hx .art{width:150px;height:150px}}
+@media(max-width:460px){a.card.hc .art{width:150px;height:150px}a.card.hc .art[style]{width:156px!important;height:156px!important}.grid a.card.hc{padding:18px;min-height:200px}a.card.hc .tt{max-width:64%}.hp .ph{width:70%}a.card.hp .hn{font-size:1.5rem}.hp .tt{max-width:64%}.hx .art{width:150px;height:150px}.grid a.card.hc.hl img.leo-art{right:12px;bottom:12px;width:110px;height:110px}.grid a.card.hc.hl .tt{max-width:64%}}
 /* light reflex (A): one soft diagonal band on press */
 .rfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:4}
 .rfx:before{content:"";position:absolute;top:-30%;bottom:-30%;left:-60%;width:34%;opacity:0;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent)}

@@ -88,7 +88,7 @@ function mount(o){
       d.append(el('span','',sk?T('not done'):(s.avail?F('{0} of {1}',[Math.min(s.doneAv==null?s.done:s.doneAv,s.avail),s.avail]):'—')));stk.append(d);
       if(!sk&&s.avail)rings.push([d,Math.min(100,Math.round(100*Math.min(s.doneAv==null?s.done:s.doneAv,s.avail)/s.avail)),COL[a.kind]]);});
     stk.append(stageTest(n));top.append(stk);
-    var bt=el('div','bkb'),go=el('a','bkgo','Continue →');go.href=href(KINDS[0],n);bt.append(go);
+    var bt=el('div','bkb'),go=el('a','bkgo','Continue');go.href=href(KINDS[0],n);bt.append(go);
     top.append(bt);
     if(sk)top.append(el('div','bknote','⏭ '+F('Skipped: you started at Stage {0}. You can still practise this book.',[startSt||real])));
     box.append(top);

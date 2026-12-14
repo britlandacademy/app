@@ -242,10 +242,10 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
   <div hidden><label for="st">Stage</label><select id="st"></select></div>
   <div><label for="ls">Lesson</label><select id="ls"></select></div>
 </div>
-<div class="nav"><button type="button" id="prev">← Previous</button><button type="button" id="next">Next →</button></div>
+<div class="nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button></div>
 </aside>
 <div id="out"></div>
-<div class="nav" style="margin-top:22px"><button type="button" id="prev2">← Previous</button><button type="button" id="next2">Next →</button></div>
+<div class="nav" style="margin-top:22px"><button type="button" id="prev2">Previous</button><button type="button" id="next2">Next</button></div>
 
 <div class="seal-foot"><img src="img/callan-seal.png" alt="Callan Accredited School" width="150" height="91" loading="lazy"></div>
 </main>
@@ -377,7 +377,7 @@ function rvApply(){
     RV.w?el('span',{class:'chipx',style:'background:transparent'},'\u00daltima palavra ensinada: '+RV.w+(RV.p?' \u00b7 par. '+RV.p:'')):null,
     el('span',{class:'sp'}),
     el('button',{type:'button',class:'g',onclick:()=>{if(l1&&l1!==cur)show(l1,true);const f=out.querySelector('.par.rv');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});}},'Ir ao par. '+RV.a),
-    el('button',{type:'button',onclick:()=>{if(cur<HI)show(cur+1);}},'Pr\u00f3xima li\u00e7\u00e3o \u2192'));
+    el('button',{type:'button',onclick:()=>{if(cur<HI)show(cur+1);}},'Pr\u00f3xima li\u00e7\u00e3o'));
   out.parentNode.insertBefore(bar,out);
   /* fica logo abaixo da barra de navegação do app (que também é fixa no topo) */
   const fit=()=>{const g=document.querySelector('.g-top,.g-bar');const h=g?Math.ceil(g.getBoundingClientRect().bottom):0;const top=Math.max(0,h+6);bar.style.top=top+'px';document.documentElement.style.setProperty('--rvh',(top+bar.offsetHeight+12)+'px');};

@@ -246,7 +246,7 @@ function showLogin(mode){
   eye.innerHTML=EYE;
   var passWrap=el('div',{class:'g-pwrap'},pass,eye);
   var err=el('p',{class:'g-err','aria-live':'polite'});
-  var go=el('button',{type:'submit',class:'g-btn g-submit'},mode==='in'?'Access my dashboard →':'Create account');
+  var go=el('button',{type:'submit',class:'g-btn g-submit'},mode==='in'?'Access my dashboard':'Create account');
   var form=el('form',{novalidate:true},
     mode==='up'?[el('label',{for:'g-name'},'Your name'),name,el('label',{for:'g-bd'},'Date of birth'),bday]:null,
     el('label',{for:'g-email'},'E-mail'),email,

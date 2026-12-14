@@ -55,6 +55,13 @@ Deno.serve(async (req) => {
   const uid = who?.user?.id;
   if (!uid) return out({ ok: false, reason: "login" }, 401);
 
+  if (body.action === "admin_answer") {
+    const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: p } = await adm.from("profiles").select("is_admin").eq("id", uid).maybeSingle();
+    if (!p?.is_admin) return out({ ok: false, reason: "forbidden" }, 403);
+    return mailAnswer(adm, Number(body.id), String(body.text || ""), out);
+  }
+
   // so consulta: situacao do limite (nao gasta mensagem)
   if (body.action === "status") {
     const { data } = await db.rpc("leo_status");
