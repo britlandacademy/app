@@ -501,6 +501,6 @@ sel.addEventListener('change',()=>{openUnit(sel.value).catch(()=>{});});
 $('who').textContent=store.name;
 $('app').hidden=false;
 renderTabs();applyTab();
-if(UNITS[0])openUnit(UNITS[0].id).catch(()=>{});
+var __q=new URLSearchParams(location.search),__t=__q.get('tab'),__u=Number(__q.get('unit'));if(__t==='t'||__t==='e')curTab=__t;var __pick=UNITS.find(function(x){return x.id===__u;})||UNITS[0];if(__pick)openUnit(__pick.id).catch(()=>{});
 });
 </script>
