@@ -464,3 +464,16 @@
 #stuP-list .doc-pair .sel{flex:0 0 84px;width:84px;padding:4px 5px;font-size:.77rem}
 #stuP-list .inp.is-masked{letter-spacing:.12em;color:#6c6251}
 #stuP-list #stt.stu-list .stu-row-info b{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+
+/* === v3.0.7o: Dropdown de alunos no celular (< 960px) === */
+#stuP-list .stu-mob-pick{display:none}
+@media(max-width:959px){
+  #stuP-list .stu-mob-pick{display:block;margin-bottom:8px}
+  #stuP-list #stuMobSel{
+    width:100%;min-height:44px;padding:8px 12px;border-radius:10px;
+    border:2px solid var(--bl-navy,#0b1733);background:var(--surface,#fff);
+    color:var(--ink,#111);font:inherit;font-size:.94rem;font-weight:700;
+  }
+  #stuP-list .stu-master .tw{display:none!important}
+}

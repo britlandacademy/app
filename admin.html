@@ -299,6 +299,10 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
   </div>
   <div class="stu-shell">
     <div class="stu-master">
+      <div class="stu-mob-pick">
+        <label for="stuMobSel" class="flab" style="margin-bottom:4px">Selecionar aluno</label>
+        <select id="stuMobSel" aria-label="Selecionar aluno"></select>
+      </div>
       <div class="tw"><table id="stt" class="stu-list"></table></div>
       <div id="stuEmpty" class="bl-empty" hidden>Nenhum aluno encontrado com esse filtro.</div>
     </div>
@@ -651,6 +655,7 @@ function applyF(){
   const emp=$('stuEmpty');if(emp)emp.hidden=vis>0;
   if(!selVisible&&firstId){SEL_STU=firstId;const p=PROFILES.find(x=>x.id===SEL_STU);if(p)renderStuDetail(p);document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===SEL_STU));}
   else if(!vis){const det=$('stuDetail');if(det){det.textContent='';det.append(el('p',{class:'bl-empty'},'Selecione um aluno na lista ao lado para gerenciar dados, estágios, aulas e pagamentos.'));}}
+  if(typeof blSyncMobSel==='function')blSyncMobSel();
 }
 function buildChips(){
   const box=$('stf');if(!box)return;
@@ -1376,6 +1381,7 @@ function renderStuDetail(p,opts){
     stage.append(newLayer);
   }
   newLayer.dataset.uid=p.id;
+  const _ms=$('stuMobSel');if(_ms&&_ms.value!==p.id)_ms.value=p.id;
   STU_JUST_STAMPED=false;
   requestAnimationFrame(()=>{blFitName(newLayer);if(underLayer)blFitName(underLayer);});
 }
@@ -1418,9 +1424,35 @@ function renderStu(){
   renderStuDetail(selP,{animate:false});
   applyF();
 }
+function blSyncMobSel(){
+  const ms=$('stuMobSel');if(!ms)return;
+  const rows=[...document.querySelectorAll('#stt tr.sr')].filter(r=>!r.hidden);
+  ms.textContent='';
+  if(!rows.length){ms.append(el('option',{value:''},'Nenhum aluno neste filtro'));ms.disabled=true;return;}
+  ms.disabled=false;
+  rows.forEach(r=>{
+    const p=PROFILES.find(x=>x.id===r.dataset.id);if(!p)return;
+    const crs=crsOf(p),sst=EXS[p.id]||curStgOf(p);
+    const lbl=(p.name||p.email||'Aluno')+' · '+(crs==='es'?'ES':'EN')+' · '+SW(crs)+' '+sst+(p.status==='blocked'?' (Bloqueado)':'');
+    const opt=el('option',{value:p.id},lbl);
+    if(p.id===SEL_STU)opt.selected=true;
+    ms.append(opt);
+  });
+  if(SEL_STU)ms.value=SEL_STU;
+}
 (function(){
   const sel=$('stLangSel');
   if(sel)sel.addEventListener('change',()=>{STLANG=sel.value||'all';buildChips();applyF();});
+  const ms=$('stuMobSel');
+  if(ms)ms.addEventListener('change',()=>{
+    const id=ms.value;if(!id||id===SEL_STU)return;
+    const p=PROFILES.find(x=>x.id===id);if(!p)return;
+    const nxt=blNextStu(SEL_STU);
+    const fromUnder=!!(nxt&&nxt.id===id);
+    SEL_STU=id;STU_FLIPPED=false;
+    document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
+    renderStuDetail(p,{animate:true,fromUnder:fromUnder});
+  });
 })();
 
 $('bulkstage').append(stageSel($('bulk')));
