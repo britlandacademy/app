@@ -102,3 +102,27 @@ main.leo{flex:1;min-height:0;width:100%;max-width:980px;margin:0 auto;display:fl
   .msg{font-size:.9rem;padding:9px 12px}
   .lbox-foot{padding:8px 10px}
 }
+
+/* v2.1.23: mobile polish + full-width action CTAs + fluid Leo stage animation */
+body.leo-has-gbar .lback{display:none}
+.lcount{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.lgo{display:flex;width:100%;justify-content:center;align-items:center;gap:6px;margin-top:10px;padding:10px 14px;min-height:42px;border-radius:12px}
+@media(prefers-reduced-motion:no-preference){
+  .lbig{animation:lfl 3.4s ease-in-out infinite;transform-origin:50% 88%;transition:opacity .15s ease}
+  .lbig.pop{animation:lpop .36s cubic-bezier(.22,1,.36,1),lfl 3.4s ease-in-out .36s infinite}
+  .lbig.wake{animation:lwake .75s cubic-bezier(.22,1,.36,1),lfl 3.4s ease-in-out .75s infinite}
+}
+@keyframes lfl{0%,100%{transform:translate3d(0,0,0) scale(1,1)}50%{transform:translate3d(0,-4px,0) scale(.99,1.015)}}
+@keyframes lpop{0%{transform:scale(.92,1.06)}55%{transform:scale(1.06,.94)}100%{transform:scale(1,1)}}
+@keyframes lwake{0%{transform:scale(.94,.92)}45%{transform:scale(.96,1.07) translateY(-5px)}100%{transform:scale(1,1)}}
+@media(max-width:760px){
+  main.leo{padding-top:4px}
+  .lh{gap:8px;padding:4px 0 8px}
+  .lcount{padding:4px 9px;font-size:.74rem;max-width:105px}
+  .leo-stage{padding:9px 12px;gap:10px;min-height:84px}
+  .lbig-wrap{width:68px;height:74px}
+  .lbig{width:66px;height:72px}
+  .msg{max-width:92%}
+  .lrow{max-width:96%}
+  .lav{width:34px;height:34px}
+}
