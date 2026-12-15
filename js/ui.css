@@ -405,7 +405,7 @@ html.bl-admin #tpRings svg circle{
   transition:stroke-dashoffset .65s cubic-bezier(.22,1,.36,1);
 }
 
-html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) a.card:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) a.card:not(.ed-hero-pick):active,
 html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .card.tap:active,
 html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .n-it:active,
 html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-dpill:active,
