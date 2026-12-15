@@ -102,11 +102,60 @@ main.leo{flex:1;min-height:0;width:100%;max-width:980px;margin:0 auto;display:fl
   .msg{font-size:.9rem;padding:9px 12px}
   .lbox-foot{padding:8px 10px}
 }
+/* === v3.0.2: Clean Editorial Leo Chat (matching approved mobile/desktop mockup) === */
+body.leo-has-gbar .lback,body:has(.g-top) .lback,body:has(.g-bar) .lback{display:none}
+.lcount{max-width:136px;overflow:hidden;text-overflow:ellipsis;padding:5px 12px;font-size:.76rem}
 
-/* v2.1.23: mobile polish + full-width action CTAs + fluid Leo stage animation */
-body.leo-has-gbar .lback{display:none}
-.lcount{max-width:130px;overflow:hidden;text-overflow:ellipsis}
-.lgo{display:flex;width:100%;justify-content:center;align-items:center;gap:6px;margin-top:10px;padding:10px 14px;min-height:42px;border-radius:12px}
+/* Light theme (default editorial cream/navy/gold from mockup) */
+:root[data-theme="light"] main.leo{--l-navy:var(--band1,#14223B);--l-gold:#C59B38;--l-gold-dark:#8A6818;--l-cream:#FBF6EA;--l-border:#E8DFCE}
+:root[data-theme="light"] .lh{border-bottom-color:var(--l-border)}
+:root[data-theme="light"] .lhead{border-color:#E5C97B;background:#FFFDF7}
+:root[data-theme="light"] .lt b{color:var(--l-navy)}
+:root[data-theme="light"] .lcount{background:var(--l-cream);border-color:#DFC47B;color:var(--l-gold-dark)}
+
+:root[data-theme="light"] .leo-stage{background:var(--l-cream);border:1px solid var(--l-border);box-shadow:0 2px 10px rgba(20,34,59,.04)}
+:root[data-theme="light"] .balloon{background:#FFFFFF;border-color:var(--l-border);color:#1E2A3D}
+:root[data-theme="light"] .balloon:before{background:#FFFFFF;border-color:var(--l-border)}
+
+:root[data-theme="light"] .chat-box{background:#FFFFFF;border-color:var(--l-border);box-shadow:0 4px 18px rgba(20,34,59,.05)}
+:root[data-theme="light"] .modes-bar{background:#FAF7F0;border-bottom-color:var(--l-border)}
+:root[data-theme="light"] .mpill{background:#FFFFFF;border-color:var(--l-border);color:#1E2A3D;box-shadow:0 1px 2px rgba(20,34,59,.04)}
+:root[data-theme="light"] .mpill:hover,:root[data-theme="light"] .mpill:focus-visible{border-color:var(--l-navy)}
+:root[data-theme="light"] .mpill.on{background:var(--l-navy);border-color:var(--l-navy);color:#FFFFFF;box-shadow:0 3px 10px rgba(20,34,59,.18)}
+:root[data-theme="light"] .mpill.on svg{stroke:#FFFFFF}
+:root[data-theme="light"] .mpill.on .vp{background:rgba(255,255,255,.18);color:#FFFFFF}
+
+:root[data-theme="light"] .msg.me{background:var(--l-navy);color:#FFFFFF;border:0;border-radius:18px;border-bottom-right-radius:5px;padding:11px 16px;font-weight:600;box-shadow:0 3px 10px rgba(20,34,59,.14)}
+:root[data-theme="light"] .msg.leo{background:#FFFFFF;color:#1D2736;border:1px solid var(--l-border);border-radius:16px;border-bottom-left-radius:6px;padding:13px 16px;box-shadow:0 2px 8px rgba(20,34,59,.04)}
+:root[data-theme="light"] .quick-bar{background:#FFFFFF;border-top-color:var(--l-border)}
+:root[data-theme="light"] .qchip{background:#FFFFFF;border-color:var(--l-border);color:var(--l-navy);font-weight:700}
+:root[data-theme="light"] .qchip:hover,:root[data-theme="light"] .qchip:focus-visible{border-color:var(--l-navy);background:var(--l-cream)}
+:root[data-theme="light"] .lbox-foot{background:#FFFFFF;border-top-color:var(--l-border)}
+:root[data-theme="light"] .lbox-foot textarea{background:#FFFFFF;border-color:var(--l-border);color:#1D2736}
+:root[data-theme="light"] .lbox-foot textarea:focus{border-color:var(--l-gold)}
+:root[data-theme="light"] .lbox-foot button{background:var(--l-gold);color:#FFFFFF}
+:root[data-theme="light"] .lbox-foot button svg{stroke:#FFFFFF}
+
+/* Dark theme matching navy/gold hierarchy */
+html:not([data-theme="light"]) .mpill.on{background:var(--band1,#1B3468);border-color:rgba(245,197,66,.55);color:#FFFFFF}
+html:not([data-theme="light"]) .mpill.on svg{stroke:#FFFFFF}
+html:not([data-theme="light"]) .msg.me{background:var(--band1,#1B3468);color:#FFFFFF;border:1px solid rgba(255,255,255,.12);border-radius:18px;border-bottom-right-radius:5px;padding:11px 16px;font-weight:600}
+html:not([data-theme="light"]) .msg.leo{border-radius:16px;padding:13px 16px}
+html:not([data-theme="light"]) .lbox-foot button{background:#C59B38;color:#FFFFFF}
+html:not([data-theme="light"]) .lbox-foot button svg{stroke:#FFFFFF}
+
+/* Remove repeated mini Leo avatar beside every message (clean full-width cards like mockup) */
+.lav{display:none!important}
+.lrow{max-width:94%;gap:0}
+.lrow .msg{width:100%}
+
+/* Full-width gold CTA buttons with crisp white text */
+.lgo{display:flex;width:100%;justify-content:center;align-items:center;gap:6px;margin-top:12px;padding:11px 16px;min-height:44px;border-radius:12px;background:#C59B38;color:#FFFFFF!important;font-weight:700;font-size:.9rem;box-shadow:0 3px 10px rgba(197,155,56,.22)}
+.lgo:hover,.lgo:focus-visible{opacity:.94;outline:2px solid #C59B38;outline-offset:2px}
+.lgo svg{stroke:#FFFFFF}
+
+/* Smooth Leo stage float + wake */
+.lbig{filter:none}
 @media(prefers-reduced-motion:no-preference){
   .lbig{animation:lfl 3.4s ease-in-out infinite;transform-origin:50% 88%;transition:opacity .15s ease}
   .lbig.pop{animation:lpop .36s cubic-bezier(.22,1,.36,1),lfl 3.4s ease-in-out .36s infinite}
@@ -115,14 +164,17 @@ body.leo-has-gbar .lback{display:none}
 @keyframes lfl{0%,100%{transform:translate3d(0,0,0) scale(1,1)}50%{transform:translate3d(0,-4px,0) scale(.99,1.015)}}
 @keyframes lpop{0%{transform:scale(.92,1.06)}55%{transform:scale(1.06,.94)}100%{transform:scale(1,1)}}
 @keyframes lwake{0%{transform:scale(.94,.92)}45%{transform:scale(.96,1.07) translateY(-5px)}100%{transform:scale(1,1)}}
+
+/* Mobile compact greeting card matching mockup */
 @media(max-width:760px){
   main.leo{padding-top:4px}
   .lh{gap:8px;padding:4px 0 8px}
-  .lcount{padding:4px 9px;font-size:.74rem;max-width:105px}
-  .leo-stage{padding:9px 12px;gap:10px;min-height:84px}
-  .lbig-wrap{width:68px;height:74px}
-  .lbig{width:66px;height:72px}
+  .lcount{padding:4px 10px;font-size:.74rem;max-width:116px}
+  .leo-stage{padding:11px 14px;gap:12px;min-height:84px;border-radius:16px}
+  .lbig-wrap{width:70px;height:74px}
+  .lbig{width:68px;height:72px}
+  .balloon{background:transparent!important;border:0!important;padding:0!important;font-size:.88rem;line-height:1.42}
+  .balloon:before{display:none!important}
   .msg{max-width:92%}
-  .lrow{max-width:96%}
-  .lav{width:34px;height:34px}
+  .lrow{max-width:100%}
 }
