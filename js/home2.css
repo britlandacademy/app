@@ -208,15 +208,15 @@ html:not([data-theme="light"]) .band.sh .eyebrow{color:var(--hcG)!important}
 @media(max-width:380px){header .band.sh{padding-right:110px!important}}
 /* === EDITORIAL_2D_HYBRID_START (v2.1.21) === */
 .grid a.card.hc.ed-card{
-  background:#0d172a!important;
-  border:1px solid rgba(212,168,79,.26)!important;
+  background:#142342!important;
+  border:1px solid rgba(255,255,255,.11)!important;
   box-shadow:0 12px 28px rgba(0,0,0,.36);
   transition:transform .34s cubic-bezier(.22,1,.36,1),border-color .28s ease,box-shadow .34s ease;
 }
 .grid a.card.hc.ed-card:hover,.grid a.card.hc.ed-card:focus-visible{
   transform:translateY(-3px);
-  border-color:rgba(245,211,108,.66)!important;
-  box-shadow:0 18px 36px rgba(0,0,0,.48),0 0 24px rgba(245,211,108,.16)!important;
+  border-color:rgba(255,255,255,.24)!important;
+  box-shadow:0 18px 36px rgba(0,0,0,.48)!important;
 }
 .grid a.card.hc.ed-card:after{
   content:"";
@@ -224,7 +224,7 @@ html:not([data-theme="light"]) .band.sh .eyebrow{color:var(--hcG)!important}
   inset:0;
   z-index:1;
   pointer-events:none;
-  background:linear-gradient(92deg,rgba(13,23,42,.97) 0%,rgba(13,23,42,.87) 40%,rgba(13,23,42,.18) 70%,rgba(13,23,42,.02) 100%)!important;
+  background:linear-gradient(92deg,#142342 0%,rgba(20,35,66,.92) 34%,rgba(20,35,66,.12) 66%,transparent 100%)!important;
 }
 .grid a.card.hc.ed-card .art-ed{
   position:absolute;
@@ -387,3 +387,48 @@ html.fx-off .art-bg,html.fx-off .art-fx *,html.fx-off .idcard{animation-play-sta
 @keyframes edFloatId{0%,100%{transform:translateY(-50%) rotate(3deg)}50%{transform:translateY(-53%) rotate(1.9deg)}}
 @keyframes edSweep{0%{transform:translateX(-130%)}100%{transform:translateX(140%)}}
 /* === EDITORIAL_2D_HYBRID_END === */
+/* === v3.0.0: Cards limpos (sem brilho dourado) + Movimento Vivo (A) + Cascata Editorial (1) === */
+.grid{perspective:1000px}
+.grid a.card.hc.ed-card .art-fx{display:none!important}
+.grid a.card.hc.ed-card[data-art="gres"],
+.grid a.card.hc.ed-card[data-art="dele"]{background:#71141f!important}
+.grid a.card.hc.ed-card[data-art="gres"]:after,
+.grid a.card.hc.ed-card[data-art="dele"]:after{background:linear-gradient(92deg,#71141f 0%,rgba(113,20,31,.92) 34%,rgba(113,20,31,.12) 66%,transparent 100%)!important}
+
+a.card.ed-card{transform-style:preserve-3d;transition:transform .26s cubic-bezier(.22,1,.36,1),box-shadow .26s ease,border-color .26s ease}
+a.card.ed-card .art-bg{transform-origin:75% 52%;will-change:transform}
+
+/* Movimento contínuo perceptível (Intensidade A — Editorial Vivo) */
+a.card.ed-card[data-art="book"] .art-bg{animation:aBeat 2.2s ease-in-out infinite}
+a.card.ed-card[data-art="gram"] .art-bg{animation:aPuzzle 3.1s ease-in-out infinite}
+a.card.ed-card[data-art="gu"] .art-bg{animation:aCompass 3.2s ease-in-out infinite}
+a.card.ed-card[data-art="wb"] .art-bg{animation:aCards 2.9s ease-in-out infinite}
+a.card.ed-card[data-art="ck"] .art-bg{animation:aDart 2.7s cubic-bezier(.22,1,.36,1) infinite}
+a.card.ed-card[data-art="gres"] .art-bg{animation:aTile 4.2s ease-in-out infinite}
+a.card.ed-card[data-art="dele"] .art-bg,
+a.card.ed-card[data-art="exam"] .art-bg{animation:aCrest 3.4s ease-in-out infinite}
+
+.grid a.card.hc.ed-card:hover .art-bg,
+.grid a.card.hc.ed-card:focus-visible .art-bg,
+.grid a.card.hc.ed-card.fire .art-bg{animation-duration:1.35s;filter:brightness(1.06)}
+
+@keyframes aBeat{0%,100%{transform:scale(1.04) translateY(0) rotate(0deg)}25%{transform:scale(1.11) translateY(-6px) rotate(-2.8deg)}50%{transform:scale(1.06) translateY(-2px) rotate(1.5deg)}75%{transform:scale(1.10) translateY(-5px) rotate(2.4deg)}}
+@keyframes aPuzzle{0%,100%{transform:scale(1.05) translate3d(0,0,0) rotate(0deg)}35%{transform:scale(1.10) translate3d(-6px,-6px,0) rotate(-3.5deg)}70%{transform:scale(1.08) translate3d(5px,-3px,0) rotate(3.2deg)}}
+@keyframes aCompass{0%,100%{transform:scale(1.07) rotate(-7deg)}50%{transform:scale(1.11) rotate(7deg)}}
+@keyframes aCards{0%,100%{transform:perspective(460px) scale(1.05) rotateY(-11deg) translateY(0)}50%{transform:perspective(460px) scale(1.10) rotateY(11deg) translateY(-7px)}}
+@keyframes aDart{0%,58%,100%{transform:scale(1.05) rotate(0deg)}68%{transform:scale(1.13) translateX(-4px) rotate(-3.8deg)}78%{transform:scale(1.03) translateX(2px) rotate(2deg)}88%{transform:scale(1.07) rotate(-1deg)}}
+@keyframes aTile{0%,100%{transform:scale(1.07) rotate(-6deg)}50%{transform:scale(1.11) rotate(6deg)}}
+@keyframes aCrest{0%,100%{transform:scale(1.05) translateY(0) rotate(-2deg)}50%{transform:scale(1.10) translateY(-7px) rotate(2.4deg)}}
+
+/* Entrada e Saída dos Cartões — Opção 1: Cascata Editorial */
+.grid a.card.ed-enter{animation:edCardIn .48s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--ci,0) * 55ms)}
+.grid a.card.ed-exit{animation:edCardOut .24s cubic-bezier(.4,0,1,1) both;animation-delay:calc(var(--ci,0) * 18ms);pointer-events:none}
+.grid a.card.ed-exit.ed-picked{animation:edCardPick .26s cubic-bezier(.22,1,.36,1) both;animation-delay:0ms;z-index:5}
+@keyframes edCardIn{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes edCardOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes edCardPick{0%{opacity:1;transform:scale(1)}45%{opacity:1;transform:scale(1.04) translateY(-4px)}100%{opacity:0;transform:scale(1.07) translateY(-10px)}}
+
+@media(prefers-reduced-motion:reduce){
+  a.card.ed-card .art-bg,.grid a.card.ed-enter,.grid a.card.ed-exit{animation:none!important}
+}
+html.fx-off a.card.ed-card .art-bg,.hc-off a.card.ed-card .art-bg{animation-play-state:paused!important}
