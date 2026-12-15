@@ -4,13 +4,17 @@
 (function(){
 'use strict';
 var T={
+  en:{cdIn:'Starts in ',cdNow:'Starts in ',cdOn:'Your class has started',cdGo:'Join the class',rsBtn:'Need to reschedule?',rsQ:'Are you sure you want to reschedule this class?',rsNote:'You will choose a new time and your teacher will approve it.',rsYes:'Yes, reschedule',rsNo:'No, keep the class',next:'Next class',imp:'Important',prep:'Get ready for class #',lastw:'Last word studied:',rev:'Review of words ',nw:' and new words ',again2:'tap to redo',conv:'Conversation class. Enjoy practising speaking!',miss:'You missed class #',missc:'You missed Conversation class #',missr:'. Review words ',missl:' and listen to Lesson ',missx:'Missed class',act:'Class activity: ',will:'There will be ',dict:'dictation',read:'reading',quiz:'Lesson Check',listen:'Listening · Lesson ',again:'Listen again before class',
+    rec:'Recommended exercises for you',lesson:'Lesson ',lc:'Lesson Check · Lesson ',gr:'Grammar Exercises · Lesson ',wb:'Workbook · Lesson ',done:'done',doneL:'Completed',recd:'Recommended',
+    all:'All caught up!',allp:'You completed every exercise of Lesson ',allp2:'. Well done!',redo:'Redo the Lesson Check \u2192',n:' of ',ex:' exercises done',play:'Listen',pause:'Pause'},
   pt:{cdIn:'Faltam ',cdNow:'Começa em ',cdOn:'Sua aula começou',cdGo:'Entrar na aula',rsBtn:'Precisa remarcar?',rsQ:'Tem certeza que deseja remarcar essa aula?',rsNote:'Você vai escolher um novo horário e o professor precisa aprovar.',rsYes:'Sim, remarcar',rsNo:'Não, manter a aula',next:'Próxima aula',imp:'Importante',prep:'Prepare-se para a aula nº ',lastw:'Última palavra estudada:',rev:'Revisão das palavras ',nw:' e novas palavras ',again2:'toque para refazer',conv:'Aula de Conversation. Aproveite para praticar a fala!',miss:'Você faltou à aula nº ',missc:'Você faltou à aula de Conversation nº ',missr:'. Revise as palavras ',missl:' e ouça o Listening da Lição ',missx:'Aula perdida',act:'Atividade da aula: ',will:'Haverá ',dict:'ditado',read:'leitura',quiz:'Lesson Check',listen:'Listening · Lição ',again:'Ouça de novo antes da aula',
-    rec:'Exercícios recomendados para você',lesson:'Lição ',lc:'Lesson Check · Lição ',gr:'Grammar · Lição ',wb:'Workbook · Lição ',done:'feito',doneL:'Concluído',recd:'Recomendado',
-    all:'Tudo em dia! 🎉',allp:'Você fez todos os exercícios da Lição ',allp2:'. Parabéns pela dedicação!',redo:'Refazer o Lesson Check →',n:' de ',ex:' exercícios feitos',play:'Ouvir',pause:'Pausar'},
+    rec:'Exercícios recomendados para você',lesson:'Lição ',lc:'Lesson Check · Lição ',gr:'Grammar Exercises · Lição ',wb:'Workbook · Lição ',done:'feito',doneL:'Concluído',recd:'Recomendado',
+    all:'Tudo em dia!',allp:'Você fez todos os exercícios da Lição ',allp2:'. Parabéns pela dedicação!',redo:'Refazer o Lesson Check \u2192',n:' de ',ex:' exercícios feitos',play:'Ouvir',pause:'Pausar'},
   es:{cdIn:'Faltan ',cdNow:'Empieza en ',cdOn:'Tu clase ha empezado',cdGo:'Entrar en la clase',rsBtn:'¿Necesitas reprogramar?',rsQ:'¿Seguro que quieres reprogramar esta clase?',rsNote:'Vas a elegir un nuevo horario y el profesor debe aprobarlo.',rsYes:'Sí, reprogramar',rsNo:'No, mantener la clase',next:'Próxima clase',imp:'Importante',prep:'Prepárate para la clase n.º ',lastw:'Última palabra estudiada:',rev:'Repaso de las palabras ',nw:' y palabras nuevas ',again2:'toca para repetir',conv:'Clase de conversación. ¡Aprovecha para practicar el habla!',miss:'Faltaste a la clase n.º ',missc:'Faltaste a la clase de conversación n.º ',missr:'. Repasa las palabras ',missl:' y escucha el Listening de la Lección ',missx:'Clase perdida',act:'Actividad de la clase: ',will:'Habrá ',dict:'dictado',read:'lectura',quiz:'Lesson Check',listen:'Listening · Lección ',again:'Escúchalo de nuevo antes de la clase',
     rec:'Ejercicios recomendados para ti',lesson:'Lección ',lc:'Lesson Check · Lección ',gr:'Gramática · Lección ',wb:'Workbook · Lección ',done:'hecho',doneL:'Completado',recd:'Recomendado',
-    all:'¡Todo al día! 🎉',allp:'Has hecho todos los ejercicios de la Lección ',allp2:'. ¡Felicidades por tu dedicación!',redo:'Repetir el Lesson Check →',n:' de ',ex:' ejercicios hechos',play:'Escuchar',pause:'Pausar'}
+    all:'¡Todo al día!',allp:'Has hecho todos los ejercicios de la Lección ',allp2:'. ¡Felicidades por tu dedicación!',redo:'Repetir el Lesson Check \u2192',n:' de ',ex:' ejercicios hechos',play:'Escuchar',pause:'Pausar'}
 };
+function uiLang(es){if(es)return 'es';var l=(window.I18N&&I18N.lang)||'en';return T[l]?l:'en';}
 function el(t,a,c){var e=document.createElement(t),k;a=a||{};for(k in a){if(k==='text')e.textContent=a[k];else if(k==='style')e.style.cssText=a[k];else e.setAttribute(k,a[k]);}
   (c||[]).forEach(function(x){if(x)e.append(x);});return e;}
 var CSS='#plan{margin:0 0 16px;display:grid;gap:14px}#plan .pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}#plan .pc small{color:var(--hl);letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:.75rem}#plan h2{font-size:1.1rem;margin:4px 0}#plan .pm{color:var(--muted);font-size:.9rem;margin:0}'
@@ -42,33 +46,38 @@ function countdown(card,L10,es,uid){
   Gate.sb.from('lessons').select('id,title,start_at,end_at,is_group').eq('user_id',uid).gte('end_at',new Date().toISOString()).order('start_at').limit(1).then(function(r){
     var row=r&&r.data&&r.data[0];if(!row)return;
     var t0=new Date(row.start_at).getTime(),t1=new Date(row.end_at).getTime();if(!(t0>0))return;
-    var loc=es?'es':'pt-BR',when;
-    try{when=new Date(t0).toLocaleString(loc,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){when=new Date(t0).toLocaleString();}
+    function cur(){var g=uiLang(es),loc=g==='es'?'es':(g==='pt'?'pt-BR':'en-GB'),when;
+      try{when=new Date(t0).toLocaleString(loc,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){when=new Date(t0).toLocaleString();}
+      return {L:T[g],loc:loc,when:when};}
+    var c0=cur();
     var f=el('div',{class:'cdf'}),sp=el('span'),
       go=el('a',{class:'bl-pill bl-gold',href:ZOOM,target:'_blank',rel:'noopener'}),
-      rs=el('button',{type:'button',class:'bl-pill bl-red',text:L10.rsBtn});
-    go.innerHTML=VID;go.append(el('span',{text:L10.cdGo}));go.hidden=true;rs.hidden=true;
+      rs=el('button',{type:'button',class:'bl-pill bl-red',text:c0.L.rsBtn});
+    go.innerHTML=VID;go.append(el('span',{text:c0.L.cdGo}));go.hidden=true;rs.hidden=true;
     go.addEventListener('click',function(){try{Promise.resolve(Gate.sb.rpc('mark_join',{p_lesson_id:row.id})).then(function(){},function(){});}catch(e){}});
     f.append(sp,rs,go);card.append(f);
     var canRs=!row.is_group;
     if(canRs&&t0-Date.now()>3600000){
       Gate.sb.from('lesson_requests').select('id').eq('user_id',uid).eq('lesson_id',row.id).eq('status','pending').gte('created_at',new Date(Date.now()-86400000).toISOString()).limit(1).then(function(q){if(q&&q.data&&q.data.length)canRs=false;},function(){});
     }
-    rs.onclick=function(){confirmSheet(L10,t0,loc,function(){if(window.Agenda&&Agenda.reschedule)Agenda.reschedule(row);});};
+    rs.onclick=function(){var c=cur();confirmSheet(c.L,t0,c.loc,function(){if(window.Agenda&&Agenda.reschedule)Agenda.reschedule(row);});};
     function p2(n){return String(n).padStart(2,'0');}
     function tick(){
       if(!f.isConnected){clearInterval(iv);return;}
-      var now=Date.now(),d=t0-now;
+      var c=cur(),L=c.L,now=Date.now(),d=t0-now;
       if(now>=t1){f.hidden=true;clearInterval(iv);return;}
       rs.hidden=!(canRs&&d>3600000&&window.Agenda&&Agenda.reschedule);
       go.hidden=!(d<=3600000&&now<=t0+3600000);
       f.classList.toggle('soon',d<=3600000);
       sp.textContent='';
-      if(d<=0){sp.append(el('b',{text:L10.cdOn}));return;}
+      if(d<=0){sp.append(el('b',{text:L.cdOn}));return;}
       var days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),sc=Math.floor(d%60000/1000);
-      if(d<=3600000){sp.append(document.createTextNode(L10.cdNow),el('b',{text:p2(m)+':'+p2(sc)}));}
-      else{var u=[' d ',' h ',' min'];sp.append(document.createTextNode(L10.cdIn),el('b',{text:(days?days+u[0]:'')+(days||h?h+u[1]:'')+m+u[2]}),document.createTextNode(' · '+when));}
+      if(d<=3600000){sp.append(document.createTextNode(L.cdNow),el('b',{text:p2(m)+':'+p2(sc)}));}
+      else{var u=[' d ',' h ',' min'];sp.append(document.createTextNode(L.cdIn),el('b',{text:(days?days+u[0]:'')+(days||h?h+u[1]:'')+m+u[2]}),document.createTextNode(' · '+c.when));}
     }
+    function onLg(){if(!f.isConnected){window.removeEventListener('langchange',onLg);window.removeEventListener('uilang',onLg);return;}
+      var c=cur();rs.textContent=c.L.rsBtn;var gs=go.querySelector('span');if(gs)gs.textContent=c.L.cdGo;tick();}
+    window.addEventListener('langchange',onLg);window.addEventListener('uilang',onLg);
     var iv=setInterval(tick,1000);tick();
   },function(){});
 }
@@ -76,7 +85,7 @@ function countdown(card,L10,es,uid){
 /* Pieces of the "next class" card (missed-class warning, class activity, Listening player) for the merged card drawn by classday.js. */
 var PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3.2v13H7.5zM13.3 5.5h3.2v13h-3.2z"/></svg>';
 function extras(row,es){
-  var L10=es?T.es:T.pt,d=row&&row.data;if(!d||!d.nextClass||!d.nextClass.classNumber)return null;
+  var L10=T[uiLang(es)],d=row&&row.data;if(!d||!d.nextClass||!d.nextClass.classNumber)return null;
   var nx=d.nextClass,me=d.me||null,ms=(me&&me.missed)||[],L=row.lesson||0,m0=ms.length?ms[ms.length-1]:null,out={warn:'',act:'',audio:null};
   if(m0)out.warn=m0.conversation?(L10.missc+m0.classNumber+'.'):(L10.miss+m0.classNumber+(m0.review&&m0.newWords?L10.missr+m0.newWords.from+'–'+m0.newWords.to:'')+(m0.lesson?L10.missl+m0.lesson:'')+'.');
   var s='';
@@ -184,5 +193,5 @@ function mount(ctx,o){
     sec.append(r2);sec.hidden=false;
   }).catch(function(){});
 }
-window.Plan={mount:mount,extras:extras,countdown:function(card,es,uid){countdown(card,es?T.es:T.pt,es,uid);}};
+window.Plan={mount:mount,extras:extras,countdown:function(card,es,uid){countdown(card,T[uiLang(es)],es,uid);}};
 })();

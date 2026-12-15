@@ -3,19 +3,70 @@
 (function(){
 'use strict';
 if(window.ClassDay)return;
-var ES=/\/espanol\//.test(location.pathname),L=ES?1:0;
+var ES=/\/espanol\//.test(location.pathname);
 var RM=false;try{RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}
+function curLang(){if(ES)return 'es';var l=(window.I18N&&I18N.lang)||'en';return (l==='pt'||l==='es'||l==='en')?l:'en';}
+function li(){var l=curLang();return l==='es'?1:(l==='pt'?2:0);}
+function locCode(){var l=curLang();return l==='es'?'es':(l==='pt'?'pt-BR':'en-GB');}
 var TX={
- next:['YOUR NEXT CLASS','TU PRÓXIMA CLASE'],stopped:['WHERE YOU STOPPED','DONDE TE QUEDASTE'],stopT:['Last paragraph and last word of the previous class','Último párrafo y última palabra de la clase anterior'],study:['WHAT WE WILL STUDY','LO QUE ESTUDIAREMOS'],rev:['Revision','Repaso'],revT:['The 10 paragraphs before your last word','Los 10 párrafos antes de tu última palabra'],newl:['New','Nuevo'],lesson:['Lesson','Lección'],prep:['PREPARE BEFORE CLASS','PREPÁRATE ANTES DE LA CLASE'],readL:['Read Lesson','Lee la lección'],audio:['Listen to the audio','Escucha el audio'],lchk:['Lesson Check','Lesson Check'],join:['Join the class','Entrar a la clase'],today:['Today','Hoy'],tmrw:['Tomorrow','Mañana'],wup:['2-min Warm-up with Leo','Calentamiento de 2 min con Leo'],wupS:['Practise 3 quick review questions before class','Practica 3 preguntas rápidas de repaso antes de clase'],
- mkc:['to make up','por reponer'],
- tag:['YOUR CLASS TODAY','TU CLASE DE HOY'],studied:['WHAT WE STUDIED','LO QUE ESTUDIAMOS'],listen:['LISTEN AT HOME','ESCUCHA EN CASA'],
- btn:['I have a suggestion','Tengo una sugerencia'],forx:['For','Para'],par:['Par.','Párr.'],cls:['Class','Clase'],stage:['Stage','Etapa'],
- link:['LINK OR NAME','ENLACE O NOMBRE'],ph:['Paste a link or write the name','Pega un enlace o escribe el nombre'],cancel:['Cancel','Cancelar'],send:['Send','Enviar'],
- your:['your suggestion','tu sugerencia'],pend:['PENDING','PENDIENTE'],sent:['Sent. It will be reviewed before others see it.','Enviado. Lo revisaremos antes de que otros lo vean.'],
- medalK:['NEW MEDAL · BRONZE','NUEVA MEDALLA · BRONCE'],medalN:['Co-Teacher','Co-profesor'],medalT:['Your first suggestion. Thanks for helping us make the class more interesting!','Tu primera sugerencia. ¡Gracias por ayudarnos a hacer la clase más interesante!'],great:['Great!','¡Genial!']
+ next:['YOUR NEXT CLASS','TU PRÓXIMA CLASE','SUA PRÓXIMA AULA'],
+ stopped:['WHERE YOU STOPPED','DONDE TE QUEDASTE','ONDE VOCÊ PAROU'],
+ stopT:['Last paragraph and last word of the previous class','Último párrafo y última palabra de la clase anterior','Último parágrafo e última palavra da aula anterior'],
+ study:['WHAT WE WILL STUDY','LO QUE ESTUDIAREMOS','O QUE VAMOS ESTUDAR'],
+ rev:['Revision','Repaso','Revisão'],
+ revT:['The 10 paragraphs before your last word','Los 10 párrafos antes de tu última palabra','Os 10 parágrafos antes da sua última palavra'],
+ newl:['New','Nuevo','Novo'],
+ lesson:['Lesson','Lección','Lição'],
+ prep:['PREPARE BEFORE CLASS','PREPÁRATE ANTES DE LA CLASE','PREPARE-SE ANTES DA AULA'],
+ readL:['Read Lesson','Lee la lección','Leia a lição'],
+ audio:['Listen to the audio','Escucha el audio','Ouça o áudio'],
+ lchk:['Lesson Check','Lesson Check','Lesson Check'],
+ join:['Join the class','Entrar a la clase','Entrar na aula'],
+ today:['Today','Hoy','Hoje'],
+ tmrw:['Tomorrow','Mañana','Amanhã'],
+ wup:['2-min Warm-up with Leo','Calentamiento de 2 min con Leo','Aquecimento de 2 min com o Leo'],
+ wupS:['Practise 3 quick review questions before class','Practica 3 preguntas rápidas de repaso antes de clase','Pratique 3 perguntas rápidas de revisão antes da aula'],
+ exFor:['EXERCISES FOR YOU','EJERCICIOS PARA TI','EXERCÍCIOS PARA VOCÊ'],
+ missLbl:['Missed class','Clase perdida','Aula perdida'],
+ redoLbl:['Do it again','Repítelo','Refazer'],
+ mkc:['to make up','por reponer','a repor'],
+ tag:['YOUR CLASS TODAY','TU CLASE DE HOY','SUA AULA DE HOJE'],
+ studied:['WHAT WE STUDIED','LO QUE ESTUDIAMOS','O QUE ESTUDAMOS'],
+ listen:['LISTEN AT HOME','ESCUCHA EN CASA','OUÇA EM CASA'],
+ btn:['I have a suggestion','Tengo una sugerencia','Tenho uma sugestão'],
+ forx:['For','Para','Para'],
+ par:['Par.','Párr.','Par.'],
+ cls:['Class','Clase','Aula'],
+ stage:['Stage','Etapa','Stage'],
+ link:['LINK OR NAME','ENLACE O NOMBRE','LINK OU NOME'],
+ ph:['Paste a link or write the name','Pega un enlace o escribe el nombre','Cole um link ou escreva o nome'],
+ cancel:['Cancel','Cancelar','Cancelar'],
+ send:['Send','Enviar','Enviar'],
+ your:['your suggestion','tu sugerencia','sua sugestão'],
+ pend:['PENDING','PENDIENTE','PENDENTE'],
+ sent:['Sent. It will be reviewed before others see it.','Enviado. Lo revisaremos antes de que otros lo vean.','Enviado. Vamos revisar antes de aparecer para outros alunos.'],
+ medalK:['NEW MEDAL · BRONZE','NUEVA MEDALLA · BRONCE','NOVA MEDALHA · BRONZE'],
+ medalN:['Co-Teacher','Co-profesor','Coprofessor'],
+ medalT:['Your first suggestion. Thanks for helping us make the class more interesting!','Tu primera sugerencia. ¡Gracias por ayudarnos a hacer la clase más interesante!','Sua primeira sugestão. Obrigado por ajudar a deixar a aula mais interessante!'],
+ great:['Great!','¡Genial!','Demais!'],
+ sugH:['Your idea makes the class better','Tu idea hace mejor la clase','Sua ideia faz a aula melhor'],
+ sugD:['You know your class better than anyone. Tell us a song, video, film or activity you would like to see here. Thank you for helping us build the class!','Conoces tu clase mejor que nadie. Cuéntanos una canción, un vídeo, una película o una actividad que te gustaría ver aquí. ¡Gracias por ayudarnos a construir la clase!','Você conhece a sua aula melhor do que ninguém. Conta pra gente uma música, um vídeo, um filme ou uma atividade que você gostaria de ver aqui. Obrigado por ajudar a construir a aula com a gente!'],
+ sugW:['Your idea is worth gold.','Tu idea vale oro.','Sua ideia vale ouro.'],
+ yourTurn:['YOUR TURN','TU TURNO','SUA VEZ'],
+ howCls:['How was your class?','¿Cómo estuvo tu clase?','Como foi a sua aula?'],
+ sec10:['It takes only 10 seconds.','Solo toma 10 segundos.','Leva só 10 segundos.'],
+ rateLbl:['CLASS RATING','NOTA DE LA CLASE','NOTA DA AULA'],
+ tapLion:['Tap the little lion','Toca el leoncito','Toque no leãozinho'],
+ sendEarn:['Send & earn','Enviar y ganar','Enviar e ganhar'],
+ thx:['Thank you!','¡Gracias!','Obrigado!'],
+ thxHi:['Your rating helps the whole class.','Tu valoración ayuda a todo el grupo.','Sua avaliação ajuda a turma toda.'],
+ thxLo:['We will use your feedback to improve upcoming classes.','Usaremos tu opinión para mejorar las próximas clases.','Vamos usar o seu retorno para melhorar as próximas aulas.'],
+ canH:['I CAN…','YO PUEDO…','EU CONSIGO…'],
+ sugSub:['A song, a video, a film or an activity','Una canción, un vídeo, una película o una actividad','Uma música, um vídeo, um filme ou uma atividade'],
+ openBtn:['Open','Abrir','Abrir']
 };
-var KINDS=[['song',['Song','Canción']],['video',['Video','Vídeo']],['film',['Film','Película']],['series',['Series','Serie']],['podcast',['Podcast','Pódcast']],['text',['Reading','Lectura']],['game',['Game','Juego']],['activity',['Activity','Actividad']]];
-function t(k){return TX[k][L];}
+var KINDS=[['song',['Song','Canción','Música']],['video',['Video','Vídeo','Vídeo']],['film',['Film','Película','Filme']],['series',['Series','Serie','Série']],['podcast',['Podcast','Pódcast','Podcast']],['text',['Reading','Lectura','Leitura']],['game',['Game','Juego','Jogo']],['activity',['Activity','Actividad','Atividade']]];
+function t(k){var a=TX[k];return a?(a[li()]||a[0]):k;}
 var IC={
  song:'<svg class="i" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
  video:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.2 9.4v5.2l4.4-2.6z"/></svg>',
@@ -106,7 +157,14 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function toast(m){var e=document.createElement('div');e.className='cdtoast';e.setAttribute('role','status');e.textContent=m;document.body.appendChild(e);setTimeout(function(){e.remove();},2600);}
 function boom(c,n){if(RM||!c)return;var col=['#d9ae3a','#fff','#c4414f','#7fb2ff'];for(var i=0;i<(n||26);i++){var e=document.createElement('i');e.className='cdcf';e.style.left=(15+Math.random()*70)+'%';e.style.background=col[i%4];e.style.setProperty('--x',(Math.random()*200-100)+'px');e.style.setProperty('--y',(Math.random()*260+40)+'px');e.style.setProperty('--r',(Math.random()*720-360)+'deg');e.style.animationDelay=(Math.random()*.2)+'s';c.appendChild(e);}setTimeout(function(){Array.prototype.forEach.call(c.querySelectorAll('.cdcf'),function(x){x.remove();});},2200);}
 /* ---------- lion faces ---------- */
-var FM={1:'Poxa…',2:'Podia ser melhor',3:'Foi ok',4:'Gostei!',5:'Adorei!'};
+var FM_T={
+ 1:['Oh no…','¡Uy!…','Poxa…'],
+ 2:['Could be better','Podía ser mejor','Podia ser melhor'],
+ 3:['It was okay','Estuvo bien','Foi ok'],
+ 4:['Liked it!','¡Me gustó!','Gostei!'],
+ 5:['Loved it!','¡Me encantó!','Adorei!']
+};
+function fmLabel(r){var a=FM_T[r];return a?(a[li()]||a[0]):'';}
 function lion(r){
  var id='cdl'+r,sc='';
  for(var i=0;i<12;i++){var a=i*Math.PI/6;sc+='<circle cx="'+(64+47*Math.cos(a)).toFixed(1)+'" cy="'+(68+47*Math.sin(a)).toFixed(1)+'" r="15" fill="url(#'+id+'m)"/>';}
@@ -128,7 +186,24 @@ function lion(r){
  +sc+'<circle cx="64" cy="68" r="43" fill="url(#'+id+'m)"/><circle cx="64" cy="70" r="36" fill="url(#'+id+'f)"/><ellipse cx="64" cy="86" rx="19" ry="14" fill="#fff3cf"/><path d="M57 74q7-5 14 0q-2 8-7 8t-7-8z" fill="#6b3a1e"/>'+E[r]+M[r];
 }
 var EM={};[1,2,3,4,5].forEach(function(r){EM[r]=lion(r);});
-var RV={1:['Sentimos muito. O que aconteceu?',['Não entendi a aula','Ritmo muito rápido','Problema técnico','A aula não foi útil','Me senti perdido(a)'],'Que pena! Vamos conversar para melhorar.'],2:['O que podemos melhorar?',['Ritmo muito rápido','Ritmo muito lento','Conteúdo difícil','Pouca conversação','Problema técnico'],'Obrigado pelo retorno! Vamos melhorar.'],3:['O que deixaria a aula melhor?',['Mais conversação','Mais exemplos','Mais revisão','Outro ritmo','Mais material'],'Obrigado! Vamos ajustar a próxima aula.'],4:['O que foi bom?',['Explicações claras','Conversação','Ritmo bom','Material e sugestões','Correções úteis'],'Que bom que você gostou! Continue assim.'],5:['O que foi incrível?',['Entendi tudo','Me senti confiante','Aula divertida','Aprendi muito','Material e sugestões'],'Excelente! Você está evoluindo muito.']};
+var RV_T={
+ 1:[['Sorry! What happened?',['I didn\u2019t understand the class','Pace was too fast','Technical issue','Class wasn\u2019t useful','I felt lost'],'So sorry! Let\u2019s talk so we can make it better.'],
+    ['Lo sentimos. ¿Qué pasó?',['No entendí la clase','Ritmo muy rápido','Problema técnico','La clase no fue útil','Me sentí perdido(a)'],'¡Qué pena! Hablemos para mejorar.'],
+    ['Sentimos muito. O que aconteceu?',['Não entendi a aula','Ritmo muito rápido','Problema técnico','A aula não foi útil','Me senti perdido(a)'],'Que pena! Vamos conversar para melhorar.']],
+ 2:[['What can we improve?',['Pace was too fast','Pace was too slow','Difficult content','Too little conversation','Technical issue'],'Thanks for the feedback! We\u2019ll improve.'],
+    ['¿Qué podemos mejorar?',['Ritmo muy rápido','Ritmo muy lento','Contenido difícil','Poca conversación','Problema técnico'],'¡Gracias por tu comentario! Vamos a mejorar.'],
+    ['O que podemos melhorar?',['Ritmo muito rápido','Ritmo muito lento','Conteúdo difícil','Pouca conversação','Problema técnico'],'Obrigado pelo retorno! Vamos melhorar.']],
+ 3:[['What would make the class better?',['More conversation','More examples','More revision','Different pace','More material'],'Thank you! We\u2019ll adjust the next class.'],
+    ['¿Qué haría mejor la clase?',['Más conversación','Más ejemplos','Más repaso','Otro ritmo','Más material'],'¡Gracias! Ajustaremos la próxima clase.'],
+    ['O que deixaria a aula melhor?',['Mais conversação','Mais exemplos','Mais revisão','Outro ritmo','Mais material'],'Obrigado! Vamos ajustar a próxima aula.']],
+ 4:[['What did you like?',['Clear explanations','Conversation','Good pace','Material and suggestions','Helpful corrections'],'Glad you enjoyed it! Keep going.'],
+    ['¿Qué fue lo mejor?',['Explicaciones claras','Conversación','Buen ritmo','Material y sugerencias','Correcciones útiles'],'¡Qué bien que te gustó! Sigue así.'],
+    ['O que foi bom?',['Explicações claras','Conversação','Bom ritmo','Material e sugestões','Correções úteis'],'Que bom que você gostou! Continue assim.']],
+ 5:[['What was amazing?',['Understood everything','Felt confident','Fun class','Learnt a lot','Material and suggestions'],'Excellent! You\u2019re progressing fast.'],
+    ['¿Qué fue increíble?',['Entendí todo','Me sentí con confianza','Clase divertida','Aprendí mucho','Material y sugerencias'],'¡Excelente! Estás avanzando mucho.'],
+    ['O que foi incrível?',['Entendi tudo','Me senti confiante','Aula divertida','Aprendi muito','Material e sugestões'],'Excelente! Você está evoluindo muito.']]
+};
+function rvOf(r){var a=RV_T[r];return a?(a[li()]||a[0]):null;}
 /* ---------- waving flag (vector, drawn on a canvas) ---------- */
 var UK='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" width="1200" height="600"><clipPath id="s"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#s)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></g></svg>';
 var SPAIN='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" width="1200" height="600"><rect width="60" height="30" fill="#AA151B"/><rect y="7.5" width="60" height="15" fill="#F1BF00"/></svg>';
@@ -151,11 +226,11 @@ function drawFlag(c,tm){
 function animate(c){loadFlag();(function f(ms){if(!c.isConnected)return;if(srcReady)drawFlag(c,RM?.4:ms/1000);if(!RM)requestAnimationFrame(f);else if(!srcReady)setTimeout(function(){f(0);},120);})(0);}
 /* ---------- gold sheet ---------- */
 function suggest(o){
- css();var sb=o.sb,ti=0,ov=document.createElement('div');ov.className='cdov';
+ css();var sb=o.sb,ti=0,ov=document.createElement('div');ov.className='cdov';ov.setAttribute('data-noi18n','1');
  var range=(o.from?((o.title?' · ':' ')+t('par')+' '+o.from+(o.to&&o.to!==o.from?'–'+o.to:'')):'');
  ov.innerHTML='<div class="cdsheet" role="dialog" aria-modal="true" aria-labelledby="cdh"><div class="seal" aria-hidden="true">'+IC.star+'</div><i class="sp" style="left:12%;top:20px"></i><i class="sp" style="left:84%;top:34px;animation-delay:.7s"></i><i class="sp" style="left:26%;top:80px;animation-delay:1.3s"></i><i class="sp" style="left:70%;top:90px;animation-delay:.3s"></i>'
- +'<h3 id="cdh">Sua ideia faz a aula melhor</h3><p class="hint">Você conhece a sua aula melhor do que ninguém. Conta pra gente uma música, um vídeo, um filme ou uma atividade que você gostaria de ver aqui. Obrigado por ajudar a construir a aula com a gente!</p>'
- +'<div class="worth">'+IC.coin+'Sua ideia vale ouro.</div>'+(range?'<p class="for">'+esc(t('forx')+(o.title?' '+o.title:'')+range)+'</p>':'')
+ +'<h3 id="cdh">'+t('sugH')+'</h3><p class="hint">'+t('sugD')+'</p>'
+ +'<div class="worth">'+IC.coin+t('sugW')+'</div>'+(range?'<p class="for">'+esc(t('forx')+(o.title?' '+o.title:'')+range)+'</p>':'')
  +'<div class="ty" id="cdty"></div><div class="k">'+t('link')+'</div><input class="f" id="cdln" maxlength="300" placeholder="'+esc(t('ph'))+'" autocomplete="off">'
  +'<div class="row"><button class="btn" id="cdcn" type="button">'+t('cancel')+'</button><button class="btn g" id="cdsn" type="button" disabled>'+t('send')+'</button></div></div>';
  document.body.appendChild(ov);
@@ -163,7 +238,7 @@ function suggest(o){
  function close(){ov.remove();document.removeEventListener('keydown',kd);try{prevFocus&&prevFocus.focus&&prevFocus.focus();}catch(e){}}
  function kd(e){if(e.key==='Escape')close();}
  document.addEventListener('keydown',kd);
- function ty(){$('cdty').innerHTML=KINDS.map(function(k,i){return '<button type="button" data-t="'+i+'" aria-pressed="'+(i===ti)+'" class="'+(i===ti?'on':'')+'">'+IC[k[0]]+k[1][L]+'</button>';}).join('');Array.prototype.forEach.call($('cdty').querySelectorAll('button'),function(b){b.onclick=function(){ti=+b.dataset.t;ty();};});}
+ function ty(){$('cdty').innerHTML=KINDS.map(function(k,i){return '<button type="button" data-t="'+i+'" aria-pressed="'+(i===ti)+'" class="'+(i===ti?'on':'')+'">'+IC[k[0]]+(k[1][li()]||k[1][0])+'</button>';}).join('');Array.prototype.forEach.call($('cdty').querySelectorAll('button'),function(b){b.onclick=function(){ti=+b.dataset.t;ty();};});}
  ty();
  $('cdln').oninput=function(){$('cdsn').disabled=!$('cdln').value.trim();};
  $('cdcn').onclick=close;ov.onclick=function(e){if(e.target===ov)close();};
@@ -192,7 +267,7 @@ function mount(box,o){
  var P=function(q){return Promise.resolve(q).then(function(r){return r&&!r.error?r.data:null;},function(){return null;});};
  Promise.all([P(sb.rpc('my_last_class')),o.uid?P(sb.from('plan_progress').select('stage,lesson,data').eq('user_id',o.uid).maybeSingle()):null,o.uid?P(sb.from('lessons').select('start_at,end_at,meet_url').eq('user_id',o.uid).gte('end_at',new Date().toISOString()).order('start_at').limit(1)):null,o.uid?P(sb.from('class_credits').select('id').eq('user_id',o.uid).is('made_up_at',null)):null,o.uid?P(sb.from('lessons').select('start_at').eq('user_id',o.uid).gte('start_at',new Date(Date.now()-28*864e5).toISOString()).lt('start_at',new Date(Date.now()+35*864e5).toISOString()).limit(60)):null]).then(function(a){
   var c=reconcile(a[0]&&a[0][0],a[1]),fresh=!!c&&isFresh(c.given_at),pre=preOf(a[1],a[2]&&a[2][0],o);
-  if(pre){pre.fc=fcOf(a[1],a[4]);pre.cr=(a[3]||[]).length;}
+  if(pre){pre.ls=a[4];pre.fc=fcOf(a[1],a[4]);pre.cr=(a[3]||[]).length;}
   if(!pre&&!fresh)return;
   if(!fresh)c=null;
   var from=c?(c.par_from||c.par_to):0,to=c?(c.par_to||from):0;
@@ -224,10 +299,11 @@ function preOf(row,ls,o){
 }
 function fcOf(row,ls){try{var d=row&&row.data;if(!d||!d.classesTotal||!window.BL_FORECAST)return '';var n=Date.now(),f=0,q=0;(ls||[]).forEach(function(x){if(new Date(x.start_at).getTime()>n)f++;else q++;});
  var ms=(d.me&&d.me.missed)||[],dn=+d.classesDone||0,r=BL_FORECAST.calc({done:dn,total:+d.classesTotal,freq:BL_FORECAST.freq(f,q),missRate:ms.length/Math.max(1,dn+ms.length)});
- return BL_FORECAST.fmt(r,ES?'es':'en',t('stage')+' '+(row.stage||''));}catch(e){return '';}}
-function when(iso){if(!iso)return '';var d=new Date(iso),n=new Date(),tm=d.toLocaleTimeString(ES?'es':'en',{hour:'numeric',minute:'2-digit'}),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return (dd<=0?t('today'):dd===1?t('tmrw'):d.toLocaleDateString(ES?'es':'en',{weekday:'short',day:'numeric',month:'short'}))+' · '+tm;}
+ return BL_FORECAST.fmt(r,curLang(),t('stage')+' '+(row.stage||''));}catch(e){return '';}}
+function when(iso){if(!iso)return '';var d=new Date(iso),n=new Date(),lc=locCode(),tm=d.toLocaleTimeString(lc,{hour:'numeric',minute:'2-digit'}),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return (dd<=0?t('today'):dd===1?t('tmrw'):d.toLocaleDateString(lc,{weekday:'short',day:'numeric',month:'short'}))+' · '+tm;}
 function preTop(p){
- var h='<canvas class="fcv" aria-hidden="true"></canvas><span class="tag">'+t('next')+'</span><h3>'+t('cls')+' '+p.num+' · '+t('stage')+' '+p.stage+'</h3>'+(p.cr>0?'<span style="display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;background:rgba(217,174,58,.18);border:1px solid #d9ae3a;color:#f0c36a;border-radius:99px;padding:3px 11px;font-size:.78rem;font-weight:800"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>'+p.cr+' '+t('mkc')+'</span>':'')+'<p style="margin:0;color:#a9b4cf">'+esc(when(p.start))+'</p>'+(p.fc?'<p style="margin:4px 0 0;color:#a9b4cf;font-size:.85em">'+esc(p.fc)+'</p>':'')+'<div class="xwn"></div>';
+ var fc=p.ls?fcOf(p.row,p.ls):p.fc;
+ var h='<canvas class="fcv" aria-hidden="true"></canvas><span class="tag">'+t('next')+'</span><h3>'+t('cls')+' '+p.num+' · '+t('stage')+' '+p.stage+'</h3>'+(p.cr>0?'<span style="display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;background:rgba(217,174,58,.18);border:1px solid #d9ae3a;color:#f0c36a;border-radius:99px;padding:3px 11px;font-size:.78rem;font-weight:800"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>'+p.cr+' '+t('mkc')+'</span>':'')+'<p style="margin:0;color:#a9b4cf">'+esc(when(p.start))+'</p>'+(fc?'<p style="margin:4px 0 0;color:#a9b4cf;font-size:.85em">'+esc(fc)+'</p>':'')+'<div class="xwn"></div>';
  if(p.stopPar||p.stopWord)h+='<div class="sec"><div class="k">'+t('stopped')+'</div><div class="pin"><span class="ic2">'+IC.bm+'</span><span><b>'+(p.stopPar?t('par')+' '+esc(p.stopPar):'')+(p.stopPar&&p.stopWord?' · ':'')+(p.stopWord?'“'+esc(p.stopWord)+'”':'')+'</b><small>'+t('stopT')+'</small></span></div></div>';
  if(p.rev||p.nw){h+='<div class="sec"><div class="k">'+t('study')+'</div>';
   if(p.rev)h+='<div class="pin"><span class="ic2">'+IC.rf+'</span><span><b>'+t('rev')+' · '+t('par')+' '+p.rev.from+'–'+p.rev.to+'</b><small>'+t('revT')+'</small></span></div>';
@@ -237,8 +313,8 @@ function preTop(p){
  if(p.L){var tk=function(ic,tt,sm,hr){return '<a class="song" href="'+hr+'"><span class="ic2">'+ic+'</span><span><b>'+tt+'</b><small>'+sm+'</small></span></a>';},NM={lc:t('lchk'),gr:'Grammar',wb:'Workbook'},IK={lc:IC.ckb,gr:IC.activity,wb:IC.bk};
   if(p.task&&window.TaskCard){h+='<div class="sec" data-noi18n="1">'+TaskCard.html(p.task)+'</div>';try{TaskCard.inCard();}catch(e){}}
   h+='<div class="sec"><a class="song" href="'+(ES?'../':'')+'leo.html?mode=warmup"><span class="ic2">'+IC.bolt+'</span><span><b>'+t('wup')+'</b><small>'+t('wupS')+'</small></span></a></div>';
-  h+='<div class="sec xs">'+(p.todo&&p.todo.length?'<div class="k">'+(ES?'EJERCICIOS PARA TI':'EXERCISES FOR YOU')+'</div>':'')+'<div class="xau"></div>';
-  if(p.todo&&p.todo.length)p.todo.forEach(function(x){h+=tk(IK[x.k],NM[x.k]+' · '+t('lesson')+' '+x.n,x.miss?(ES?'Clase perdida':'Missed class'):x.redo?(ES?'Repítelo':'Do it again'):'',x.h);});
+  h+='<div class="sec xs">'+(p.todo&&p.todo.length?'<div class="k">'+t('exFor')+'</div>':'')+'<div class="xau"></div>';
+  if(p.todo&&p.todo.length)p.todo.forEach(function(x){h+=tk(IK[x.k],NM[x.k]+' · '+t('lesson')+' '+x.n,x.miss?t('missLbl'):x.redo?t('redoLbl'):'',x.h);});
   h+='</div>';}
  return h;}
 /* merged "next class" card: missed-class warning, class activity, Listening player and countdown come from plan.js */
@@ -255,34 +331,38 @@ function build(box,o,c,from,to,list,pre,pre2){
  var st1=c.stage===1,showRate=!!c.event_key&&(!pre||!c.rating);
  var rng=from+(to!==from?'–'+to:'');
  function sugHtml(){var h='';list.forEach(function(x){var url=/^https?:\/\//i.test(x.title),k=(KINDS.filter(function(q){return q[0]===x.kind;})[0]||KINDS[0]);
-  var inner='<span class="ic2">'+IC[x.kind]+'</span><span><b>'+esc(x.title)+'</b><small>'+k[1][L]+(x.mine&&x.status!=='approved'?' · '+t('your'):'')+(x.by_name&&x.status==='approved'&&!x.mine?' · '+esc(x.by_name):'')+'</small></span>'+(x.status!=='approved'?'<span class="pd">'+t('pend')+'</span>':'');
+  var inner='<span class="ic2">'+IC[x.kind]+'</span><span><b>'+esc(x.title)+'</b><small>'+(k[1][li()]||k[1][0])+(x.mine&&x.status!=='approved'?' · '+t('your'):'')+(x.by_name&&x.status==='approved'&&!x.mine?' · '+esc(x.by_name):'')+'</small></span>'+(x.status!=='approved'?'<span class="pd">'+t('pend')+'</span>':'');
   h+=url?'<a class="song" target="_blank" rel="noopener" href="'+esc(x.title)+'">'+inner+'</a>':'<div class="song">'+inner+'</div>';});return h;}
  function top(){return '<canvas class="fcv" aria-hidden="true"></canvas><span class="tag">'+t('tag')+'</span><h3>'+t('cls')+' '+c.class_number+' · '+t('stage')+' '+c.stage+'</h3>'
   +'<div class="sec"><div class="k">'+t('studied')+'</div><p style="margin:0">'+t('par')+' '+rng+(c.last_word?' · “'+esc(c.last_word)+'”':'')+'</p></div>'
   +'<div class="sec"><div class="k">'+t('listen')+'</div>'+sugHtml()+'<div class="row"><button class="btn glow" id="cdsug" type="button">'+IC.plus+' '+t('btn')+'</button></div></div>';}
- var cans=st1?['Entendi o assunto da aula','Consigo usar o que aprendi']:['I understood today’s lesson','I can use what I learned'];
- function cansHtml(){var h='<div class="k">'+(st1?'EU CONSIGO…':'I CAN…')+'</div>';cans.forEach(function(x,i){h+='<button class="chip" type="button" data-c="'+i+'" aria-pressed="'+!!S.cans[i]+'"'+(S.cans[i]?' ':'')+'>'+(S.cans[i]?IC.ck:'<span class="dot"></span>')+esc(x)+'</button>';});return h;}
+ var cansArr=st1
+  ?[['I understood today\u2019s topic','Entendí el tema de la clase','Entendi o assunto da aula'],['I can use what I learnt','Puedo usar lo que aprendí','Consigo usar o que aprendi']]
+  :[['I understood today\u2019s lesson','Entendí la lección de hoy','Entendi a lição de hoje'],['I can use what I learned','Puedo usar lo que aprendí','Consigo usar o que aprendi']];
+ function cansList(){return cansArr.map(function(a){return a[li()]||a[0];});}
+ function cansHtml(){var h='<div class="k">'+t('canH')+'</div>';cansList().forEach(function(x,i){h+='<button class="chip" type="button" data-c="'+i+'" aria-pressed="'+!!S.cans[i]+'">'+(S.cans[i]?IC.ck:'<span class="dot"></span>')+esc(x)+'</button>';});return h;}
  function rate(){
-  var done=S.sent,r=S.rating,h;
-  if(done){h='<div class="thx">'+(r?'<span class="f'+r+'"><svg viewBox="0 0 128 128" aria-hidden="true">'+EM[r]+'</svg></span>':'')+'<h3>'+(r?RV[r][2]:'Obrigado!')+'</h3><p class="hint">'+(r>=4?'Sua avaliação ajuda a turma toda.':'Vamos usar o seu retorno para melhorar as próximas aulas.')+'</p></div>';
+  var done=S.sent,r=S.rating,rv=r?rvOf(r):null,h;
+  if(done){h='<div class="thx">'+(r?'<span class="f'+r+'"><svg viewBox="0 0 128 128" aria-hidden="true">'+EM[r]+'</svg></span>':'')+'<h3>'+(rv?rv[2]:t('thx'))+'</h3><p class="hint">'+(r>=4?t('thxHi'):t('thxLo'))+'</p></div>';
    return h;}
   var p=[(S.cans[0]||S.cans[1]),r,S.opt];
-  h='<span class="tag">SUA VEZ</span><h3>Como foi a sua aula?</h3><p class="hint">Leva só 10 segundos.</p><div class="prog">'+p.map(function(d){return '<i class="'+(d?'on':'')+'"></i>';}).join('')+'</div><div class="stp">'+cansHtml()+'<div class="k">NOTA DA AULA</div><div class="frow">';
-  for(var i=1;i<=5;i++)h+='<button class="fb'+(r===i?' sel':(r?' dim':''))+'" type="button" data-r="'+i+'" aria-label="'+i+' · '+FM[i]+'" aria-pressed="'+(r===i)+'"><svg viewBox="0 0 128 128" aria-hidden="true">'+EM[i]+'</svg></button>';
-  h+='</div>'+(r?'<div class="flab f'+r+'"><b>'+FM[r]+'</b></div>':'<div class="flab"><span class="mu2">Toque no leãozinho</span></div>');
-  if(r){h+='<div class="k">'+RV[r][0].toUpperCase()+'</div>';RV[r][1].forEach(function(x){h+='<button class="chip in'+(S.opt===x?' on':'')+'" type="button" data-w="'+esc(x)+'" aria-pressed="'+(S.opt===x)+'">'+(S.opt===x?IC.ck:'')+esc(x)+'</button>';});}
-  h+='</div><button class="btn" id="cdsend" type="button"'+(r?'':' disabled')+'>Enviar e ganhar</button>';return h;}
- var card=document.createElement('div'),rc=document.createElement('div');
- card.className='cd';rc.className='cdr';
+  h='<span class="tag">'+t('yourTurn')+'</span><h3>'+t('howCls')+'</h3><p class="hint">'+t('sec10')+'</p><div class="prog">'+p.map(function(d){return '<i class="'+(d?'on':'')+'"></i>';}).join('')+'</div><div class="stp">'+cansHtml()+'<div class="k">'+t('rateLbl')+'</div><div class="frow">';
+  for(var i=1;i<=5;i++)h+='<button class="fb'+(r===i?' sel':(r?' dim':''))+'" type="button" data-r="'+i+'" aria-label="'+i+' · '+fmLabel(i)+'" aria-pressed="'+(r===i)+'"><svg viewBox="0 0 128 128" aria-hidden="true">'+EM[i]+'</svg></button>';
+  h+='</div>'+(r?'<div class="flab f'+r+'"><b>'+fmLabel(r)+'</b></div>':'<div class="flab"><span class="mu2">'+t('tapLion')+'</span></div>');
+  if(r&&rv){h+='<div class="k">'+rv[0].toUpperCase()+'</div>';rv[1].forEach(function(x,idx){var on=S.optIdx===idx;h+='<button class="chip in'+(on?' on':'')+'" type="button" data-w="'+idx+'" aria-pressed="'+on+'">'+(on?IC.ck:'')+esc(x)+'</button>';});}
+  h+='</div><button class="btn" id="cdsend" type="button"'+(r?'':' disabled')+'>'+t('sendEarn')+'</button>';return h;}
+ var card=document.createElement('div'),rc=document.createElement('div'),c2=null;
+ card.className='cd';rc.className='cdr';card.setAttribute('data-noi18n','1');rc.setAttribute('data-noi18n','1');
  box.textContent='';box.appendChild(card);if(showRate)box.appendChild(rc);box.hidden=false;
- if(pre2){var c2=document.createElement('div');c2.className='cd';c2.innerHTML=preTop(pre2);box.appendChild(c2);animate(c2.querySelector('.fcv'));decorate(c2,pre2,o.uid);}
- function paint(){if(pre){card.innerHTML=preTop(pre);animate(card.querySelector('.fcv'));decorate(card,pre,o.uid);return;}card.innerHTML=top();animate(card.querySelector('.fcv'));card.querySelector('#cdsug').onclick=function(){suggest({sb:sb,from:from,to:to,onSent:refresh});};}
+ function paintPre2(){if(!pre2)return;if(!c2){c2=document.createElement('div');c2.className='cd';c2.setAttribute('data-noi18n','1');box.appendChild(c2);}c2.innerHTML=preTop(pre2);animate(c2.querySelector('.fcv'));decorate(c2,pre2,o.uid);if(window.TaskCard&&TaskCard.fillRf)TaskCard.fillRf();}
+ paintPre2();
+ function paint(){if(pre){card.innerHTML=preTop(pre);animate(card.querySelector('.fcv'));decorate(card,pre,o.uid);if(window.TaskCard&&TaskCard.fillRf)TaskCard.fillRf();return;}card.innerHTML=top();animate(card.querySelector('.fcv'));card.querySelector('#cdsug').onclick=function(){suggest({sb:sb,from:from,to:to,onSent:refresh});};}
  function paintRate(){rc.innerHTML=rate();
   Array.prototype.forEach.call(rc.querySelectorAll('[data-c]'),function(b){b.onclick=function(){S.cans[b.dataset.c]=!S.cans[b.dataset.c];paintRate();};});
-  Array.prototype.forEach.call(rc.querySelectorAll('[data-r]'),function(b){b.onclick=function(){S.rating=+b.dataset.r;S.opt=null;paintRate();};});
-  Array.prototype.forEach.call(rc.querySelectorAll('[data-w]'),function(b){b.onclick=function(){S.opt=b.dataset.w;paintRate();};});
+  Array.prototype.forEach.call(rc.querySelectorAll('[data-r]'),function(b){b.onclick=function(){S.rating=+b.dataset.r;S.opt=null;S.optIdx=null;paintRate();};});
+  Array.prototype.forEach.call(rc.querySelectorAll('[data-w]'),function(b){b.onclick=function(){var ix=+b.dataset.w,rv=rvOf(S.rating);S.optIdx=ix;S.opt=(rv&&rv[1][ix])||'';paintRate();};});
   var sd=rc.querySelector('#cdsend');if(sd)sd.onclick=function(){sd.disabled=true;
-   var can={};cans.forEach(function(x,i){if(S.cans[i])can[x]=true;});
+   var can={};cansList().forEach(function(x,i){if(S.cans[i])can[x]=true;});
    Promise.resolve(sb.rpc('submit_rating',{p_event:c.event_key,p_rating:S.rating,p_reason:S.opt||'',p_can:can})).then(function(r){
     if(r&&r.error){sd.disabled=false;toast(r.error.message||'Error');return;}
     S.sent=true;S.complete=!!(S.opt&&(S.cans[0]||S.cans[1]));
@@ -290,6 +370,8 @@ function build(box,o,c,from,to,list,pre,pre2){
    },function(){sd.disabled=false;});};}
  function refresh(){Promise.resolve(sb.rpc('list_suggestions',{p_from:from,p_to:to})).then(function(s){list=(s&&s.data)||list;paint();});}
  paint();if(showRate)paintRate();
+ function onLg(){if(!box.isConnected){window.removeEventListener('langchange',onLg);window.removeEventListener('uilang',onLg);return;}paint();paintPre2();if(showRate)paintRate();}
+ window.addEventListener('langchange',onLg);window.addEventListener('uilang',onLg);
  if(S.sent&&showRate)Promise.resolve(sb.from('class_ratings').select('id',{count:'exact',head:true}).not('reason','is',null).not('can_do','is',null)).then(function(q){S.reviews=(q&&q.count)||0;paintRate();},function(){});
 }
 
@@ -314,10 +396,10 @@ function lessonCards(out,o){
    if(!target)return;
    var u=searchUrl(x),k=(KINDS.filter(function(q){return q[0]===x.kind;})[0]||KINDS[0]);
    var d=document.createElement('div');d.className='cdl';
-   d.innerHTML=IC[x.kind]+'<span class="tt"><b>'+esc(x.title)+'</b><small>'+k[1][L]+' · '+t('par')+' '+x.par_from+(x.par_to!==x.par_from?'–'+x.par_to:'')+(x.status!=='approved'?' · '+t('pend'):'')+'</small></span>'+(u?'<a class="op" target="_blank" rel="noopener" href="'+esc(u)+'">'+(ES?'Abrir':'Open')+'</a>':'');
+   d.innerHTML=IC[x.kind]+'<span class="tt"><b>'+esc(x.title)+'</b><small>'+(k[1][li()]||k[1][0])+' · '+t('par')+' '+x.par_from+(x.par_to!==x.par_from?'–'+x.par_to:'')+(x.status!=='approved'?' · '+t('pend'):'')+'</small></span>'+(u?'<a class="op" target="_blank" rel="noopener" href="'+esc(u)+'">'+t('openBtn')+'</a>':'');
    var tp=target.p;while(tp.nextElementSibling&&tp.nextElementSibling.classList.contains('cdl'))tp=tp.nextElementSibling;tp.after(d);});
   var e=document.createElement('div');e.className='cdl sg';
-  e.innerHTML=IC.bulb.replace('<svg ','<svg class="i" ')+'<span class="tt"><b>'+t('btn')+'</b><small>'+(ES?'Una canción, un vídeo, una película o una actividad':'A song, a video, a film or an activity')+'</small></span><button class="op" type="button">'+IC.plus+'</button>';
+  e.innerHTML=IC.bulb.replace('<svg ','<svg class="i" ')+'<span class="tt"><b>'+t('btn')+'</b><small>'+t('sugSub')+'</small></span><button class="op" type="button">'+IC.plus+'</button>';
   e.querySelector('button').onclick=function(){suggest({sb:o.sb,from:lo,to:hi,onSent:function(){lessonCards(out,o);}});};
   out.appendChild(e);
  },function(){});

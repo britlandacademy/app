@@ -14,16 +14,21 @@ var IC={
 IC.rp=IC.lc;
 var AR='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:auto;flex:none;color:#d9ae3a"><path d="M5 12h13M13 7l5 5-5 5"/></svg>';
 var TX={
-  en:{head:'YOUR TASK FOR TODAY',of:'{0} OF {1} DONE',tap:'Tap to start',all:'All done for today!',allp:'You did every activity of Lesson {0}.'},
-  es:{head:'TU TAREA DE HOY',of:'{0} DE {1} HECHAS',tap:'Toca para empezar',all:'¡Todo hecho por hoy!',allp:'Hiciste todos los repasos hasta la Lección {0}.'}};
+  en:{head:'YOUR TASK FOR TODAY',of:'{0} OF {1} DONE',tap:'Tap to start',all:'All done for today!',allp:'You did every activity of Lesson {0}.',toRf:'TO REINFORCE',u1:'1 UNIT',uN:'{0} UNITS',uSub:'Unit {0} · level {1} of 3 · 5 exercises',about:'about {0} min',total:'Total for today: about {0} min',missed:'Missed class',ls:'Lesson '},
+  pt:{head:'SUA TAREFA DE HOJE',of:'{0} DE {1} FEITAS',tap:'Toque para começar',all:'Tudo feito por hoje!',allp:'Você fez todas as atividades da Lição {0}.',toRf:'PARA REFORÇAR',u1:'1 UNIDADE',uN:'{0} UNIDADES',uSub:'Unidade {0} · nível {1} de 3 · 5 exercícios',about:'cerca de {0} min',total:'Total de hoje: cerca de {0} min',missed:'Aula perdida',ls:'Lição '},
+  es:{head:'TU TAREA DE HOY',of:'{0} DE {1} HECHAS',tap:'Toca para empezar',all:'¡Todo hecho por hoy!',allp:'Hiciste todos los repasos hasta la Lección {0}.',toRf:'PARA REFORZAR',u1:'1 UNIDAD',uN:'{0} UNIDADES',uSub:'Unidad {0} · nivel {1} de 3 · 5 ejercicios',about:'unos {0} min',total:'Total de hoy: unos {0} min',missed:'Clase perdida',ls:'Lección '}};
+function langOf(es){if(es)return 'es';var l=(window.I18N&&I18N.lang)||'en';return TX[l]?l:'en';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function itemName(name,T){return String(name||'').replace(/^(Lesson Check|Grammar Exercises|Workbook)\s*·\s*Lesson\s+(\d+)$/,function(_,a,n){return a+' · '+T.ls+n;});}
 /* inner HTML of the section (header + one row) */
 function html(task){
   if(!task||!task.items)return '';
-  var T=task.es?TX.es:TX.en,it=task.items,dn=it.filter(function(x){return x.done;}).length,nx=it.filter(function(x){return !x.done;})[0];
+  var lg=langOf(task.es),T=TX[lg],it=task.items,dn=it.filter(function(x){return x.done;}).length,nx=it.filter(function(x){return !x.done;})[0];
   var h='<div class="k" style="display:flex;justify-content:space-between;gap:10px"><span>'+T.head+'</span>'+(nx&&it.length>1?'<span style="color:#d9ae3a">'+T.of.replace('{0}',dn).replace('{1}',it.length)+'</span>':'')+'</div>';
   var MIN={lc:5,gr:10,wb:10,rp:5};
-  if(nx)h+='<a class="song" href="'+esc(nx.href)+'"><span class="ic2">'+(IC[nx.k]||IC.lc)+'</span><span><b>'+esc(nx.name)+'</b><small>'+esc(nx.sub||T.tap)+'</small>'+(task.es?'':'<small class="tc-min" data-min="'+(MIN[nx.k]||5)+'" style="display:block;color:#d9ae3a">'+CK+'<span>about '+(MIN[nx.k]||5)+' min</span></small>')+'</span>'+AR+'</a>';
+  var sub=nx?(nx.sub==='Missed class'?T.missed:(nx.sub||T.tap)):'';
+  var nm=nx?(task.es?nx.name:itemName(nx.name,T)):'';
+  if(nx)h+='<a class="song" href="'+esc(nx.href)+'"><span class="ic2">'+(IC[nx.k]||IC.lc)+'</span><span><b>'+esc(nm)+'</b><small>'+esc(sub)+'</small>'+(task.es?'':'<small class="tc-min" data-min="'+(MIN[nx.k]||5)+'" style="display:block;color:#d9ae3a">'+CK+'<span>'+esc(T.about.replace('{0}',MIN[nx.k]||5))+'</span></small>')+'</span>'+AR+'</a>';
   else h+='<a class="song" href="'+esc(task.allHref||'lessons.html')+'"><span class="ic2">'+IC.ok+'</span><span><b>'+T.all+'</b><small>'+T.allp.replace('{0}',task.L)+'</small></span>'+AR+'</a>';
   if(!task.es){h+='<div class="tc-rf" data-min="'+(nx?(MIN[nx.k]||5):0)+'"></div>';setTimeout(function(){loadRf();},500);}
   return h;
@@ -35,12 +40,13 @@ var rfRows=null,rfBusy=false;
 function minOf(lv){return lv>=3?4:lv===2?4:3;}
 function fillRf(){
   var slots=document.querySelectorAll('.tc-rf');if(!slots.length||!rfRows)return;
+  var lg=langOf(false),T=TX[lg];
   Array.prototype.forEach.call(slots,function(el){
-    if(el.getAttribute('data-done')||!rfRows.length)return;el.setAttribute('data-done','1');
-    var base=+el.getAttribute('data-min')||0,tot=base,h='<div class="k" style="margin-top:14px;display:flex;justify-content:space-between"><span>TO REINFORCE</span><span style="color:#d9ae3a">'+(rfRows.length===1?'1 UNIT':rfRows.length+' UNITS')+'</span></div>';
+    if(el.getAttribute('data-rf-lang')===lg||!rfRows.length)return;el.setAttribute('data-rf-lang',lg);
+    var base=+el.getAttribute('data-min')||0,tot=base,h='<div class="k" style="margin-top:14px;display:flex;justify-content:space-between"><span>'+T.toRf+'</span><span style="color:#d9ae3a">'+(rfRows.length===1?T.u1:T.uN.replace('{0}',rfRows.length))+'</span></div>';
     rfRows.forEach(function(r){var m=minOf(r.level);tot+=m;
-      h+='<a class="song" href="grammar-units.html?unit='+r.unit_number+'&tab=ex"><span class="ic2">'+RFI+'</span><span><b>'+esc(r.title)+'</b><small>Unit '+r.unit_number+' · level '+r.level+' of 3 · 5 exercises</small><small style="display:block;color:#d9ae3a">'+CK+'<span>about '+m+' min</span></small></span>'+AR+'</a>';});
-    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.82rem;color:var(--muted)">'+CK+'<span>Total for today: about '+tot+' min</span></div>';
+      h+='<a class="song" href="grammar-units.html?unit='+r.unit_number+'&tab=ex"><span class="ic2">'+RFI+'</span><span><b>'+esc(r.title)+'</b><small>'+T.uSub.replace('{0}',r.unit_number).replace('{1}',r.level)+'</small><small style="display:block;color:#d9ae3a">'+CK+'<span>'+T.about.replace('{0}',m)+'</span></small></span>'+AR+'</a>';});
+    h+='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.82rem;color:var(--muted)">'+CK+'<span>'+T.total.replace('{0}',tot)+'</span></div>';
     el.innerHTML=h;});
 }
 function loadRf(){
@@ -51,9 +57,16 @@ function loadRf(){
 function mount(box,task){
   if(!box||!task||window.BL_TASK_IN_CARD)return;
   try{if(window.ClassDay&&ClassDay.css)ClassDay.css();}catch(e){}
+  box.setAttribute('data-noi18n','1');
   box.className='cd';box.innerHTML=html(task);box.hidden=false;loadRf();
+  if(!box._tcBound){
+    box._tcBound=1;
+    function onLg(){if(!box.isConnected||window.BL_TASK_IN_CARD){window.removeEventListener('langchange',onLg);window.removeEventListener('uilang',onLg);return;}
+      box.innerHTML=html(task);loadRf();}
+    window.addEventListener('langchange',onLg);window.addEventListener('uilang',onLg);
+  }
 }
 /* called by classday.js when the task goes inside the next-class card */
 function inCard(){window.BL_TASK_IN_CARD=true;var b=document.getElementById('today');if(b){b.hidden=true;b.textContent='';}}
-window.TaskCard={loadRf:loadRf,html:html,mount:mount,inCard:inCard};
+window.TaskCard={loadRf:loadRf,fillRf:fillRf,html:html,mount:mount,inCard:inCard};
 })();

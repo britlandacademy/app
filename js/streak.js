@@ -5,7 +5,7 @@ var L={
   go:'Estude hoje para manter sua ofensiva!',ok:'Hoje está feito. Volte amanhã!',rank:'Ranking da turma',game:'Modo Jogo',me:'você',
   w:['S','T','Q','Q','S','S','D'],ms:'Ofensiva de {n} dias!',ms2:'Continue assim!',close:'Continuar',none:'Ninguém com ofensiva ainda.',
   at:'Painel de ofensivas',an:'Aluno',ac:'Atual',ab:'Recorde',al:'Último dia',ad:'Dias',ae:'Nenhum aluno ainda.'},
- en:{wk1:'Week complete!',wkN:'{w} weeks in a row!',m30:'A month-long streak!',m100:'100-day streak!',m365:'A whole year!',ndays:'{n} days in a row',ph:['Keep it up!','You are unstoppable!','What consistency!','The lion is proud of you!','Champion habits!','Nothing can stop you!','Another week in the bank!'],z:'Estude hoje para começar sua ofensiva!',t:'Streak',d:'day streak',d1:'day streak',best:'Best',fz:'Freeze available this week',nofz:'Freeze already used this week',
+ en:{wk1:'Week complete!',wkN:'{w} weeks in a row!',m30:'A month-long streak!',m100:'100-day streak!',m365:'A whole year!',ndays:'{n} days in a row',ph:['Keep it up!','You are unstoppable!','What consistency!','The lion is proud of you!','Champion habits!','Nothing can stop you!','Another week in the bank!'],z:'Study today to start your streak!',t:'Streak',d:'day streak',d1:'day streak',best:'Best',fz:'Freeze available this week',nofz:'Freeze already used this week',
   game:'Game Mode',
   go:'Study today to keep your streak!',gos:['Hi{c}! Your next exercise is ready. Just 10 minutes today.','Small steps every day build fluent English{c}. Ready for yours?','Your English is waiting for you{c}. Come and practise!','A few minutes now will make tomorrow\u2019s class easier{c}.','You\u2019re closer than you think{c}. Let\u2019s do today\u2019s exercise!'],gok:['Keep your streak alive{c}! One exercise is all it takes.','Don\u2019t break the chain{c}: {d} days in a row so far!'],gom:['We miss you{c}! Come back and pick up where you left off.','No pressure{c}. Just one short exercise to get going again.'],ok:'Done for today. See you tomorrow!',rank:'Class ranking',me:'you',
   w:['M','T','W','T','F','S','S'],ms:'{n}-day streak!',ms2:'Keep it up!',close:'Continue',none:'Nobody has a streak yet.',
@@ -120,23 +120,29 @@ function mount(box,opts){
     if(r[0].error||!s){undo();return;}var rows=(r[1]&&r[1].data)||[];if(!Array.isArray(rows))rows=[];
     var cur=s.cur||0,wk=s.week||[];
     if(hd&&wk.length!==7){var td=(new Date().getDay()+6)%7;wk=[0,1,2,3,4,5,6].map(function(i){return {today:i===td};});}
-    var h='<div class="sk-top">'+lion(cur)+'<div class="sk-m"><div class="sk-n">'+cur+'</div><div class="sk-l">'+esc(cur===1?t.d1:t.d)+'</div></div><div class="sk-b">'+esc(t.best)+'<b>'+(s.best||0)+'</b></div></div>';
-    h+='<div class="sk-w">'+wk.map(function(d,i){return '<div class="sk-d'+(d.on?' on':'')+(d.fz?' fz':'')+(d.today?' td':'')+'">'+esc(t.w[i])+'<i>'+(d.on?'✓':d.fz?IC.sn:'')+'</i></div>';}).join('')+'</div>';
-    h+='<div class="sk-i"><span>'+(s.active_today?esc(t.ok):esc(nudge(t,s,cur)))+'</span><span>'+(s.freeze_left>0?IC.sn+' '+esc(t.fz):esc(t.nofz))+'</span></div>';
-    if(rows.length)h+='<details class="sk-r"><summary>'+IC.tr+' '+esc(t.rank)+'</summary><ol aria-label="'+esc(t.rank)+'">'+rows.map(function(x,i){var pos=i<3?[IC.md('#E4C06A'),IC.md('#B8C2D6'),IC.md('#C98A5B')][i]:(i+1);return '<li'+(x.me?' class="me" aria-current="true"':'')+(x.pid?' data-pid="'+esc(x.pid)+'" tabindex="0" role="button"':'')+'><span class="sk-p" aria-label="'+(i+1)+'">'+pos+'</span>'+(window.Profile?'<span class="sk-av" data-av="'+esc(x.avatar||'')+'" data-uid="'+esc(x.uid||'')+'"></span>':'')+'<span class="sk-nm">'+esc(x.name)+(x.me?' ('+esc(t.me)+')':'')+'</span><span'+(x.pts!=null?' title="'+esc((x.days30||0)+' d \u00b7 '+(x.ex30||0)+' ex')+'"':'')+'>'+(x.pts!=null?x.pts+' pts':IC.fl+' '+x.cur)+'</span></li>';}).join('')+'</ol></details>';
-    if(hd){
-      var old=hd.querySelector('.sk-hd');if(old)old.remove();
-      var el=document.createElement('div');el.className='sk-hd';
-      var hh=lion(cur)+'<div class="sk-hn"><div class="sk-hnn">'+cur+'</div><div class="sk-hl">'+esc(cur===1?t.d1:t.d)+(s.best>cur?' \u00b7 '+esc(t.best)+' '+s.best:'')+'</div></div>';
-      hh+='<div class="sk-hm"><div class="sk-w">'+wk.map(function(d,i){return '<div class="sk-d'+(d.on?' on':'')+(d.fz?' fz':'')+(d.today?' td':'')+'">'+esc(t.w[i])+'<i>'+(d.on?'\u2713':d.fz?IC.sn:'')+'</i></div>';}).join('')+'</div>';
-      hh+='<div class="sk-hi"><span>'+(s.active_today?esc(t.ok):(cur===0&&t.z?esc(t.z):esc(nudge(t,s,cur))))+(s.freeze_left>0?' <b>\u00b7</b> '+IC.sn+' '+esc(t.fz):'')+'</span>'+('<button type="button" class="sk-rb" aria-expanded="false">'+IC.tr+' '+esc(t.rank)+' \u25B8</button>')+(gameOff()?'<button type="button" class="sk-gb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.5h.01"/></svg> '+esc(t.game)+'</button>':'')+'</div></div>';
-      hh+='<div class="sk-hr" hidden>'+(rows.length?'':'<div class="sk-hl">'+esc(t.none)+'</div>')+'<ol aria-label="'+esc(t.rank)+'">'+rows.map(function(x,i){var pos=i<3?[IC.md('#E4C06A'),IC.md('#B8C2D6'),IC.md('#C98A5B')][i]:(i+1);return '<li'+(x.me?' class="me" aria-current="true"':'')+(x.pid?' data-pid="'+esc(x.pid)+'" tabindex="0" role="button"':'')+'><span class="sk-p" aria-label="'+(i+1)+'">'+pos+'</span>'+(window.Profile?'<span class="sk-av" data-av="'+esc(x.avatar||'')+'" data-uid="'+esc(x.uid||'')+'"></span>':'')+'<span class="sk-nm">'+esc(x.name)+(x.me?' ('+esc(t.me)+')':'')+'</span><span'+(x.pts!=null?' title="'+esc((x.days30||0)+' d \u00b7 '+(x.ex30||0)+' ex')+'"':'')+'>'+(x.pts!=null?x.pts+' pts':IC.fl+' '+x.cur)+'</span></li>';}).join('')+'</ol></div>';
-      el.innerHTML=hh;var lg=hd.querySelector('.logo');hd.insertBefore(el,lg||null);l3(el);
-      var gb=el.querySelector('.sk-gb');if(gb)gb.onclick=function(){try{localStorage.setItem('bl-game','1');localStorage.setItem('bl-tfx','in:'+Date.now());}catch(e){}location.reload();};
-      var rb=el.querySelector('.sk-rb'),rl=el.querySelector('.sk-hr');
-      if(rb&&rl)rb.onclick=function(){var o=rl.hidden;rl.hidden=!o;rb.setAttribute('aria-expanded',o?'true':'false');};
-      paintAv(el);
-    }else{box.className='sk';box.innerHTML=h;box.hidden=false;paintAv(box);l3(box);}
+    function draw(){
+      var t=T();
+      var h='<div class="sk-top">'+lion(cur)+'<div class="sk-m"><div class="sk-n">'+cur+'</div><div class="sk-l">'+esc(cur===1?t.d1:t.d)+'</div></div><div class="sk-b">'+esc(t.best)+'<b>'+(s.best||0)+'</b></div></div>';
+      h+='<div class="sk-w">'+wk.map(function(d,i){return '<div class="sk-d'+(d.on?' on':'')+(d.fz?' fz':'')+(d.today?' td':'')+'">'+esc(t.w[i])+'<i>'+(d.on?'✓':d.fz?IC.sn:'')+'</i></div>';}).join('')+'</div>';
+      h+='<div class="sk-i"><span>'+(s.active_today?esc(t.ok):esc(nudge(t,s,cur)))+'</span><span>'+(s.freeze_left>0?IC.sn+' '+esc(t.fz):esc(t.nofz))+'</span></div>';
+      if(rows.length)h+='<details class="sk-r"><summary>'+IC.tr+' '+esc(t.rank)+'</summary><ol aria-label="'+esc(t.rank)+'">'+rows.map(function(x,i){var pos=i<3?[IC.md('#E4C06A'),IC.md('#B8C2D6'),IC.md('#C98A5B')][i]:(i+1);return '<li'+(x.me?' class="me" aria-current="true"':'')+(x.pid?' data-pid="'+esc(x.pid)+'" tabindex="0" role="button"':'')+'><span class="sk-p" aria-label="'+(i+1)+'">'+pos+'</span>'+(window.Profile?'<span class="sk-av" data-av="'+esc(x.avatar||'')+'" data-uid="'+esc(x.uid||'')+'"></span>':'')+'<span class="sk-nm">'+esc(x.name)+(x.me?' ('+esc(t.me)+')':'')+'</span><span'+(x.pts!=null?' title="'+esc((x.days30||0)+' d \u00b7 '+(x.ex30||0)+' ex')+'"':'')+'>'+(x.pts!=null?x.pts+' pts':IC.fl+' '+x.cur)+'</span></li>';}).join('')+'</ol></details>';
+      if(hd){
+        var old=hd.querySelector('.sk-hd');if(old)old.remove();
+        var el=document.createElement('div');el.className='sk-hd';el.setAttribute('data-noi18n','1');
+        var hh=lion(cur)+'<div class="sk-hn"><div class="sk-hnn">'+cur+'</div><div class="sk-hl">'+esc(cur===1?t.d1:t.d)+(s.best>cur?' \u00b7 '+esc(t.best)+' '+s.best:'')+'</div></div>';
+        hh+='<div class="sk-hm"><div class="sk-w">'+wk.map(function(d,i){return '<div class="sk-d'+(d.on?' on':'')+(d.fz?' fz':'')+(d.today?' td':'')+'">'+esc(t.w[i])+'<i>'+(d.on?'\u2713':d.fz?IC.sn:'')+'</i></div>';}).join('')+'</div>';
+        hh+='<div class="sk-hi"><span>'+(s.active_today?esc(t.ok):(cur===0&&t.z?esc(t.z):esc(nudge(t,s,cur))))+(s.freeze_left>0?' <b>\u00b7</b> '+IC.sn+' '+esc(t.fz):'')+'</span>'+('<button type="button" class="sk-rb" aria-expanded="false">'+IC.tr+' '+esc(t.rank)+' \u25B8</button>')+(gameOff()?'<button type="button" class="sk-gb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.5h.01"/></svg> '+esc(t.game)+'</button>':'')+'</div></div>';
+        hh+='<div class="sk-hr" hidden>'+(rows.length?'':'<div class="sk-hl">'+esc(t.none)+'</div>')+'<ol aria-label="'+esc(t.rank)+'">'+rows.map(function(x,i){var pos=i<3?[IC.md('#E4C06A'),IC.md('#B8C2D6'),IC.md('#C98A5B')][i]:(i+1);return '<li'+(x.me?' class="me" aria-current="true"':'')+(x.pid?' data-pid="'+esc(x.pid)+'" tabindex="0" role="button"':'')+'><span class="sk-p" aria-label="'+(i+1)+'">'+pos+'</span>'+(window.Profile?'<span class="sk-av" data-av="'+esc(x.avatar||'')+'" data-uid="'+esc(x.uid||'')+'"></span>':'')+'<span class="sk-nm">'+esc(x.name)+(x.me?' ('+esc(t.me)+')':'')+'</span><span'+(x.pts!=null?' title="'+esc((x.days30||0)+' d \u00b7 '+(x.ex30||0)+' ex')+'"':'')+'>'+(x.pts!=null?x.pts+' pts':IC.fl+' '+x.cur)+'</span></li>';}).join('')+'</ol></div>';
+        el.innerHTML=hh;var lg=hd.querySelector('.logo');hd.insertBefore(el,lg||null);l3(el);
+        var gb=el.querySelector('.sk-gb');if(gb)gb.onclick=function(){try{localStorage.setItem('bl-game','1');localStorage.setItem('bl-tfx','in:'+Date.now());}catch(e){}location.reload();};
+        var rb=el.querySelector('.sk-rb'),rl=el.querySelector('.sk-hr');
+        if(rb&&rl)rb.onclick=function(){var o=rl.hidden;rl.hidden=!o;rb.setAttribute('aria-expanded',o?'true':'false');};
+        paintAv(el);
+      }else{box.setAttribute('data-noi18n','1');box.className='sk';box.innerHTML=h;box.hidden=false;paintAv(box);l3(box);}
+    }
+    draw();
+    function onLg(){if(!box.isConnected&&(!hd||!hd.isConnected)){window.removeEventListener('langchange',onLg);window.removeEventListener('uilang',onLg);return;}draw();}
+    window.addEventListener('langchange',onLg);window.addEventListener('uilang',onLg);
     if(s.active_today&&cur>0&&cur<7){var dk='streak-snd-'+lang()+'-'+(wk.filter(function(d){return d.today;})[0]||{}).d;try{if(!localStorage.getItem(dk)){localStorage.setItem(dk,'1');play('crepitar');}}catch(e){}}
     var ms=milestone(cur);if(ms){var st='';try{var ld=new Date((s.last||'')+'T12:00:00');ld.setDate(ld.getDate()-(cur-1));st=ld.toISOString().slice(0,10);}catch(e){}celebrate(ms,st);}
   }).catch(function(){undo();});

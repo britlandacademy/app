@@ -4,7 +4,14 @@
 'use strict';
 var C=window.BL_COURSE||{},KEY=C.langKey||'callan-lang';
 var forced='';
-function lang(){if(forced)return forced;var l='';try{l=localStorage.getItem(KEY)||'';}catch(e){}return /^(en|pt|es)$/.test(l)?l:(C.uiLang||'en');}
+function lang(){
+  if(forced)return forced;
+  if(/\/espanol(\/|$)/.test(location.pathname)||(C&&C.id==='es'))return 'es';
+  var l=(window.I18N&&I18N.lang)||'';
+  if(/^(en|pt|es)$/.test(l))return l;
+  try{l=localStorage.getItem(KEY+'-ui')||localStorage.getItem(KEY)||'';}catch(e){}
+  return /^(en|pt|es)$/.test(l)?l:(C.uiLang||'en');
+}
 var S={
  title:{en:'My lessons',pt:'Minhas aulas',es:'Mis clases'},
  tz:{en:'Times shown in your time zone',pt:'Horários no seu fuso horário',es:'Horarios en tu zona horaria'},
@@ -39,16 +46,16 @@ var S={
  bNew2:{en:'New time',pt:'Novo horário',es:'Nuevo horario'},
  bAsk:{en:'CONFIRM NEW TIME',pt:'CONFIRMAR NOVO HORÁRIO',es:'CONFIRMAR NUEVO HORARIO'},
  bAskN:{en:'BOOK LESSON',pt:'MARCAR AULA',es:'RESERVAR CLASE'},
- bAskM:{en:'MARCAR REPOSIÇÃO',pt:'MARCAR REPOSIÇÃO',es:'RESERVAR REPOSICIÓN'},
+ bAskM:{en:'BOOK MAKE-UP',pt:'MARCAR REPOSIÇÃO',es:'RESERVAR REPOSICIÓN'},
  bAskW:{en:'REQUEST WEEKLY LESSON',pt:'PEDIR AULA SEMANAL',es:'PEDIR CLASE SEMANAL'},
  bHint:{en:'Days with free times are in gold.',pt:'Os dias com horário livre ficam em dourado.',es:'Los días con horario libre aparecen en dorado.'},
  bPickD:{en:'Choose a day to see the times.',pt:'Escolha um dia para ver os horários.',es:'Elige un día para ver los horarios.'},
  bRep:{en:'Repeat every week',pt:'Repetir toda semana',es:'Repetir cada semana'},
  bRepS:{en:'Every {0}, until you cancel',pt:'Toda {0}, até você cancelar',es:'Cada {0}, hasta que canceles'},
  bRepP:{en:'Pick a day and time first',pt:'Escolha antes o dia e o horário',es:'Elige antes el día y el horario'},
- bRepL:{en:'Você já usou todos os horários fixos do seu plano ({0} por semana).',pt:'Você já usou todos os horários fixos do seu plano ({0} por semana).',es:'Ya usaste todos los horarios fijos de tu plan ({0} por semana).'},
- eWkL:{en:'Você já usou todos os horários fixos do seu plano.',pt:'Você já usou todos os horários fixos do seu plano.',es:'Ya usaste todos los horarios fijos de tu plan.'},
- bWkN:{en:'Toda semana: o professor precisa aprovar. Aulas avulsas são confirmadas na hora.',pt:'Toda semana: o professor precisa aprovar. Aulas avulsas são confirmadas na hora.',es:'Cada semana: el profesor debe aprobar. Las clases sueltas se confirman al instante.'},
+ bRepL:{en:'You have already used all fixed weekly slots of your plan ({0} per week).',pt:'Você já usou todos os horários fixos do seu plano ({0} por semana).',es:'Ya usaste todos los horarios fijos de tu plan ({0} por semana).'},
+ eWkL:{en:'You have already used all fixed weekly slots of your plan.',pt:'Você já usou todos os horários fixos do seu plano.',es:'Ya usaste todos los horarios fijos de tu plan.'},
+ bWkN:{en:'Weekly lessons need your teacher\u2019s approval. Single lessons are confirmed right away.',pt:'Toda semana: o professor precisa aprovar. Aulas avulsas são confirmadas na hora.',es:'Cada semana: el profesor debe aprobar. Las clases sueltas se confirman al instante.'},
  sOkT:{en:'Lesson booked!',pt:'Aula marcada!',es:'¡Clase reservada!'},
  sOkN:{en:'Your lesson on {0} is confirmed. It is already in your agenda.',pt:'Sua aula em {0} está confirmada. Ela já está na sua agenda.',es:'Tu clase del {0} está confirmada. Ya está en tu agenda.'},
  sOkR:{en:'Your lesson was moved to {0}.',pt:'Sua aula foi movida para {0}.',es:'Tu clase se movió al {0}.'},
@@ -58,7 +65,7 @@ var S={
  wkReq:{en:'Weekly lesson',pt:'Aula semanal',es:'Clase semanal'},
  wkStop:{en:'Stop repeating',pt:'Parar de repetir',es:'Dejar de repetir'},
  wkQ:{en:'Stop repeating this weekly lesson?',pt:'Parar de repetir esta aula semanal?',es:'¿Dejar de repetir esta clase semanal?'},
- wkN:{en:'Uma aula que começa em menos de 2 horas continua. As seguintes são removidas, sem aulas a repor. Para cancelar só uma aula, use Cancelar aula.',pt:'Uma aula que começa em menos de 2 horas continua. As seguintes são removidas, sem aulas a repor. Para cancelar só uma aula, use Cancelar aula.',es:'Una clase que empieza en menos de 2 horas continúa. Las siguientes se eliminan, sin clases por reponer. Para cancelar solo una clase, usa Cancelar clase.'},
+ wkN:{en:'Any lesson starting in less than 2 hours remains scheduled. Later ones are removed with no make-up credit. To cancel just one lesson, use Cancel lesson.',pt:'Uma aula que começa em menos de 2 horas continua. As seguintes são removidas, sem aulas a repor. Para cancelar só uma aula, use Cancelar aula.',es:'Una clase que empieza en menos de 2 horas continúa. Las siguientes se eliminan, sin clases por reponer. Para cancelar solo una clase, usa Cancelar clase.'},
  wkYes:{en:'YES, STOP REPEATING',pt:'SIM, PARAR DE REPETIR',es:'SÍ, DEJAR DE REPETIR'},
  bNoSlots:{en:'No free times right now. Please message your teacher.',pt:'Nenhum horário livre agora. Fale com o professor.',es:'No hay horarios libres ahora. Habla con tu profesor.'},
  bBack:{en:'Back',pt:'Voltar',es:'Volver'},
@@ -72,16 +79,16 @@ var S={
  sWith:{en:'Withdraw request',pt:'Cancelar pedido',es:'Retirar pedido'},
  cx:{en:'Cancel lesson',pt:'Cancelar aula',es:'Cancelar clase'},
  cxQ:{en:'Cancel the lesson on {0}?',pt:'Cancelar a aula de {0}?',es:'¿Cancelar la clase del {0}?'},
- cxN:{en:'O horário volta a ficar livre e você ganha 1 aula a repor.',pt:'O horário volta a ficar livre e você ganha 1 aula a repor.',es:'El horario vuelve a quedar libre y ganas 1 clase por reponer.'},
+ cxN:{en:'The time becomes free again and you earn 1 make-up lesson credit.',pt:'O horário volta a ficar livre e você ganha 1 aula a repor.',es:'El horario vuelve a quedar libre y ganas 1 clase por reponer.'},
  cxYes:{en:'YES, CANCEL LESSON',pt:'SIM, CANCELAR AULA',es:'SÍ, CANCELAR CLASE'},
- cxLT:{en:'Que pena que você não pode participar da aula',pt:'Que pena que você não pode participar da aula',es:'Qué pena que no puedas participar en la clase'},
- cxLB:{en:'Tudo bem, imprevistos acontecem. Que tal aproveitar o horário para rever a última lição e ouvir o Listening? Assim você chega bem na próxima aula.',pt:'Tudo bem, imprevistos acontecem. Que tal aproveitar o horário para rever a última lição e ouvir o Listening? Assim você chega bem na próxima aula.',es:'No pasa nada, los imprevistos ocurren. ¿Y si aprovechas el rato para repasar la última lección y escuchar el Listening? Así llegas bien a la próxima clase.'},
- cxLN:{en:'Cancelando agora, esta aula conta como dada e não gera reposição.',pt:'Cancelando agora, esta aula conta como dada e não gera reposição.',es:'Si cancelas ahora, esta clase cuenta como dada y no genera reposición.'},
- cxKeep:{en:'Manter a aula',pt:'Manter a aula',es:'Mantener la clase'},
- cxAny:{en:'Cancelar mesmo assim',pt:'Cancelar mesmo assim',es:'Cancelar de todos modos'},
- mkBook:{en:'Marcar reposição',pt:'Marcar reposição',es:'Reservar una reposición'},
+ cxLT:{en:'Sorry you can\u2019t make it to class',pt:'Que pena que você não pode participar da aula',es:'Qué pena que no puedas participar en la clase'},
+ cxLB:{en:'No worries, things happen. How about using that time to review the last lesson and listen to the audio? That way you arrive ready for your next class.',pt:'Tudo bem, imprevistos acontecem. Que tal aproveitar o horário para rever a última lição e ouvir o Listening? Assim você chega bem na próxima aula.',es:'No pasa nada, los imprevistos ocurren. ¿Y si aprovechas el rato para repasar la última lección y escuchar el Listening? Así llegas bien a la próxima clase.'},
+ cxLN:{en:'Cancelling now counts this lesson as taken and does not generate a make-up credit.',pt:'Cancelando agora, esta aula conta como dada e não gera reposição.',es:'Si cancelas ahora, esta clase cuenta como dada y no genera reposición.'},
+ cxKeep:{en:'Keep the lesson',pt:'Manter a aula',es:'Mantener la clase'},
+ cxAny:{en:'Cancel anyway',pt:'Cancelar mesmo assim',es:'Cancelar de todos modos'},
+ mkBook:{en:'Book a make-up',pt:'Marcar reposição',es:'Reservar una reposición'},
  mkCnt:{en:'{0} to make up',pt:'{0} aula(s) a repor',es:'{0} por reponer'},
- mkReq:{en:'Reposição',pt:'Reposição',es:'Reposición'},
+ mkReq:{en:'Make-up',pt:'Reposição',es:'Reposición'},
  rcT:{en:'Break make-up',pt:'Reposição do recesso',es:'Reposición del receso'},
  rcS:{en:'{0} lessons · book them before or after the break',pt:'{0} aulas · escolha antes ou depois da pausa',es:'{0} clases · elige antes o después de la pausa'},
  rcG:{en:'{0} lessons · group booking: one books for everyone',pt:'{0} aulas · em turma: um marca e vale para todos',es:'{0} clases · en grupo: uno reserva y vale para todos'},
@@ -93,9 +100,9 @@ var S={
  rcB:{en:'Before',pt:'Antes',es:'Antes'},rcO:{en:'Break',pt:'Recesso',es:'Receso'},rcA:{en:'After',pt:'Depois',es:'Después'},
  rcU:{en:'until 17/12',pt:'até 17/12',es:'hasta 17/12'},rcR:{en:'18/12 to 10/01',pt:'18/12 a 10/01',es:'18/12 al 10/01'},rcL:{en:'11/01 to 10/02',pt:'11/01 a 10/02',es:'11/01 al 10/02'},
  rcC:{en:'{0} of {1} booked',pt:'{0} de {1} marcadas',es:'{0} de {1} reservadas'},
- eWkF:{en:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',pt:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',es:'Ya tienes todas las clases de esta semana. Las clases extra solo como reposición.'},
- eAfter:{en:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',pt:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',es:'Esta reposición del receso vale hasta el 10/02. Elige una fecha hasta ese día.'},
- eCred:{en:'Você não tem aulas a repor.',pt:'Você não tem aulas a repor.',es:'No tienes clases por reponer.'},
+ eWkF:{en:'You already have all lessons for this week. Extra lessons are only available as make-ups.',pt:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',es:'Ya tienes todas las clases de esta semana. Las clases extra solo como reposición.'},
+ eAfter:{en:'This break make-up is valid until 10/02. Please choose a date up to that day.',pt:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',es:'Esta reposición del receso vale hasta el 10/02. Elige una fecha hasta ese día.'},
+ eCred:{en:'You have no make-up lessons available.',pt:'Você não tem aulas a repor.',es:'No tienes clases por reponer.'},
  newReq:{en:'New lesson',pt:'Aula nova',es:'Clase nueva'},
  dis:{en:'Dismiss',pt:'Dispensar',es:'Descartar'},
  okMsg:{en:'Your request for {0} was approved.',pt:'Seu pedido para {0} foi aprovado.',es:'Tu pedido para {0} fue aprobado.'},
@@ -113,7 +120,6 @@ var S={
  gDel:{en:'Delete',pt:'Excluir',es:'Eliminar'},gSure:{en:'Sure? Tap again',pt:'Certeza? Toque de novo',es:'¿Seguro? Toca otra vez'},
  gNone:{en:'No groups yet.',pt:'Nenhuma turma ainda.',es:'Aún no hay grupos.'},gNoM:{en:'no members',pt:'sem alunos',es:'sin alumnos'},
  gErr:{en:'Enter a name and pick at least one student.',pt:'Informe o nome e marque ao menos um aluno.',es:'Escribe un nombre y marca al menos un alumno.'},
- none:{en:'No lessons scheduled yet.',pt:'Nenhuma aula marcada ainda.',es:'Aún no hay clases programadas.'},
  busy:{en:'Working…',pt:'Aguarde…',es:'Espera…'},
  nk:{en:'NEXT LESSON',pt:'PRÓXIMA AULA',es:'PRÓXIMA CLASE'},
  fail:{en:'Something went wrong. Try again.',pt:'Algo deu errado. Tente de novo.',es:'Algo salió mal. Inténtalo de nuevo.'}
@@ -162,7 +168,7 @@ function icsOf(x){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Britland Aca
 function gcalLink(x){return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.title||'Britland Academy')+'&dates='+icsT(x.start_at)+'/'+icsT(x.end_at)+'&details='+encodeURIComponent('Britland Academy'+(x.meet_url?'\n'+x.meet_url:''))+(x.meet_url?'&location='+encodeURIComponent(x.meet_url):'');}
 function mount(box,ctx){
   if(!box||!window.Gate||!Gate.sb||!ctx||!ctx.user)return;
-  css();var tm=null,sb=Gate.sb,uid=ctx.user.id,HOUR=3600000,H2=7200000,ov=null,CRN=0,RC=null,SER=[],SG=null,showAll=false;
+  css();box.setAttribute('data-noi18n','1');var tm=null,sb=Gate.sb,uid=ctx.user.id,HOUR=3600000,H2=7200000,ov=null,CRN=0,RC=null,SER=[],SG=null,showAll=false,lastRows=[],lastReqs=[];
   window.Agenda.reschedule=function(x){book('reschedule',x);};
   function lessons(){return sb.from('lessons').select('id,title,start_at,end_at,meet_url,is_group').eq('user_id',uid).gte('end_at',new Date().toISOString()).order('start_at').limit(6).then(function(r){return ((r&&r.data)||[]).map(function(x){x.meet_url=x.meet_url||'https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09';if(/zoom\.us\/j\/2447679341(?!\?pwd)/.test(x.meet_url))x.meet_url='https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09';return x;});},function(){return [];});}
   function requests(){var since=new Date(Date.now()-3*86400000).toISOString();return sb.from('lesson_requests').select('id,kind,lesson_id,new_start,status,created_at').eq('user_id',uid).neq('kind','cancel').gte('created_at',since).order('created_at',{ascending:false}).limit(10).then(function(r){return (r&&r.data)||[];},function(){return [];});}
@@ -183,8 +189,8 @@ function mount(box,ctx){
   }
   /* turma: combine com o colega + horários livres mais próximos do horário habitual */
   var ESAPP=/\/espanol\//.test(location.pathname);
-  function TW(k,a){if(ESAPP)return T(k,a);var f=forced;forced='pt';var t=T(k,a);forced=f;return t;}
-  function names(l){return l.length<2?l[0]:l.slice(0,-1).join(', ')+(ESAPP?' y ':' e ')+l[l.length-1];}
+  function TW(k,a){return T(k,a);}
+  function names(l){var c=lang()==='es'?' y ':(lang()==='en'?' and ':' e ');return l.length<2?l[0]:l.slice(0,-1).join(', ')+c+l[l.length-1];}
   function brMin(iso){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)).split(':');return +p[0]*60+ +p[1];}
   function nearest(slots,past){
     var n={},usual=null;past.forEach(function(x){var m=brMin(x.start_at);n[m]=(n[m]||0)+1;if(usual===null||n[m]>n[usual])usual=m;});
@@ -241,7 +247,7 @@ function mount(box,ctx){
   function reload(){return Promise.all([lessons(),requests(),credits(),series()]).then(function(v){draw(v[0],v[1]);});}
   function isPend(q){return q.status==='pending'&&Date.now()-new Date(q.created_at)<24*HOUR;}
   function draw(rows,reqs){
-    clearTimeout(tm);box.textContent='';reqs=reqs||[];
+    clearTimeout(tm);box.textContent='';rows=rows||[];reqs=reqs||[];lastRows=rows;lastReqs=reqs;
     var pend=reqs.filter(isPend);
     box.hidden=false;var w=el('div','ag');var hh=el('div','ag-hd');hh.appendChild(el('h2','',T('title')));hh.appendChild(el('span','ag-up',T('upc',rows.length)));w.appendChild(hh);
     var z=tzName();w.appendChild(el('p','ag-s',T('tz')+(z?' ('+z+')':'')));
@@ -298,7 +304,7 @@ function mount(box,ctx){
   /* ---- full-screen sheet ---- */
   function sheet(title,body,nohead){
     if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);
-    ov=el('div','ag-ov');ov.setAttribute('role','dialog');ov.setAttribute('aria-label',title);
+    ov=el('div','ag-ov');ov.setAttribute('role','dialog');ov.setAttribute('aria-label',title);ov.setAttribute('data-noi18n','1');
     var bar=el('div','ag-fbar'),bk=el('button','ag-back','‹');bk.type='button';bk.setAttribute('aria-label',T('bBack'));bk.onclick=close;
     var lg=el('span','ag-flogo'),im=el('img');im.src=(window.BL_BASE||'')+'img/britland-shield.svg';im.alt='';lg.appendChild(im);var nm=window.BLWordmark?BLWordmark({k:5.40}):el('span','','BRITLAND ACADEMY');lg.appendChild(nm);
     bar.appendChild(bk);bar.appendChild(lg);bar.appendChild(el('span','ag-fsp'));ov.appendChild(bar);
@@ -421,6 +427,8 @@ function mount(box,ctx){
     body.appendChild(msg);if(late){body.appendChild(no);body.appendChild(yes);}else{body.appendChild(yes);body.appendChild(no);}sheet(T('cx'),body);
   }
   reload();
+  function onLang(){if(!box.isConnected){window.removeEventListener('langchange',onLang);window.removeEventListener('uilang',onLang);return;}draw(lastRows,lastReqs);}
+  window.addEventListener('langchange',onLang);window.addEventListener('uilang',onLang);
   try{sb.functions.invoke('gcal-sync',{body:{}}).then(function(r){if(r&&r.data&&r.data.ok&&!r.data.skipped)reload();},function(){});}catch(e){}
 }
 
