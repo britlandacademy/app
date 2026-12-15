@@ -408,6 +408,9 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/gate.js" charset="utf-8"></script><script src="js/unify.js" charset="utf-8"></script><script src="js/flags.js" charset="utf-8"></script>
 <script src="js/streak.js" charset="utf-8"></script>
 <script src="js/contract-admin.js" charset="utf-8"></script>
+<script src="js/receipt.js" charset="utf-8"></script>
+<script src="js/qr.js" charset="utf-8"></script>
+<script src="js/certificate.js" charset="utf-8"></script>
 <script src="js/stats-admin.js" charset="utf-8"></script>
 <script src="js/loadfx.js"></script>
 <script src="js/fx-admin.js" charset="utf-8"></script>
@@ -876,7 +879,7 @@ function blRenderPagPane(p,host){
   if(!ss.length){chBand.append(el('p',{class:'bl-empty',style:'margin:12px'},'Este aluno não possui assinatura ativa cadastrada em Pagamentos.'));host.append(chBand);return;}
   const sk=el('span',{class:'bl-sk',style:'height:90px;margin:12px'});chBand.append(sk);host.append(chBand);
   const ids=ss.map(x=>x.id);
-  sb.from('charges').select('id,sub_id,due_date,amount,currency,paid_on').in('sub_id',ids).order('due_date',{ascending:false}).limit(18).then(r=>{
+  sb.from('charges').select('*').in('sub_id',ids).order('due_date',{ascending:false}).limit(18).then(r=>{
     if(SEL_STU!==p.id)return;
     sk.remove();
     const rows=(r&&!r.error&&r.data)||[];
@@ -899,10 +902,22 @@ function blRenderPagPane(p,host){
     const tb=el('tbody',{});
     rows.forEach(c=>{
       const st=c.paid_on?el('span',{class:'pl ok'},'Pago em '+brDate(c.paid_on)):(c.due_date<tod?el('span',{class:'pl bad'},'Em atraso'):el('span',{class:'pl wt'},'Em aberto'));
-      const actBtn=c.paid_on
-        ? el('button',{type:'button',class:'mini-act',onclick:async()=>{actBtn.disabled=true;const q=await sb.from('charges').update({paid_on:null}).eq('id',c.id);if(q.error){actBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Desfazer')
-        : el('button',{type:'button',class:'mini-act',style:'background:#1d5e2e;border-color:#1d5e2e;color:#fff',onclick:async()=>{actBtn.disabled=true;const q=await sb.from('charges').update({paid_on:tod}).eq('id',c.id);if(q.error){actBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Marcar pago ✓');
-      tb.append(el('tr',{},el('td',{},brDate(c.due_date)),el('td',{},moneyPt(c.amount,c.currency)),el('td',{},st),el('td',{class:'c'},actBtn)));
+      let actCell;
+      if(c.paid_on){
+        const recBtn=el('button',{type:'button',class:'mini-act',title:'Baixar recibo (PNG)',style:'background:#0b1733;border-color:#0b1733;color:#f9f4e6',onclick:async()=>{
+          if(recBtn.disabled||!window.Receipt)return;
+          const orig=recBtn.textContent;recBtn.disabled=true;recBtn.textContent='Gerando…';
+          try{const sb0=ss.find(q=>q.id===c.sub_id);await Receipt.download({charge:c,plan:sb0?sb0.plan:'',name:p.name||'',base:''});}
+          catch(e){setMsg('xmsg','Não foi possível gerar o recibo.','bad');}
+          recBtn.textContent=orig;recBtn.disabled=false;
+        }},'Recibo ↓');
+        const undoBtn=el('button',{type:'button',class:'mini-act',onclick:async()=>{undoBtn.disabled=true;const q=await sb.from('charges').update({paid_on:null}).eq('id',c.id);if(q.error){undoBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Desfazer');
+        actCell=el('div',{style:'display:inline-flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap'},recBtn,undoBtn);
+      }else{
+        const payBtn=el('button',{type:'button',class:'mini-act',style:'background:#1d5e2e;border-color:#1d5e2e;color:#fff',onclick:async()=>{payBtn.disabled=true;const q=await sb.from('charges').update({paid_on:tod}).eq('id',c.id);if(q.error){payBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Marcar pago ✓');
+        actCell=payBtn;
+      }
+      tb.append(el('tr',{},el('td',{},brDate(c.due_date)),el('td',{},moneyPt(c.amount,c.currency)),el('td',{},st),el('td',{class:'c'},actCell)));
     });
     chBand.append(el('div',{class:'tw',style:'margin:0'},el('table',{},th(['Vencimento','Valor','Situação','Ação']),tb)));
   },()=>{sk.remove();chBand.append(el('p',{class:'hint',style:'margin:12px'},'Não foi possível carregar as mensalidades.'));});
@@ -929,14 +944,48 @@ function primeCtl(p){
   }
   return w;
 }
+function blCertDlBtn(cert,crs,fallbackName,label){
+  const b=el('button',{type:'button',class:'mini-act',style:'background:#0b1733;border-color:#0b1733;color:#f9f4e6;padding:4px 11px;min-height:30px'},label||'Baixar PDF ↓');
+  b.onclick=async()=>{
+    if(b.disabled||!window.Certificate)return;
+    const orig=b.textContent;b.disabled=true;b.textContent='Gerando PDF…';
+    try{
+      const payload=Object.assign({},cert,{student_name:cert.student_name||fallbackName||''});
+      await Certificate.download({cert:payload,lang:crs==='es'?'es':'en',base:''});
+    }catch(e){setMsg('xmsg','Não foi possível gerar o PDF do certificado.','bad');}
+    b.textContent=orig;b.disabled=false;
+  };
+  return b;
+}
+function blStuHistoryStages(uid){
+  const set=new Set();
+  XRES.forEach(x=>{if(x.user_id===uid)set.add(x.stage);});
+  CERTS.forEach(x=>{if(x.user_id===uid&&!x.revoked)set.add(x.stage);});
+  return [...set].sort((a,b)=>a-b);
+}
 function blPopulateBackFace(p,st,backEl){
   backEl.textContent='';
   const crs=crsOf(p),stgName=SW(crs),reg=String(PROFILES.filter(x=>x.status!=='pending'&&!x.is_admin).findIndex(x=>x.id===p.id)+1).padStart(4,'0');
   const res=XRES.find(x=>x.user_id===p.id&&x.stage===st);
+  const certSt=certOf(p.id,st);
+  const histSts=blStuHistoryStages(p.id);
   const topMeta=el('div',{class:'ficha-meta-top'},
-    el('span',{},'Verso da Ficha · exam_results · Reg. #'+reg),
+    el('span',{},'Verso da Ficha · Provas e Certificados · Reg. #'+reg),
     el('button',{type:'button',class:'mini-act',onclick:()=>{STU_FLIPPED=false;const l=document.querySelector('#stuDetail .stu-card-layer:not(.under-card):not(.prev-card)');if(l)l.classList.remove('is-flipped');}},'↺ Voltar à frente da ficha'));
   backEl.append(topMeta);
+
+  if(histSts.length){
+    const bar=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px'});
+    bar.append(el('span',{style:'font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6c6251;margin-right:4px'},'Histórico:'));
+    const allSt=[...new Set([...histSts,st])].sort((a,b)=>a-b);
+    allSt.forEach(n=>{
+      const cN=certOf(p.id,n),rN=XRES.find(x=>x.user_id===p.id&&x.stage===n);
+      const cls=cN&&!cN.revoked?'cert':(rN&&rN.submitted_at?'done':(rN?'prog':'none'));
+      const b=el('button',{type:'button',class:'stg-pill '+cls+(n===st?' cur':''),style:'min-width:auto;padding:4px 10px;height:30px;font-size:.78rem',onclick:()=>{EXS[p.id]=n;blPopulateBackFace(p,n,backEl);}},(cN&&!cN.revoked?'★ ':'')+stgName+' '+n);
+      bar.append(b);
+    });
+    backEl.append(bar);
+  }
 
   const hd=el('div',{class:'bl-dhead',style:'padding-bottom:10px;margin-bottom:12px'});
   const edTag=res&&res.edition?' ('+(res.edition==='2nd'?'2ª ed.':'3ª ed.')+')':'';
@@ -950,9 +999,21 @@ function blPopulateBackFace(p,st,backEl){
   if(!res||!res.submitted_at){
     hd.append(el('span',{class:'pl wt'},res?'Prova em andamento':'Aguardando realização'));
     backEl.append(hd);
+    if(certSt&&!certSt.revoked){
+      const cBand=el('div',{class:'hband'});
+      cBand.append(el('div',{class:'hband-head'},'Certificado emitido · '+certSt.id));
+      const cRow=el('div',{style:'padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'});
+      cRow.append(el('span',{style:'font-size:.86rem'},'Concluído em ',el('b',{},brDate(certSt.completed_on)),' · ',certSt.hours+'h'+(certSt.exam_pct!=null?' · Prova '+certSt.exam_pct+'%':'')+(certSt.distinction?' · Com distinção':'')),
+        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
+          blCertDlBtn(certSt,crs,p.name,'Baixar PDF ↓'),
+          el('a',{class:'mini-act',href:(crs==='es'?'espanol/':'')+'verify.html?id='+encodeURIComponent(certSt.id),target:'_blank',rel:'noopener'},'Verificar ↗'),
+          el('button',{type:'button',class:'mini-act',onclick:()=>certDialog(p,st,xChecks(p.id,st),res,certSt)},'Editar')));
+      cBand.append(cRow);
+      backEl.append(cBand);
+    }
     const empty=el('div',{class:'hband'},
       el('div',{class:'hband-head'},'Nenhuma nota finalizada ainda para '+stgName+' '+st),
-      el('div',{style:'padding:14px;font-size:.86rem;color:#6c6251'},'Quando o aluno concluir a prova do '+stgName+' '+st+', todas as notas, o carimbo oficial em caneta Bic, a conversa oral, o ditado e os erros aparecerão aqui.'));
+      el('div',{style:'padding:14px;font-size:.86rem;color:#6c6251'},'Quando o aluno concluir a prova do '+stgName+' '+st+', todas as notas, o carimbo oficial em caneta Bic, a conversa oral, o ditado e os erros aparecerão aqui.'+(histSts.length?' Use os botões de Histórico acima para ver provas ou certificados de outros estágios.':'')));
     backEl.append(empty);
     return;
   }
@@ -1012,9 +1073,11 @@ function blPopulateBackFace(p,st,backEl){
     loadExams();
   });
   const cert=certOf(p.id,st);
-  const certBtn=CERT_OK?el('button',{type:'button',class:'mini-act',style:'padding:5px 12px;min-height:32px',onclick:()=>certDialog(p,st,xChecks(p.id,st),res,cert)},cert&&!cert.revoked?'★ Certificado emitido ('+cert.id+')':'★ Emitir certificado'):null;
+  const certBtn=CERT_OK?el('button',{type:'button',class:'mini-act',style:'padding:5px 12px;min-height:32px',onclick:()=>certDialog(p,st,xChecks(p.id,st),res,cert)},cert&&!cert.revoked?'★ Certificado ('+cert.id+')':'★ Emitir certificado'):null;
+  const certDl=cert&&!cert.revoked?blCertDlBtn(cert,crs,p.name,'Baixar certificado PDF ↓'):null;
+  const certVer=cert&&!cert.revoked?el('a',{class:'mini-act',style:'padding:5px 12px;min-height:32px',href:(crs==='es'?'espanol/':'')+'verify.html?id='+encodeURIComponent(cert.id),target:'_blank',rel:'noopener'},'Verificar ↗'):null;
   const fullExBtn=el('button',{type:'button',class:'mini-act',style:'padding:5px 12px;min-height:32px',onclick:()=>showExam(p,st)},'Abrir na aba Exames ↗');
-  relBody.append(el('div',{style:'display:flex;align-items:center;gap:10px'},el('label',{class:'sw-pill'},swVis,el('span',{})),el('span',{style:'font-size:.82rem;font-weight:700'},res.score_visible?'Nota visível para o aluno':'Nota oculta para o aluno')),el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},certBtn,fullExBtn));
+  relBody.append(el('div',{style:'display:flex;align-items:center;gap:10px'},el('label',{class:'sw-pill'},swVis,el('span',{})),el('span',{style:'font-size:.82rem;font-weight:700'},res.score_visible?'Nota visível para o aluno':'Nota oculta para o aluno')),el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},certDl,certVer,certBtn,fullExBtn));
   relBand.append(relBody);
   backEl.append(relBand);
 
@@ -1256,10 +1319,50 @@ function blBuildCardLayer(p,isUnder){
   const btnRes=el('button',{type:'button',onclick:()=>{STU_FLIPPED=true;blPopulateBackFace(p,sst,back);layer.classList.add('is-flipped');}},'Ver resultados');
   stgActs.append(btnUnlock,btnExam,btnTab,btnRes);
 
+  const sstRes=XOK?XRES.find(x=>x.user_id===p.id&&x.stage===sst):null;
+  const sstCert=CERT_OK?certOf(p.id,sst):null;
+  const sstBar=el('div',{style:'margin-top:10px;padding-top:10px;border-top:1px dashed #d7ccb4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'});
+  const sstLeft=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;align-items:center'},XOK?exPill(p,sst):el('span',{class:'pl gr'},'Carregando provas…'));
+  if(sstCert&&!sstCert.revoked)sstLeft.append(el('span',{class:'pl ok',style:'background:#faf3de;color:#7a5600;border-color:#d4af37'},'★ Certificado '+sstCert.id));
+  const sstRight=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;align-items:center'});
+  if(sstCert&&!sstCert.revoked){
+    sstRight.append(blCertDlBtn(sstCert,crs,p.name,'Baixar certificado PDF ↓'));
+    sstRight.append(el('a',{class:'mini-act',href:(crs==='es'?'espanol/':'')+'verify.html?id='+encodeURIComponent(sstCert.id),target:'_blank',rel:'noopener'},'Verificar ↗'));
+  }
+  if(CERT_OK){
+    sstRight.append(el('button',{type:'button',class:'mini-act',onclick:()=>certDialog(p,sst,xChecks(p.id,sst),sstRes,sstCert)},sstCert&&!sstCert.revoked?'Editar certificado':'★ Emitir certificado'));
+  }
+  sstBar.append(sstLeft,sstRight);
+
   const bandAcad2=el('div',{class:'hband'},
     el('div',{class:'hband-head'},el('span',{},(crs==='es'?'Etapas (1 a 6)':'Estágios (1 a 12)')+' · '+stgName+' '+sst),el('div',{style:'display:flex;align-items:center;gap:8px'},el('span',{style:'font-size:.72rem;text-transform:none'},'Liberado até:'),nInp,okS)),
-    el('div',{style:'padding:12px 14px'},stgGrid,stgActs));
-  pProg.append(bandAcad1,bandAcad2);
+    el('div',{style:'padding:12px 14px'},stgGrid,stgActs,sstBar));
+
+  const histSts=XOK?blStuHistoryStages(p.id):[];
+  let bandAcadHist=null;
+  if(histSts.length){
+    bandAcadHist=el('div',{class:'hband'});
+    bandAcadHist.append(el('div',{class:'hband-head'},'Provas e certificados registrados ('+histSts.length+')'));
+    const hBody=el('div',{style:'padding:8px 14px;display:flex;flex-direction:column;gap:8px'});
+    histSts.forEach(n=>{
+      const rN=XRES.find(x=>x.user_id===p.id&&x.stage===n);
+      const cN=certOf(p.id,n);
+      const subN=!!(rN&&rN.submitted_at);
+      const compN=subN?BL_EXAM.compose(rN.scores,rN.maxes,rN.oral,crs):null;
+      const meta=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;align-items:center'});
+      meta.append(el('b',{style:'font-size:.86rem;color:var(--bl-navy)'},stgName+' '+n));
+      if(subN)meta.append(el('span',{class:'pl '+(compN.ok?'ok':'bad')},BL_EXAM.line(compN)));
+      else if(rN)meta.append(el('span',{class:'pl wt'},'Prova em andamento'));
+      if(cN&&!cN.revoked)meta.append(el('span',{class:'pl ok',style:'background:#faf3de;color:#7a5600;border-color:#d4af37'},'★ '+cN.id+' · '+brDate(cN.completed_on)+(cN.distinction?' · Distinção':'')));
+      const acts=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;align-items:center'});
+      acts.append(el('button',{type:'button',class:'mini-act',onclick:()=>{EXS[p.id]=n;STU_FLIPPED=true;blPopulateBackFace(p,n,back);layer.classList.add('is-flipped');}},'Ver no verso ↻'));
+      if(cN&&!cN.revoked)acts.append(blCertDlBtn(cN,crs,p.name,'Baixar PDF ↓'));
+      else if(CERT_OK&&subN)acts.append(el('button',{type:'button',class:'mini-act',onclick:()=>certDialog(p,n,xChecks(p.id,n),rN,cN)},'★ Emitir'));
+      hBody.append(el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid #d7ccb4;border-radius:8px;background:rgba(255,253,247,.75)'},meta,acts));
+    });
+    bandAcadHist.append(hBody);
+  }
+  pProg.append(bandAcad1,bandAcad2,bandAcadHist);
 
   const panes={dados:pDados,prog:pProg,aulas:pAulas,pag:pPag};
   const pick=(k,focusRepo)=>{
@@ -1394,10 +1497,12 @@ function renderStu(){
   list.forEach(p=>{
     const sst=EXS[p.id]||curStgOf(p),crs=crsOf(p),d=idleDays(p),crCount=(PLAN.cr||{})[p.id]||0;
     const dummyN={value:String(p.lessons_upto||0),addEventListener:()=>{}};
+    const certCount=CERT_OK?CERTS.filter(x=>x.user_id===p.id&&!x.revoked).length:0;
     let alertBadge=null;
     if(p.status==='blocked')alertBadge=el('span',{class:'bd bad'},'Bloqueado');
     else if(crCount>0)alertBadge=el('span',{class:'bd warn'},crCount+' rep.');
     else if(d>7&&d<999)alertBadge=el('span',{class:'bd bad'},d+'d sem');
+    else if(certCount>0)alertBadge=el('span',{class:'bd',style:'background:#faf3de;color:#7a5600;border:1px solid #d4af37'},'★ '+certCount);
     const tr=el('tr',{class:'sr'+(SEL_STU===p.id?' sel':''),tabindex:'0','data-id':p.id,'data-l':crs,'data-st':p.status||'approved','data-d':String(d),'data-c':String(crCount),'data-q':((p.name||'')+' '+(p.email||'')).toLowerCase()},
       el('td',{},
         el('div',{class:'stu-row-top'},
@@ -1789,7 +1894,7 @@ async function loadExams(){
   if(!$('xall').dataset.on){$('xall').dataset.on='1';$('xall').addEventListener('click',async()=>{const st=parseInt($('xst').value,10)||1;
     if(!await BL_DLG.confirm('Liberar a nota do Estágio '+st+' para todos os alunos que já enviaram?'))return;
     sb.from('exam_results').update({score_visible:true}).eq('stage',st).not('submitted_at','is',null).then(r=>{if(r.error)exMsg('Erro: '+r.error.message,'bad');else{exMsg('Notas liberadas.','ok');loadExams();}});});}
-  exMsg('');renderExam();if(typeof renderHome==='function')renderHome();
+  exMsg('');renderExam();if(typeof renderStu==='function')renderStu();if(typeof renderHome==='function')renderHome();
 }
 function xStatus(rel,res,def,crs){
   if(!def)return el('span',{class:'msg bad'},'Prova '+(crs==='es'?'desta Etapa':'deste Estágio')+' ainda não cadastrada');
@@ -1841,8 +1946,8 @@ function certDialog(p,st,c,res,cert){
     close();exMsg('Certificado '+r.data+' salvo.','ok');loadExams();});
   if(ovr){go.disabled=true;ovr.addEventListener('change',()=>{go.disabled=!ovr.checked;});}
   const row=el('div',{class:'row2'});
-  if(cert&&!cert.revoked)row.append(xbtn('Revogar','danger',async()=>{if(!await BL_DLG.confirm('Revogar o certificado '+cert.id+'? O aluno deixa de vê-lo e a verificação pública passa a dizer que não é válido.'))return;
-    const r=await sb.from('certificates').update({revoked:true}).eq('id',cert.id);if(r.error){msg.textContent='Erro: '+r.error.message;msg.className='msg bad';return;}close();loadExams();}));
+  if(cert&&!cert.revoked){row.append(blCertDlBtn(cert,crsOf(p),p.name,'Baixar PDF ↓'));row.append(xbtn('Revogar','danger',async()=>{if(!await BL_DLG.confirm('Revogar o certificado '+cert.id+'? O aluno deixa de vê-lo e a verificação pública passa a dizer que não é válido.'))return;
+    const r=await sb.from('certificates').update({revoked:true}).eq('id',cert.id);if(r.error){msg.textContent='Erro: '+r.error.message;msg.className='msg bad';return;}close();loadExams();}));}
   row.append(xbtn('Cancelar','ghost',close),go);d.append(row);document.body.append(ov);
 }
 function examCard(p,st){
