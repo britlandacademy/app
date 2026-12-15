@@ -221,6 +221,7 @@ textarea.wrt{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:
 <script src="js/config.js" charset="utf-8"></script>
 <script src="js/gate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script>
 <script src="js/home2.js" charset="utf-8"></script>
+<script src="js/leo-why.js" charset="utf-8"></script>
 <script src="js/covers.js" charset="utf-8"></script>
 <script src="js/obra.js" charset="utf-8"></script>
 <script src="js/metro.js" charset="utf-8"></script>
@@ -590,6 +591,17 @@ function whyBox(w){
 
 /* ---------- card ---------- */
 const hosts={};
+function givenOf(li){
+  const ck=li.querySelector('input[type="radio"]:checked,input[type="checkbox"]:checked');
+  if(ck)return (ck.closest('label')?.textContent||ck.value||'').trim();
+  const pk=li.querySelector('.pk button.on');
+  if(pk)return (pk.textContent||'').trim();
+  const tk=[...li.querySelectorAll('.tok.on')].map(b=>b.textContent.trim());
+  const tx=li.querySelector('input.txt,textarea,select');
+  if(tk.length&&tx)return tk.join(' ')+(tx.value.trim()?' -> '+tx.value.trim():'');
+  if(tk.length)return tk.join(' ');
+  return tx?tx.value.trim():'';
+}
 function buildCard(L,s){
   const d=L.wb[s],id=exId(L,s);
   const spec=(KB[d.kind]||BUILD[s])(L,d,id);
@@ -614,13 +626,14 @@ function buildCard(L,s){
     e.preventDefault();if(verify.disabled)return;
     let right=0;const errs=[];
     built.forEach(o=>{
-      const r=o.r.get();if(!r.ok&&r.msg!=='No answer.'&&r.msg!=='Choose an answer.'&&r.msg!=='Choose an option.'){const fi=o.li.querySelector('input,textarea,select');errs.push({item:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:fi?fi.value:'',expected:r.model});}
+      const r=o.r.get();const unans=!r.ok&&/^(No answer|Choose |Tap the wrong word|Write |Use all )/.test(r.msg||'');const gv=(!spec.free&&!r.ok&&!unans)?givenOf(o.li):'';if(!spec.free&&!r.ok&&!unans){errs.push({item:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model});}
       o.li.classList.remove('ok','bad');o.li.classList.add(r.ok?'ok':'bad');
       o.fb.hidden=false;o.fb.textContent='';
       o.fb.append(el('span',{class:'mark'},spec.free?(r.ok?'✔ Written':'✖ Empty'):(r.ok?'✔ Correct':'✖ Wrong')));
       if(!r.ok&&r.msg)o.fb.append(el('p',{class:'msg'},r.msg));
       if(r.model)o.fb.append(el('p',{class:'model'},'Model answer: ',el('b',{},r.model)));
       if(!r.ok&&o.why)o.fb.append(whyBox(o.why));
+      if(!spec.free&&!r.ok&&!unans&&r.model&&gv&&window.LeoWhy){o.fb.append(LeoWhy.button({sb:Gate.sb,base:'',lesson:L.id,prompt:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model}));}
       if(r.ok)right++;
     });
     if(spec.free&&right<built.length){score.textContent='Write something in each box.';return;}

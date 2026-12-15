@@ -252,6 +252,7 @@ select.pk{width:auto;min-height:40px;margin:2px 4px;padding:4px 8px}
 <script src="../js/i18n.js" charset="utf-8"></script>
 <script src="../js/gate.js" charset="utf-8"></script><script src="../js/sheet.js" charset="utf-8"></script><script src="../js/motion.js" charset="utf-8"></script><script src="../js/medals.js" charset="utf-8"></script><script src="../js/reviews.js" charset="utf-8"></script>
 <script src="../js/home2.js" charset="utf-8"></script>
+<script src="../js/leo-why.js" charset="utf-8"></script>
 <script src="../js/protect.js" charset="utf-8"></script>
 <script src="js/gram-index.js" charset="utf-8"></script>
 <script>
@@ -401,10 +402,11 @@ function listMatch(ex,built){
   const left=ex.items.filter((it,j)=>!used[j]).map(it=>it.ans[0]);
   return {res:res,left:left};
 }
-function saveAtt(U,ex,right,total,scoreEl){
+function saveAtt(U,ex,right,total,scoreEl,errs){
   scoreEl.textContent='Puntuación: '+right+' de '+total+' · guardando…';
   const att={l:U.id,e:ex.id,s:right,t:total,at:Date.now()};
   store.attempts.push(att);
+  try{if(errs&&errs.length)Gate.logErrors('ex',att,errs);}catch(e){}
   Gate.saveAttempt('ex',att).then(()=>{scoreEl.textContent='Puntuación: '+right+' de '+total+' · guardada';$('warn').hidden=true;},
     ()=>{scoreEl.textContent='Puntuación: '+right+' de '+total+' · NO guardada';$('warn').hidden=false;});
   renderChips();renderMeta();
@@ -430,7 +432,7 @@ function buildEx(U,ex){
   form.append(el('div',{class:'btnrow'},verify,retry),score);
   form.addEventListener('submit',e=>{
     e.preventDefault();if(verify.disabled)return;
-    let right=0;
+    let right=0;const errs=[];
     const free=ex.type==='list'?listMatch(ex,built):null;
     built.forEach((o,k)=>{
       const r=free?free.res[k]:o.b.get();
@@ -440,12 +442,20 @@ function buildEx(U,ex){
         o.fb.append(el('span',{class:'mark'},r.ok?'✔ Correcto':'✖ Incorrecto'));
         if(!r.ok&&r.msg)o.fb.append(el('p',{class:'msg'},r.msg));
         if(!r.ok&&r.model)o.fb.append(el('p',{class:'model'},'Respuesta correcta: ',el('b',{},r.model)));
+        if(!r.ok){
+          const gv=((o.b.value?o.b.value():'')||(o.li.querySelector('.opt2[aria-pressed="true"]')?.textContent||[...o.li.querySelectorAll('select.pk')].map(s=>s.value).filter(Boolean).join('; '))||'').trim();
+          const pr=('Unidad '+U.id+' ('+ex.lab+'): '+(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim()).slice(0,260);
+          if(gv&&r.model){
+            errs.push({item:pr,given:gv.slice(0,200),expected:String(r.model).slice(0,200)});
+            if(window.LeoWhy)o.fb.append(LeoWhy.button({sb:Gate.sb,base:'../',lesson:U.id,prompt:'Unidad '+U.id+' ('+U.name+'): '+(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model}));
+          }
+        }
       }
       right+=(r.pts!==undefined?r.pts:(r.ok?1:0));o.b.lock();
     });
     if(free&&free.left.length&&!form.querySelector('.listnote'))form.insertBefore(el('p',{class:'listnote'},'Faltaban: ',el('b',{},free.left.join(' · '))),form.querySelector('.btnrow'));
     verify.disabled=true;
-    saveAtt(U,ex,right,exTotal(ex),score);
+    saveAtt(U,ex,right,exTotal(ex),score,errs);
   });
   return form;
 }

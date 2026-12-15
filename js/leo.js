@@ -81,7 +81,16 @@ var QUICK={
  duvida:[
   {en:'Explain my current lesson',pt:'Explicar minha lição atual',es:'Explicar mi lección actual'},
   {en:'Difference between two words',pt:'Diferença entre duas palavras',es:'Diferencia entre dos palabras'}
+ ],
+ conversa:[
+  {en:'Start a simple conversation',pt:'Começar uma conversa simples',es:'Empezar una conversación sencilla'}
  ]
+};
+var PED_QUICK={
+ escola:{en:'What should I review?',pt:'O que devo revisar?',es:'¿Qué debo repasar?'},
+ warmup:{en:'Warm-up on my recent mistakes',pt:'Aquecer meus erros recentes',es:'Calentar mis errores recientes'},
+ duvida:{en:'Explain my recent mistakes',pt:'Explicar meus erros recentes',es:'Explicar mis errores recientes'},
+ conversa:{en:'Practise my weak points in chat',pt:'Praticar meus pontos fracos conversando',es:'Practicar mis puntos débiles conversando'}
 };
 var ALL_MODES=[ESC].concat(MODES);
 var IC_FW='<path d="M14 5l6 6-6 6"/><path d="M20 11H9a5 5 0 00-5 5v3"/>',IC_WAIT='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',IC_TEAM='<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4a3 3 0 010 6"/><path d="M18 14c1.8.8 3 2.6 3 6"/>';
@@ -89,7 +98,7 @@ function $(i){return document.getElementById(i);}
 function tx(k,n){var o=T[k],s=o[LG]||o.pt||o.en;return n!=null?s.replace('{n}',n):s;}
 function L(o){return (o&&(o[LG]||o.pt||o.en))||'';}
 function modeObj(m){for(var i=0;i<ALL_MODES.length;i++)if(ALL_MODES[i][0]===m)return ALL_MODES[i];return ESC;}
-var mode=null,busy=false,sb=null,vip=false,freeModes={duvida:true,warmup:true},vipLeft=null,warmupLeft=null,qLeft=null;
+var mode=null,busy=false,sb=null,vip=false,freeModes={duvida:true,warmup:true},vipLeft=null,warmupLeft=null,qLeft=null,pedFocus=null;
 function canUse(m){return m==='escola'||vip||!!freeModes[m];}
 function getGoStore(){try{return JSON.parse(localStorage.getItem('leo-go-map')||'{}');}catch(e){return {};}}
 function saveGo(id,d){if(!id||!d||!d.go)return;try{var m=getGoStore();m[String(id)]={go:d.go,mock:!!d.mock,unit:d.unit||null,unitTitle:d.unitTitle||null,tab:d.tab||null,lesson:d.lesson||null,course:d.course||null};var ks=Object.keys(m);if(ks.length>80)ks.slice(0,ks.length-80).forEach(function(k){delete m[k];});localStorage.setItem('leo-go-map',JSON.stringify(m));}catch(e){}}
@@ -131,7 +140,7 @@ function loadEscola(){
     if(fresh){try{localStorage.setItem('leo-seen-team',JSON.stringify(seen.slice(-60)));}catch(e){}jump(tx('yay'));}},function(){});}
 function loadVip(){var m=mode;sb.functions.invoke('leo-chat',{body:{action:'history',mode:m}}).then(function(h){var xs=h&&h.data&&h.data.items;if(mode!==m)return;
   clearChat();(xs||[]).forEach(function(x){if(x.role==='user')add('me',x.content||'');else add('leo',x.content||'',FACE.vip);});scrollChat();},function(){});}
-function drawQuick(){var q=$('quick');if(!q)return;var arr=QUICK[mode]||[];q.innerHTML='';if(!arr.length){q.hidden=true;return;}q.hidden=false;arr.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);};q.appendChild(b);});}
+function drawQuick(){var q=$('quick');if(!q)return;var base=(QUICK[mode]||[]).slice(),pq=(pedFocus&&pedFocus.hasMemory)?PED_QUICK[mode]:null;if(pq){if(mode==='warmup')base.push(pq);else base.unshift(pq);}q.innerHTML='';if(!base.length){q.hidden=true;return;}q.hidden=false;base.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);};q.appendChild(b);});}
 function updatePoseTag(){var pt=$('poseTag');if(pt&&mode)pt.textContent=tx('modeLbl')+L(modeObj(mode)[1]);}
 function applyChrome(){
   LG=getLang();
@@ -186,7 +195,7 @@ function init(){sb=Gate.sb;
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&mode==='escola'&&!busy)loadEscola();});
   sb.functions.invoke('leo-chat',{body:{action:'status'}}).then(function(r){var d=r&&r.data;
     if(!d||d.ok===false)return;
-    if(d.free){freeModes={};(d.freeModes||['duvida','warmup']).forEach(function(k){freeModes[k]=true;});}else{vip=true;}vipLeft=d.left!=null?d.left:Math.max(0,(d.limit||0)-(d.used||0));drawModes();
+    if(d.free){freeModes={};(d.freeModes||['duvida','warmup']).forEach(function(k){freeModes[k]=true;});}else{vip=true;}vipLeft=d.left!=null?d.left:Math.max(0,(d.limit||0)-(d.used||0));pedFocus=(d.focus&&d.focus.hasMemory)?d.focus:null;drawModes();drawQuick();
     if(qMode&&mode!==qMode&&ALL_MODES.some(function(x){return x[0]===qMode;})&&canUse(qMode))pick(qMode);
     else{ [].forEach.call(document.querySelectorAll('.mpill'),function(b){var on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');}); showCount(); }
   },function(){});}

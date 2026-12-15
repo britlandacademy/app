@@ -42,12 +42,255 @@ async function modeUsedToday(adm: any, uid: string, m: string) {
 }
 
 const MODES: Record<string, string> = {
-  duvida: "MODO DUVIDA: o aluno pergunta sobre gramatica, vocabulario, pronuncia ou uma licao. Explique de forma curta e clara, com 1 ou 2 exemplos no idioma que ele estuda, e termine com uma pergunta curta para ele praticar.",
-  conversa: "MODO CONVERSA: pratique conversacao por escrito no idioma que o aluno estuda, em frases simples do nivel dele. Responda em 1 a 3 frases e faca UMA pergunta para ele continuar. Se ele errar, repita a frase correta entre parenteses e explique o erro em portugues, em uma linha, sem quebrar o ritmo da conversa.",
-  corrigir: "MODO CORRECAO: o aluno envia um texto curto. Devolva (1) o texto corrigido, (2) ate 3 correcoes explicadas em portugues, de forma breve, e (3) uma frase de incentivo. Nao reescreva o estilo dele; corrija so o que esta errado.",
+  duvida: "MODO DUVIDA: o aluno pergunta sobre gramatica, vocabulario, pronuncia ou uma licao. Explique de forma curta e clara, com 1 ou 2 exemplos no idioma que ele estuda, e termine com uma pergunta curta para ele praticar. Se ele perguntar o que revisar ou repetir um padrao da memoria pedagogica abaixo, conecte a explicacao em 1 frase curta.",
+  conversa: "MODO CONVERSA: pratique conversacao por escrito no idioma que o aluno estuda, em frases simples do nivel dele. Responda em 1 a 3 frases e faca UMA pergunta para ele continuar. Se ele errar, repita a frase correta entre parenteses e explique o erro em portugues, em uma linha, sem quebrar o ritmo da conversa. Quando houver pontos da memoria pedagogica abaixo, conduza suas perguntas naturalmente para ele praticar essas estruturas e palavras.",
+  corrigir: "MODO CORRECAO: o aluno envia um texto curto. Devolva (1) o texto corrigido, (2) ate 3 correcoes explicadas em portugues, de forma breve, e (3) uma frase de incentivo. Nao reescreva o estilo dele; corrija so o que esta errado. Se algum erro repetir um ponto da memoria pedagogica abaixo, conecte em 1 frase curta.",
   objetivo: "MODO OBJETIVO: simule a situacao que o aluno informou (entrevista, prova, viagem, trabalho) no idioma que ele estuda. Faca o papel da outra pessoa, uma pergunta por vez, e ao final de cada resposta dele de 1 dica curta em portugues. Se o objetivo nao estiver claro, pergunte qual e.",
-  warmup: "MODO AQUECIMENTO (2 MIN ANTES DA AULA): faca um aquecimento rapido de 3 perguntas curtas no estilo Callan (usando apenas vocabulario e gramatica ate a licao atual do aluno e o trecho de revisao abaixo, se houver), UMA pergunta por vez, numerando (1/3, 2/3, 3/3) no idioma que o aluno estuda. Quando o aluno pedir para comecar, faca imediatamente a Pergunta 1/3. Quando ele responder, valide em 1 linha curta (se houver erro ou faltar frase completa, mostre a frase correta entre parenteses e explique em 1 linha em portugues) e faca a proxima pergunta. Depois da resposta da 3/3, elogie em 1 frase curta e deseje uma otima aula.",
+  warmup: "MODO AQUECIMENTO (2 MIN ANTES DA AULA): faca um aquecimento rapido de 3 perguntas curtas no estilo Callan (usando apenas vocabulario e gramatica ate a licao atual do aluno e o trecho de revisao abaixo, se houver), priorizando 1 ou 2 perguntas nos erros ativos, unidades em reforco ou pontos fracos da memoria pedagogica abaixo, UMA pergunta por vez, numerando (1/3, 2/3, 3/3) no idioma que o aluno estuda. Quando o aluno pedir para comecar, faca imediatamente a Pergunta 1/3. Quando ele responder, valide em 1 linha curta (se houver erro ou faltar frase completa, mostre a frase correta entre parenteses e explique em 1 linha em portugues) e faca a proxima pergunta. Depois da resposta da 3/3, elogie em 1 frase curta e deseje uma otima aula.",
 };
+
+type PedFocus = { hasMemory: boolean; kind?: "grammar" | "check" | "workbook" | "exercises" | "tips"; unit?: number; unitTitle?: string; lesson?: number };
+const ES_UNIT_MAP = new Map<number, string>(ES_UNITS.map((u) => [u.unit_number, u.title]));
+const safeQ = <T>(p: Promise<T>, fb: T): Promise<T> => p.then((r) => r, () => fb);
+
+function cleanExLabel(kind: string, lesson: any, ex: any) {
+  const exs = String(ex || "");
+  if (exs.startsWith("gram:")) return `Gramática Unid. ${lesson || exs.slice(5)}`;
+  if (kind === "check") return `Check L${lesson || "?"}`;
+  if (exs.startsWith("wb")) return `Workbook L${lesson || "?"}`;
+  return `Ex. L${lesson || "?"}`;
+}
+
+async function quickPedFocus(adm: any, uid: string): Promise<PedFocus> {
+  try {
+    const { data: p } = await adm.from("profiles").select("course").eq("id", uid).maybeSingle();
+    const isEs = String(p?.course || "").toLowerCase().startsWith("es");
+    const sch = isEs ? adm.schema("es") : adm;
+    const since21d = new Date(Date.now() - 21 * 86400_000).toISOString();
+    const [rfR, errR, attR, tipR] = await Promise.all([
+      !isEs ? safeQ(adm.from("grammar_progress").select("unit_number").eq("user_id", uid).eq("in_reinforce", true).order("updated_at", { ascending: false }).limit(1), { data: [] }) : Promise.resolve({ data: [] }),
+      safeQ(sch.from("attempt_errors").select("kind,lesson,ex,created_at").eq("user_id", uid).gte("created_at", since21d).order("id", { ascending: false }).limit(10), { data: [] }),
+      safeQ(sch.from("attempts").select("kind,lesson,ex,score,total,created_at").eq("user_id", uid).gte("created_at", since21d).order("created_at", { ascending: false }).limit(20), { data: [] }),
+      safeQ(sch.from("weekly_tips").select("id").eq("user_id", uid).eq("kind", "ai").gte("week_start", since21d.slice(0, 10)).limit(1), { data: [] }),
+    ]);
+    const rf0 = rfR?.data?.[0];
+    if (rf0?.unit_number) return { hasMemory: true, kind: "grammar", unit: Number(rf0.unit_number) };
+    const latestMap = new Map<string, { pct: number | null; at: string }>();
+    for (const a of attR?.data || []) {
+      const k = `${a.kind}:${a.lesson}:${a.ex}`;
+      if (!latestMap.has(k)) {
+        const pct = Number(a.total) > 0 ? Math.round((100 * Number(a.score || 0)) / Number(a.total)) : null;
+        latestMap.set(k, { pct, at: a.created_at });
+      }
+    }
+    const activeErr = (errR?.data || []).find((e: any) => {
+      const m = latestMap.get(`${e.kind}:${e.lesson}:${e.ex}`);
+      return !(m && m.pct !== null && m.pct >= 100 && m.at > e.created_at);
+    });
+    if (activeErr) {
+      const exs = String(activeErr.ex || "");
+      const l = Number(activeErr.lesson) || undefined;
+      if (exs.startsWith("gram:")) return { hasMemory: true, kind: "grammar", unit: l, unitTitle: l ? ES_UNIT_MAP.get(l) : undefined };
+      if (activeErr.kind === "check") return { hasMemory: true, kind: "check", lesson: l };
+      if (exs.startsWith("wb")) return { hasMemory: true, kind: "workbook", lesson: l };
+      return { hasMemory: true, kind: "exercises", lesson: l };
+    }
+    const weakAtt = (attR?.data || []).find((a: any) => Number(a.total) > 0 && Math.round((100 * Number(a.score || 0)) / Number(a.total)) < 100);
+    if (weakAtt) {
+      const exs = String(weakAtt.ex || "");
+      const l = Number(weakAtt.lesson) || undefined;
+      if (exs.startsWith("gram:")) return { hasMemory: true, kind: "grammar", unit: l, unitTitle: l ? ES_UNIT_MAP.get(l) : undefined };
+      if (weakAtt.kind === "check") return { hasMemory: true, kind: "check", lesson: l };
+      if (exs.startsWith("wb")) return { hasMemory: true, kind: "workbook", lesson: l };
+      return { hasMemory: true, kind: "exercises", lesson: l };
+    }
+    if ((tipR?.data || []).length > 0) return { hasMemory: true, kind: "tips" };
+    return { hasMemory: false };
+  } catch (_e) {
+    return { hasMemory: false };
+  }
+}
+
+async function loadPedagogicalMemory(adm: any, uid: string, idioma: string, meLessonsUpto?: number | null, preloadedProg?: any) {
+  const isEs = idioma === "espanhol";
+  const sch = isEs ? adm.schema("es") : adm;
+  const since21d = new Date(Date.now() - 21 * 86400_000).toISOString();
+  const since14d = new Date(Date.now() - 14 * 86400_000).toISOString();
+  const [progR, attR, errR, tipR, expR, rfR, glogR] = await Promise.all([
+    preloadedProg !== undefined
+      ? Promise.resolve({ data: preloadedProg })
+      : safeQ(sch.from("plan_progress").select("stage,lesson,last_word,data").eq("user_id", uid).maybeSingle(), { data: null }),
+    safeQ(sch.from("attempts").select("kind,lesson,ex,score,total,created_at").eq("user_id", uid).gte("created_at", since21d).order("created_at", { ascending: false }).limit(50), { data: [] }),
+    safeQ(sch.from("attempt_errors").select("kind,lesson,ex,item,given,expected,created_at").eq("user_id", uid).gte("created_at", since21d).order("id", { ascending: false }).limit(25), { data: [] }),
+    safeQ(sch.from("weekly_tips").select("week_start,kind,body,stats").eq("user_id", uid).eq("kind", "ai").gte("week_start", since21d.slice(0, 10)).order("week_start", { ascending: false }).limit(1).maybeSingle(), { data: null }),
+    safeQ(adm.from("leo_messages").select("content,created_at").eq("user_id", uid).eq("role", "user").eq("mode", "explain").gte("created_at", since14d).order("id", { ascending: false }).limit(5), { data: [] }),
+    !isEs ? safeQ(adm.from("grammar_progress").select("unit_number,level,times_entered").eq("user_id", uid).eq("in_reinforce", true).order("updated_at", { ascending: false }).limit(4), { data: [] }) : Promise.resolve({ data: [] }),
+    !isEs ? safeQ(adm.from("grammar_log").select("unit_number,item_id,ok,created_at").eq("user_id", uid).gte("created_at", since21d).order("id", { ascending: false }).limit(30), { data: [] }) : Promise.resolve({ data: [] }),
+  ]);
+
+  // 1. Mastery map from latest attempts (so mastered/100% redone exercises fade out)
+  const mastery = new Map<string, { kind: string; lesson: number; ex: string; pct: number | null; latestAt: string; masteredAt: string | null }>();
+  for (const a of attR?.data || []) {
+    const k = `${a.kind}:${a.lesson}:${a.ex}`;
+    if (mastery.has(k)) continue;
+    const pct = Number(a.total) > 0 ? Math.round((100 * Number(a.score || 0)) / Number(a.total)) : null;
+    mastery.set(k, {
+      kind: String(a.kind || "ex"),
+      lesson: Number(a.lesson || 0),
+      ex: String(a.ex || ""),
+      pct,
+      latestAt: a.created_at,
+      masteredAt: pct !== null && pct >= 100 ? a.created_at : null,
+    });
+  }
+  const weakEx = [...mastery.values()].filter((m) => m.pct !== null && m.pct < 100).sort((a, b) => (a.pct ?? 100) - (b.pct ?? 100)).slice(0, 3);
+
+  // 2. Active unmastered attempt_errors (max 6)
+  const activeErrs: any[] = [];
+  const seenErr = new Set<string>();
+  for (const e of errR?.data || []) {
+    const k = `${e.kind}:${e.lesson}:${e.ex}`;
+    const m = mastery.get(k);
+    if (m?.masteredAt && m.masteredAt > e.created_at) continue;
+    const dk = `${e.ex}::${e.expected}`;
+    if (seenErr.has(dk)) continue;
+    seenErr.add(dk);
+    activeErrs.push(e);
+    if (activeErrs.length >= 6) break;
+  }
+
+  // 3. Lesson grammar topics lookup (up to 5 distinct non-grammar-unit lessons)
+  const lessonIds = [...new Set([
+    ...weakEx.filter((w) => !w.ex.startsWith("gram:") && w.lesson > 0 && w.lesson <= 1000).map((w) => w.lesson),
+    ...activeErrs.filter((e) => !String(e.ex || "").startsWith("gram:") && Number(e.lesson) > 0 && Number(e.lesson) <= 1000).map((e) => Number(e.lesson)),
+  ])].slice(0, 5);
+  const topics = new Map<number, string>();
+  if (lessonIds.length) {
+    const cR = await safeQ(sch.from("content").select("lesson,body").eq("kind", "ex").in("lesson", lessonIds), { data: [] });
+    for (const x of cR?.data || []) {
+      const gt = x.body?.gram?.title;
+      if (gt) topics.set(Number(x.lesson), String(gt).slice(0, 80));
+    }
+  }
+
+  // 4. English grammar reinforcement + missed grammar_log items
+  const rfUnits = Array.isArray(rfR?.data) ? rfR.data : [];
+  const gLogs = Array.isArray(glogR?.data) ? glogR.data : [];
+  const seenItem = new Set<string>();
+  const missedGram: Array<{ item_id: string; unit_number: number }> = [];
+  for (const g of gLogs) {
+    if (!g.item_id || seenItem.has(g.item_id)) continue;
+    seenItem.add(g.item_id);
+    if (!g.ok && missedGram.length < 4) missedGram.push({ item_id: g.item_id, unit_number: Number(g.unit_number) });
+  }
+  const unitTitleMap = new Map<number, string>();
+  const gramMistakes: string[] = [];
+  if (!isEs) {
+    const unitNums = [...new Set([...rfUnits.map((r: any) => Number(r.unit_number)), ...missedGram.map((m) => m.unit_number)].filter((n) => n > 0))];
+    const missedIds = missedGram.map((m) => m.item_id);
+    const [uR, qR] = await Promise.all([
+      unitNums.length ? safeQ(adm.from("grammar_units").select("unit_number,title").in("unit_number", unitNums), { data: [] }) : Promise.resolve({ data: [] }),
+      missedIds.length ? safeQ(adm.from("grammar_game_questions").select("id,unit_number,prompt,options,correct_index").in("id", missedIds), { data: [] }) : Promise.resolve({ data: [] }),
+    ]);
+    for (const u of uR?.data || []) unitTitleMap.set(Number(u.unit_number), String(u.title || ""));
+    for (const q of qR?.data || []) {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const ans = q.correct_index != null && opts[q.correct_index] != null ? String(opts[q.correct_index]) : "";
+      const uTitle = unitTitleMap.get(Number(q.unit_number));
+      const pr = String(q.prompt || "").replace(/\s+/g, " ").trim().slice(0, 90);
+      if (pr && ans) gramMistakes.push(`Unid. ${q.unit_number}${uTitle ? " (" + uTitle + ")" : ""}: "${pr}" -> correto "${ans.slice(0, 60)}"`);
+    }
+  }
+
+  const reinforceLabels: string[] = !isEs
+    ? rfUnits.map((r: any) => {
+        const t = unitTitleMap.get(Number(r.unit_number));
+        return `Unidade ${r.unit_number}${t ? " (" + t + ")" : ""} [nível ${r.level || 1}/3]`;
+      })
+    : weakEx.filter((w) => w.ex.startsWith("gram:")).map((w) => `Unidade ${w.lesson} (${ES_UNIT_MAP.get(w.lesson) || "Gramática"}): ${w.pct}%`);
+
+  const errLines = activeErrs.map((e) => {
+    const lbl = cleanExLabel(String(e.kind || "ex"), e.lesson, e.ex);
+    const tp = topics.get(Number(e.lesson));
+    const item = String(e.item || "").replace(/^A,\s*B\s*(OU|OR|O)\s*C\s*/i, "").replace(/\s+/g, " ").trim().slice(0, 95);
+    const gRaw = String(e.given || "").replace(/\s+/g, " ").trim();
+    const gTxt = !gRaw || /^[0-9]$/.test(gRaw) ? "alternativa incorreta" : `"${gRaw.slice(0, 55)}"`;
+    const exp = String(e.expected || "").replace(/\s+/g, " ").trim().slice(0, 75);
+    return `${lbl}${tp ? " [" + tp + "]" : ""}: ${item ? `"${item}" ` : ""}respondeu ${gTxt}, esperado "${exp}"`;
+  });
+
+  const weakLines = weakEx.map((w) => {
+    const lbl = cleanExLabel(w.kind, w.lesson, w.ex);
+    const tp = w.ex.startsWith("gram:") ? (isEs ? ES_UNIT_MAP.get(w.lesson) : unitTitleMap.get(w.lesson)) : topics.get(w.lesson);
+    return `${lbl}${tp ? " (" + tp + ")" : ""}: ${w.pct}%`;
+  });
+
+  // 5. Weekly AI tips & explain history & plan_progress
+  const tip = tipR?.data;
+  const fixes = Array.isArray(tip?.body?.fixes) ? tip.body.fixes.slice(0, 3) : [];
+  const tipFixesTxt = fixes.map((f: any) => `${String(f.t || "").slice(0, 60)}${f.e ? " (" + String(f.e).slice(0, 80) + ")" : ""}`).filter(Boolean).join("; ");
+  const expItems = [...new Set((expR?.data || []).map((x: any) => String(x.content || "").replace(/\s+/g, " ").trim().slice(0, 90)).filter(Boolean))].slice(0, 3);
+
+  const pp = progR?.data;
+  const cp = pp?.data?.currentPosition;
+  const nc = pp?.data?.nextClass;
+  const rev = nc?.review;
+  const missedWords = Array.isArray(pp?.data?.me?.missed) ? pp.data.me.missed.filter(Boolean).slice(0, 6) : [];
+  const pendParts: string[] = [];
+  if (nc?.pendDict && nc.pendDict !== "—") pendParts.push(`ditado pendente: ${String(nc.pendDict).slice(0, 50)}`);
+  if (nc?.pendRead && nc.pendRead !== "—") pendParts.push(`leitura pendente: ${String(nc.pendRead).slice(0, 50)}`);
+  if (nc?.lessonCheck && nc.lessonCheck !== "—") pendParts.push(`lesson check: ${String(nc.lessonCheck).slice(0, 50)}`);
+  const planLine = pp
+    ? `Stage ${pp.stage ?? "?"}, Licao ${pp.lesson ?? meLessonsUpto ?? "?"}${cp?.paragraph ? `, parou no paragrafo ${cp.paragraph}` : ""}${pp.last_word || cp?.lastWord ? ` ("${pp.last_word || cp.lastWord}")` : ""}${rev?.from != null ? `; revisao da proxima aula: par. ${rev.from}-${rev.to}` : ""}${pendParts.length ? `; ${pendParts.join(", ")}` : ""}${missedWords.length ? `; palavras com dificuldade em aula: ${missedWords.join(", ")}` : ""}`
+    : "";
+
+  // 6. Structured memory blocks + focus recommendation
+  const escolaLines: string[] = [];
+  if (reinforceLabels.length) escolaLines.push(`Unidades de gramatica para reforco/atencao: ${reinforceLabels.join("; ")}.`);
+  if (weakLines.length) escolaLines.push(`Exercicios recentes abaixo de 100% (ainda nao gabaritados): ${weakLines.join("; ")}.`);
+  if (errLines.length) escolaLines.push(`Erros recentes ativos do aluno: ${errLines.join(" | ")}.`);
+  if (gramMistakes.length) escolaLines.push(`Erros recentes em gramatica: ${gramMistakes.join(" | ")}.`);
+  if (tipFixesTxt) escolaLines.push(`Focos do ultimo feedback semanal (${tip.week_start}): ${tipFixesTxt}.`);
+  if (expItems.length) escolaLines.push(`Duvidas recentes marcadas com "Perguntar ao Leo": ${expItems.join("; ")}.`);
+  if (pendParts.length || missedWords.length) escolaLines.push(`Pendencias/dificuldades da planilha do professor: ${[...pendParts, missedWords.length ? "palavras: " + missedWords.join(", ") : ""].filter(Boolean).join("; ")}.`);
+
+  const tutorParts: string[] = [];
+  if (planLine) tutorParts.push(`- Posicao na planilha: ${planLine}.`);
+  if (reinforceLabels.length) tutorParts.push(`- Gramatica em reforco/atencao: ${reinforceLabels.join("; ")}.`);
+  if (weakLines.length) tutorParts.push(`- Exercicios recentes abaixo de 100%: ${weakLines.join("; ")}.`);
+  if (errLines.length) tutorParts.push(`- Erros ativos recentes (ultimos 21 dias, ainda nao dominados): ${errLines.join(" | ")}.`);
+  if (gramMistakes.length) tutorParts.push(`- Questoes de gramatica erradas recentemente: ${gramMistakes.join(" | ")}.`);
+  if (tipFixesTxt) tutorParts.push(`- Pontos do feedback semanal: ${tipFixesTxt}.`);
+  if (expItems.length) tutorParts.push(`- Duvidas recentes que o aluno pediu explicacao ("Perguntar ao Leo"): ${expItems.join("; ")}.`);
+  const tutorBlock = tutorParts.length
+    ? `\nMEMORIA PEDAGOGICA REAL DESTE ALUNO (use naturalmente para personalizar perguntas e revisoes; NAO despeje esse historico sem o aluno pedir e NUNCA invente erros fora desta lista):\n${tutorParts.join("\n")}`
+    : "";
+
+  let focus: PedFocus = { hasMemory: false };
+  if (!isEs && rfUnits.length) {
+    const u = Number(rfUnits[0].unit_number);
+    focus = { hasMemory: true, kind: "grammar", unit: u, unitTitle: unitTitleMap.get(u) };
+  } else if (activeErrs.length) {
+    const e0 = activeErrs[0];
+    const exs = String(e0.ex || "");
+    const l = Number(e0.lesson) || undefined;
+    if (exs.startsWith("gram:")) focus = { hasMemory: true, kind: "grammar", unit: l, unitTitle: l ? ES_UNIT_MAP.get(l) : undefined };
+    else if (e0.kind === "check") focus = { hasMemory: true, kind: "check", lesson: l };
+    else if (exs.startsWith("wb")) focus = { hasMemory: true, kind: "workbook", lesson: l };
+    else focus = { hasMemory: true, kind: "exercises", lesson: l };
+  } else if (weakEx.length) {
+    const w0 = weakEx[0];
+    const l = w0.lesson || undefined;
+    if (w0.ex.startsWith("gram:")) focus = { hasMemory: true, kind: "grammar", unit: l, unitTitle: l ? ES_UNIT_MAP.get(l) : undefined };
+    else if (w0.kind === "check") focus = { hasMemory: true, kind: "check", lesson: l };
+    else if (w0.ex.startsWith("wb")) focus = { hasMemory: true, kind: "workbook", lesson: l };
+    else focus = { hasMemory: true, kind: "exercises", lesson: l };
+  } else if (tipFixesTxt) {
+    focus = { hasMemory: true, kind: "tips", lesson: Number(pp?.lesson || meLessonsUpto || 0) || undefined };
+  }
+
+  return { pp, tutorBlock, escolaLines, focus };
+}
 
 Deno.serve(async (req) => {
   const H = corsHeaders(req);
@@ -97,11 +340,17 @@ Deno.serve(async (req) => {
     const lgNome = lg === "en" ? "inglês" : lg === "es" ? "espanhol" : "português do Brasil";
     const curso = String(p.course || "").toLowerCase().startsWith("es") ? "espanhol" : "inglês";
     if (!Deno.env.get("GEMINI_API_KEY")) return out({ ok: false, reason: "config" }, 503);
+    const schEx = curso === "espanhol" ? adm.schema("es") : adm;
+    const since14d = new Date(Date.now() - 14 * 86400_000).toISOString();
+    const { data: recentErrs } = await safeQ(schEx.from("attempt_errors").select("lesson,ex,given,expected").eq("user_id", uid).gte("created_at", since14d).order("id", { ascending: false }).limit(5), { data: [] });
+    const recList = (recentErrs || []).filter((e: any) => String(e.expected || "").trim() && String(e.expected).trim() !== expected).slice(0, 4)
+      .map((e: any) => `L${e.lesson || "?"}: "${String(e.given || "").slice(0, 40)}" -> "${String(e.expected || "").slice(0, 50)}"`);
+    const recCtx = recList.length ? `\nErros recentes do aluno (se o erro atual repetir o mesmo padrao gramatical, aponte a ligacao em 1 clausula breve; senao, ignore): ${recList.join("; ")}` : "";
     let reply = "";
     try {
       reply = await gemini({
         systemInstruction: { parts: [{ text: `Voce e o Leo, tutor de ${curso} (metodo direto/Callan). Explique de forma calorosa, direta e objetiva em 1 a 3 frases curtas, em ${lgNome}, por que a resposta esperada esta certa e qual foi o erro do aluno (gramatica, contracao, ordem, vocabulario ou frase completa do metodo Callan). Sem emojis e sem titulos em markdown.` }] },
-        contents: [{ role: "user", parts: [{ text: `${lesson ? "Licao " + lesson + "\n" : ""}${prompt ? "Enunciado/pergunta: " + prompt + "\n" : ""}Resposta do aluno: ${given || "(vazia)"}\nResposta modelo: ${expected}` }] }],
+        contents: [{ role: "user", parts: [{ text: `${lesson ? "Licao " + lesson + "\n" : ""}${prompt ? "Enunciado/pergunta: " + prompt + "\n" : ""}Resposta do aluno: ${given || "(vazia)"}\nResposta modelo: ${expected}${recCtx}` }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
       }, { fn: "leo-chat", timeoutMs: 20000, fast: true });
     } catch (_e) { /* ja registrado em ai_errors */ }
@@ -115,10 +364,11 @@ Deno.serve(async (req) => {
 
   // so consulta: situacao do limite (nao gasta mensagem)
   if (body.action === "status") {
-    const { data } = await db.rpc("leo_status");
-    if (data?.ok) return out(data);
+    const admSt = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const [{ data }, focus] = await Promise.all([db.rpc("leo_status"), quickPedFocus(admSt, uid)]);
+    if (data?.ok) return out({ ...data, focus });
     const used = await freeUsedToday(db);
-    return out({ ok: true, free: true, freeModes: ["duvida", "warmup"], used, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used) });
+    return out({ ok: true, free: true, freeModes: ["duvida", "warmup"], used, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used), focus });
   }
   if (body.action === "history") {
     const hm = body.mode === "warmup" ? ["warmup"] : CHAT_MODES;
@@ -166,21 +416,7 @@ Deno.serve(async (req) => {
   const contents = (hist || []).reverse().map((m: any) => ({ role: m.role === "leo" ? "model" : "user", parts: [{ text: m.content }] }));
   contents.push({ role: "user", parts: [{ text: text }] });
 
-  let warmupCtx = "";
-  if (mode === "warmup") {
-    try {
-      const sch = idioma === "espanhol" ? adm.schema("es") : adm;
-      const { data: pp } = await sch.from("plan_progress").select("stage,lesson,last_word,data").eq("user_id", uid).maybeSingle();
-      if (pp) {
-        const cp = pp.data?.currentPosition;
-        const rev = pp.data?.nextClass?.review;
-        warmupCtx = `\n- Contexto atual da planilha: Stage ${pp.stage ?? "?"}, Licao ${pp.lesson ?? me?.lessons_upto ?? "?"}` +
-          (cp?.paragraph ? `, parou no paragrafo ${cp.paragraph}` : "") +
-          (pp.last_word || cp?.lastWord ? ` ("${pp.last_word || cp.lastWord}")` : "") +
-          (rev?.from != null ? `; trecho de revisao para a aula: par. ${rev.from}-${rev.to}.` : ".");
-      }
-    } catch (_e) {}
-  }
+  const mem = await loadPedagogicalMemory(adm, uid, idioma, me?.lessons_upto);
 
   const system = `Voce e o Leo, o leao mascote da Britland Academy e tutor de IA dos alunos do plano VIP Intensive. Voce conversa com ${first}, que estuda ${idioma} pelo metodo direto (Callan), ate a licao ${me?.lessons_upto ?? "?"}.
 Personalidade: caloroso, animado, paciente, com humor leve. Fale de vez em quando como um leao (sem exagero). Frases curtas.
@@ -191,7 +427,7 @@ Regras:
 - Fique no tema de estudo de idiomas. Se sair do assunto, volte com gentileza. Nunca de aconselhamento medico, juridico ou financeiro.
 - Nao invente fatos sobre a escola. Se nao souber, diga que nao sabe.
 - Se o aluno xingar ou ofender voce: nunca revide, nao de sermao e nao perca a calma. Responda em 1 ou 2 frases com firmeza gentil e bom humor leve de leao pedindo respeito, e puxe de volta para os estudos.
-${goal ? "- Objetivo informado pelo aluno: " + goal + "." : ""}${warmupCtx}
+${goal ? "- Objetivo informado pelo aluno: " + goal + "." : ""}${mem.tutorBlock}
 ${MODES[mode]}`;
 
   let reply = "";
@@ -259,7 +495,7 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
     adm.from("subs").select("id,plan,currency,amount,due_day,pay_method,active").eq("user_id", uid).eq("active", true).order("created_at", { ascending: false }).limit(1),
     adm.from("class_credits").select("title,class_at,use_until").eq("user_id", uid).is("made_up_at", null).is("used_event", null),
     adm.from("promo_credits").select("currency,amount,expires_at").eq("user_id", uid).eq("used", false),
-    curso === "en" && db ? db.rpc("grammar_units_list").then((r: any) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
+    curso === "en" ? (db ? db.rpc("grammar_units_list") : adm.from("grammar_units").select("unit_number,title").order("unit_number")).then((r: any) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
     sch.from("plan_progress").select("stage,lesson,last_word,data").eq("user_id", uid).maybeSingle().then((r: any) => r, () => ({ data: null })),
     sch.from("exam_release").select("stage").eq("user_id", uid).then((r: any) => r, () => ({ data: [] })),
     sch.from("lessons").select("title,start_at,end_at").eq("user_id", uid).gte("end_at", nowIso).order("start_at").limit(3).then((r: any) => r, () => ({ data: [] })),
@@ -294,6 +530,8 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
     ? `Prova oficial LIBERADA agora pelo professor: Stage ${examRows.map((x: any) => x.stage).join(", ")}`
     : "Nenhuma prova oficial liberada no momento (o aluno pode treinar nos Simulados livres do app)";
 
+  const memEsc = await loadPedagogicalMemory(adm, uid, curso === "es" ? "espanhol" : "ingles", me?.lessons_upto, pp);
+
   const pessoal = [
     `Nome: ${String(me?.display_name || me?.name || "").split(" ")[0] || "aluno"}; curso: ${curso === "es" ? "espanhol" : "ingles"}; pais: ${me?.country || "?"}; fuso: ${tz}; liberado ate a licao ${me?.lessons_upto ?? "?"}.`,
     `Onde parou na planilha: ${posTxt}.`,
@@ -303,6 +541,7 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
     `Mensalidades recentes: ${charges.length ? charges.map((c) => `${c.due_date} ${money(c.amount, c.currency)} ${c.paid_on ? "paga em " + c.paid_on : (c.due_date < today ? "EM ATRASO" : "em aberto")}`).join("; ") : "nenhuma"}.`,
     `Aulas a repor (creditos): ${creds.length}${creds.length ? " (" + creds.map((c: any) => (c.use_until ? "usar ate " + c.use_until : "sem prazo")).join(", ") + ")" : ""}.`,
     `Creditos de indicacao: ${(promoR.data || []).map((p: any) => money(p.amount, p.currency)).join(", ") || "nenhum"}.`,
+    ...(memEsc.escolaLines.length ? memEsc.escolaLines : ["Memoria pedagogica: nenhum erro ativo registrado recentemente nos exercicios ou gramatica."]),
     `Hoje: ${today}.`,
   ].join("\n");
   const faqTxt = (faqR.data || []).map((f: any) => `#${f.id} [${f.cat}] P: ${f.q}\nR: ${f.a}`).join("\n");
@@ -318,7 +557,8 @@ ${unitsTxt ? "Unidades de gramatica do app (cada unidade tem teoria e exercicios
 Classifique a pergunta e responda APENAS com JSON, sem texto fora dele:
 {"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account|check|dele|ambassador|tips","mock":false,"unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
 - "faq": a resposta esta no FAQ. Informe o faq_id usado.
-- "pessoal": depende dos dados do aluno (onde parou, proximas aulas, status da prova, datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
+- "pessoal": depende dos dados do aluno (onde parou, proximas aulas, status da prova, erros recentes, unidades em reforco, feedback semanal, datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
+- Se perguntar o que deve revisar, onde esta errando ou quais sao seus pontos fracos ("o que devo revisar?", "onde estou errando?", "what should I review?", "what are my mistakes?", "que debo repasar?"): responda SEMPRE com kind "pessoal" e faq_id null, resumindo de 1 a 3 pontos reais e concretos da memoria pedagogica acima no idioma da pergunta (sem inventar erros). Se houver unidades de gramatica para reforco ou exercicios/checks abaixo de 100%, aponte go para a pratica exata ("grammar" com unit e tab "ex", ou "check"/"workbook"/"exercises" com lesson). Se nao houver erros ativos registrados, parabenize o aluno e sugira revisar a licao atual ou o proximo simulado.
 - "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), e cat (pagamentos, aulas, app, metodo ou outros).
 - "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar matricula, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
 - Pedidos para achar exercicios, pratica ou teoria no app sobre um tema de gramatica (ex: can e can't, passado, preposicoes) ou numero de licao: SEMPRE ajude neste modo (aberto a todos os alunos), com kind "faq" e faq_id null. Se bater com uma unidade de gramatica listada acima, use go "grammar", preencha "unit" com o numero exato da unidade e "tab" com "ex" (exercicios/pratica) ou "th" (explicacao/teoria). Se citar numero de licao ou pedir para treinar a "licao atual" / "ultima licao" / "onde parei", use go "exercises" (ou "check"/"lessons"/"workbook") e preencha "lesson" com o numero citado ou com a licao atual do aluno nos dados acima.

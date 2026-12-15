@@ -436,6 +436,22 @@ function whyBox(w){
 
 /* ---------- exercise ---------- */
 const hosts={};
+function givenOf(li){
+  const ck=li.querySelector('input[type="radio"]:checked,input[type="checkbox"]:checked');
+  const tx=li.querySelector('input.txt,textarea,select');
+  if(ck){
+    const lb=(ck.closest('label')?.textContent||'').trim();
+    const extra=(tx&&tx.value.trim())?(' -> '+tx.value.trim()):'';
+    return (lb||ck.value)+extra;
+  }
+  const pk=li.querySelector('.pk button.on');
+  if(pk)return (pk.textContent||'').trim();
+  const wx=[...li.querySelectorAll('.wd.x')].map(b=>b.textContent.trim());
+  if(wx.length)return wx.join(' ')+(tx&&tx.value.trim()?' -> '+tx.value.trim():'');
+  const ar=[...li.querySelectorAll('.area .chip')].map(b=>b.textContent.trim());
+  if(ar.length)return ar.join(' ');
+  return tx?tx.value.trim():'';
+}
 function buildEx(L,ex,k){
   const form=el('form',{class:'card',id:ex.id,'aria-labelledby':ex.id+'-h',novalidate:true});
   form.append(el('p',{class:'lab'},ex.lab||('Exercise '+(k+1)+' of '+L.ex.length)),
@@ -463,7 +479,7 @@ function buildEx(L,ex,k){
     const wasDone=lessonStats(L).done===L.ex.length;
     let right=0;const errs=[];
     built.forEach(o=>{
-      const r=o.b.get();if(!r.ok&&r.msg!=='No answer.'&&r.msg!=='Choose an answer.'&&r.msg!=='Choose an option.'){const fi=o.li.querySelector('input,textarea,select');errs.push({item:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:fi?fi.value:'',expected:r.model});}
+      const r=o.b.get();const unans=!r.ok&&(r.msg==='No answer.'||r.msg==='Choose an answer.'||r.msg==='Choose an option.'||r.msg==='Choose Yes or No.'||r.msg==='Choose Right or Wrong.');const gv=(!r.ok&&!unans)?givenOf(o.li):'';if(!r.ok&&!unans){errs.push({item:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model});}
       o.li.classList.remove('ok','bad');o.li.classList.add(r.ok?'ok':'bad');
       o.fb.hidden=false;o.fb.textContent='';
       o.fb.append(el('span',{class:'mark'},r.ok?'✔ Correct':'✖ Wrong'));
@@ -471,7 +487,7 @@ function buildEx(L,ex,k){
       if(r.ok&&r.warn)o.fb.append(el('p',{class:'warn'},r.warn));
       o.fb.append(el('p',{class:'model'},'Model answer: ',el('b',{},r.model)));
       if(!r.ok&&o.it.why)o.fb.append(whyBox(o.it.why));
-      if(!r.ok&&r.msg!=='No answer.'&&r.msg!=='Choose an answer.'&&r.msg!=='Choose an option.'&&window.LeoWhy){const fi=o.li.querySelector('input,textarea,select');const gv=fi?fi.value:(o.li.querySelector('[aria-pressed="true"],.on')?.textContent||'');o.fb.append(LeoWhy.button({sb:Gate.sb,base:'',lesson:L.id,prompt:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model}));}
+      if(!r.ok&&!unans&&window.LeoWhy){o.fb.append(LeoWhy.button({sb:Gate.sb,base:'',lesson:L.id,prompt:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model}));}
       if(r.ok)right++;o.b.lock();
     });
     verify.disabled=true;

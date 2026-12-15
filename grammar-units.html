@@ -246,7 +246,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="js/i18n.js" charset="utf-8"></script>
 <script src="js/config.js" charset="utf-8"></script>
 <script src="js/stagebar.js" charset="utf-8"></script>
-<script src="js/gate.js" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script>
+<script src="js/gate.js" charset="utf-8"></script><script src="js/leo-why.js" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script>
 <script>
 Gate.start({kinds:['ex']},function(ctx){
 'use strict';
@@ -321,6 +321,7 @@ function grade(o){
   o.row.classList.add(ok?'ok':'bad');
   o.opts.forEach(x=>{x.inp.disabled=true;if(x.t===right)x.lab.classList.add('right');else if(x.t===o.chosen)x.lab.classList.add('wrong');});
   o.body.append(el('p',{class:'gu-fb'},ok?'Certo!':'Resposta certa: '+right));
+  if(!ok&&window.LeoWhy){o.body.append(LeoWhy.button({sb:sb,base:'',lesson:null,prompt:(cur?'Unit '+cur+': ':'')+(o.it.prompt||''),given:o.chosen||'',expected:right}));}
   return ok;
 }
 function report(list,src){
