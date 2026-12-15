@@ -5,7 +5,7 @@
    (nao usa sessionStorage: alguns navegadores/PWAs zeram a cada pagina e o jogo "voltava" para Lesson Checks) */
 try{var __n=Date.now(),__s=+localStorage.getItem('bl-seen')||0;if(!__s||__n-__s>30*60e3)localStorage.setItem('bl-game','0');localStorage.setItem('bl-seen',String(__n));
   var __t=function(){try{localStorage.setItem('bl-seen',String(Date.now()));}catch(e){}};setInterval(__t,60000);addEventListener('pagehide',__t);document.addEventListener('visibilitychange',__t);}catch(e){}
-window.BL_VERSION='2.1.22';
+window.BL_VERSION='3.0.7s';
 try{document.documentElement.setAttribute('translate','no');document.documentElement.classList.add('notranslate');}catch(e){} /* the app has its own language menu: the browser must not translate the page (it turned the school name into Gra-Bretanha Academia and would translate the test questions) */
 /* leaving Game Mode: the empty platform stays over the page (and the loading screen) until the normal home is ready */
 try{var __o=localStorage.getItem('bl-tfx')||'';if(/^out:\d+$/.test(__o)){localStorage.removeItem('bl-tfx');if(Date.now()-(+__o.slice(4))<20000){
@@ -81,17 +81,27 @@ function applyUpdate(v){
   banner();
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')location.reload();});
 }
+var swVer=null;
+function askSwVer(){try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('version');}catch(e){}}
+askSwVer();
 function checkVersion(){
-  try{fetch((window.BL_BASE||'')+'sw.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
-    var m=/VERSION\s*=\s*'([^']+)'/.exec(t);
-    if(m&&window.BL_VERSION&&m[1]!==window.BL_VERSION){try{navigator.serviceWorker.getRegistration().then(function(g){if(g)g.update();});}catch(e){}applyUpdate(m[1]);}
-  }).catch(function(){});}catch(e){}
+  try{
+    if(!navigator.serviceWorker.controller)return;
+    if(!swVer){askSwVer();return;}
+    fetch((window.BL_BASE||'')+'sw.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var m=/VERSION\s*=\s*'([^']+)'/.exec(t);
+      if(m&&swVer&&m[1]!==swVer){try{navigator.serviceWorker.getRegistration().then(function(g){if(g)g.update();});}catch(e){}}
+    }).catch(function(){});
+  }catch(e){}
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkVersion();});
 setInterval(checkVersion,30*60*1000);
-window.addEventListener('load',function(){setTimeout(checkVersion,4000);});
-navigator.serviceWorker.addEventListener('controllerchange',function(){applyUpdate('sw');});
-navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='bl-roar'){try{var a=new Audio((window.BL_BASE||'')+'js/sfx/leao_7dias.mp3');a.volume=.8;a.play().catch(function(){});}catch(x){}}});
+window.addEventListener('load',function(){askSwVer();setTimeout(checkVersion,4000);});
+navigator.serviceWorker.addEventListener('controllerchange',function(){askSwVer();applyUpdate('sw');});
+navigator.serviceWorker.addEventListener('message',function(e){
+  if(e.data&&e.data.version){swVer=e.data.version;window.BL_VERSION=swVer;return;}
+  if(e.data&&e.data.type==='bl-roar'){try{var a=new Audio((window.BL_BASE||'')+'js/sfx/leao_7dias.mp3');a.volume=.8;a.play().catch(function(){});}catch(x){}}
+});
 window.addEventListener('load',function(){
   navigator.serviceWorker.register((window.BL_BASE||'')+'sw.js',{updateViaCache:'none'}).then(function(reg){
     try{reg.update();}catch(e){}
