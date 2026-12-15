@@ -24,7 +24,7 @@ body.bl-mg .bl-leo-stage,body.bl-gm .bl-leo-stage,html.bl-exam .bl-leo-stage{dis
   background:var(--card,#f4f6fa);border:1px solid var(--line,#d8dde8);
 }
 .bl-step-top{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;
   margin-bottom:8px;font-size:.8rem;font-weight:700;color:var(--muted,#5a6478);
 }
 .bl-step-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -52,14 +52,6 @@ body.bl-mg .bl-leo-stage,body.bl-gm .bl-leo-stage,html.bl-exam .bl-leo-stage{dis
 }
 .bl-step-btn.primary{background:#0b1733;border-color:#0b1733;color:#fff}
 .bl-step-btn:disabled{opacity:.42;cursor:default}
-.bl-ask-leo-btn{
-  min-height:38px;padding:4px 13px 4px 6px;border-radius:999px;
-  border:2px solid #b8891d;background:linear-gradient(135deg,#0b1733,#182b59);color:#fff;
-  font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;
-  display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(11,23,51,.18);
-}
-.bl-ask-leo-btn img{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#fff;border:1.5px solid #b8891d}
-
 /* === Bichinho do Leo + Balao de Fala === */
 .bl-leo-stage{
   position:fixed;right:14px;bottom:14px;z-index:9990;

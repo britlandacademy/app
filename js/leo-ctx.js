@@ -41,7 +41,7 @@ function getItemAnswer(node){
 function getItemPrompt(node){
   if(!node) return '';
   var clone = node.cloneNode(true);
-  clone.querySelectorAll('.fb,.gu-fb,.bl-step-bar,.bl-step-nav,button.bl-ask-leo-btn').forEach(function(x){ x.remove(); });
+  clone.querySelectorAll('.fb,.gu-fb,.bl-step-bar,.bl-step-nav').forEach(function(x){ x.remove(); });
   return cleanText(clone.textContent).slice(0, 320);
 }
 
@@ -143,12 +143,6 @@ function enhanceCard(card){
 
   var nav = document.createElement('div');
   nav.className = 'bl-step-nav';
-  var askBtn = document.createElement('button');
-  askBtn.type = 'button';
-  askBtn.className = 'bl-ask-leo-btn';
-  askBtn.innerHTML = '<img src="' + IMG + 'icon.png" alt=""><span>Perguntar ao Leo</span>';
-  askBtn.addEventListener('click', function(){ LeoWidget.open(items[cur]); });
-
   var navR = document.createElement('div');
   navR.className = 'bl-step-nav-r';
   var prevBtn = document.createElement('button');
@@ -160,7 +154,7 @@ function enhanceCard(card){
   nextBtn.className = 'bl-step-btn primary';
   nextBtn.textContent = 'Próxima →';
   navR.append(prevBtn, nextBtn);
-  nav.append(askBtn, navR);
+  nav.append(navR);
   listEl.parentElement.insertBefore(nav, listEl.nextSibling);
 
   function sync(){
@@ -192,7 +186,7 @@ function enhanceCard(card){
   card.addEventListener('change', sync);
   card.addEventListener('input', sync);
   card.addEventListener('click', function(e){
-    if(e.target && e.target.closest('button:not(.bl-step-btn):not(.bl-step-dot):not(.bl-ask-leo-btn)')){
+    if(e.target && e.target.closest('button:not(.bl-step-btn):not(.bl-step-dot)')){
       setTimeout(sync, 40);
     }
   });
