@@ -103,7 +103,7 @@ main.leo{flex:1;min-height:0;width:100%;max-width:980px;margin:0 auto;display:fl
   .lbox-foot{padding:8px 10px}
 }
 /* === v3.0.2: Clean Editorial Leo Chat (matching approved mobile/desktop mockup) === */
-body.leo-has-gbar .lback,body:has(.g-top) .lback,body:has(.g-bar) .lback{display:none}
+.g-top,body>.g-bar{display:none!important}.lback{display:grid!important;border-radius:50%!important;width:38px;height:38px;background:#F6F0E2;border-color:#E8DFCE}
 .lcount{max-width:136px;overflow:hidden;text-overflow:ellipsis;padding:5px 12px;font-size:.76rem}
 
 /* Light theme (default editorial cream/navy/gold from mockup) */
@@ -178,3 +178,46 @@ html:not([data-theme="light"]) .lbox-foot button svg{stroke:#FFFFFF}
   .msg{max-width:92%}
   .lrow{max-width:100%}
 }
+/* === v3.0.4: Opção 3 — Leo vivo no chat (rabinho independente + reativo + carinho ao tocar) === */
+.lbig-wrap{position:relative;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transform-origin:50% 88%}
+.lbig{position:relative;z-index:2}
+.lbig-tail{position:absolute;left:50%;top:50%;width:150px;height:150px;object-fit:contain;transform:translate(-50%,-50%);transform-origin:66% 68%;z-index:1;pointer-events:none;display:none}
+@media(max-width:760px){.lbig-tail{width:68px;height:72px}}
+@media(prefers-reduced-motion:no-preference){
+  .lbig-wrap{animation:lAlive 2.8s ease-in-out infinite}
+  .lbig{animation:none}
+  .lbig-tail{animation:lTail 2.1s ease-in-out infinite}
+  .lbig-wrap.listening{animation:lListen 1.2s ease-in-out infinite!important}
+  .lbig-wrap.thinking{animation:lThink .75s ease-in-out infinite!important}
+  .lbig-wrap.happy{animation:lJump .65s cubic-bezier(.22,1,.36,1) both!important}
+  .lbig-wrap.happy .lbig-tail{animation:lTailFast .28s ease-in-out infinite!important}
+  html.low .lbig-wrap,html.fx-off .lbig-wrap,html.low .lbig-tail,html.fx-off .lbig-tail{animation:none!important}
+}
+@keyframes lAlive{0%,100%{transform:translate3d(0,0,0) rotate(-1.5deg) scale(1,1)}50%{transform:translate3d(0,-6px,0) rotate(2deg) scale(.985,1.022)}}
+@keyframes lTail{0%,100%{transform:translate(-50%,-50%) rotate(-9deg)}50%{transform:translate(-50%,-50%) rotate(11deg)}}
+@keyframes lTailFast{0%,100%{transform:translate(-50%,-50%) rotate(-18deg)}50%{transform:translate(-50%,-50%) rotate(22deg)}}
+@keyframes lListen{0%,100%{transform:translate3d(0,-2px,0) rotate(-5deg) scale(1.02)}50%{transform:translate3d(0,-5px,0) rotate(-2deg) scale(1.04)}}
+@keyframes lThink{0%,100%{transform:translate3d(0,0,0) scale(1.02,.96)}50%{transform:translate3d(0,-9px,0) scale(.97,1.05)}}
+@keyframes lJump{0%{transform:translate3d(0,0,0) scale(1.08,.88)}38%{transform:translate3d(0,-20px,0) scale(.94,1.08) rotate(3deg)}72%{transform:translate3d(0,2px,0) scale(1.08,.90)}100%{transform:translate3d(0,0,0) scale(1,1)}}
+/* === v3.0.4 mobile screenshot fixes: box-sizing (zero right-edge overflow) + clean single focus ring === */
+main.leo,main.leo *,main.leo *:before,main.leo *:after{box-sizing:border-box}
+.lgo{max-width:100%;box-sizing:border-box}
+.lbox-foot textarea:focus{outline:none!important;box-shadow:0 0 0 2px rgba(197,155,56,.26)!important}
+@media(max-width:480px){
+  .g-bar:has(.n-bell) .g-logoc{display:none!important}
+}
+/* === v3.0.4b: Fonte sans-serif limpa (FreeSet) + ajuste desktop de abas e barra === */
+main.leo,main.leo button,main.leo textarea,main.leo input,main.leo a{
+  font-family:'FreeSet',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif!important;
+}
+.lt b{font-family:'FreeSet',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;font-weight:700;letter-spacing:-.01em}
+.msg{font-size:.93rem;line-height:1.48}
+.balloon{font-size:.9rem;line-height:1.44}
+.mpill{padding:6px 11px;font-size:.79rem;gap:5px}
+.pose-tag{font-size:.69rem;letter-spacing:.07em;opacity:.75}
+@media(min-width:761px){
+  .leo-stage{justify-content:flex-start;padding:28px 18px 18px}
+}
+
+main.leo{padding-top:10px}
+html:not([data-theme="light"]) .lback{background:var(--chip);border-color:var(--line)}
