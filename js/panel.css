@@ -454,3 +454,13 @@
   padding:8px 12px;background:#fffdf7;border:1px dashed #bfb398;border-radius:3px;
 }
 #stuP-list .repo-talon+.repo-talon{margin-top:6px}
+
+
+/* === v3.0.7n hotfix: stack hbands full width & polish left list === */
+#stuP-list .stu-dp{display:none!important}
+#stuP-list .stu-dp.on{display:block!important}
+#stuP-list .hband-row{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+#stuP-list .doc-pair{display:flex;gap:5px}
+#stuP-list .doc-pair .sel{flex:0 0 84px;width:84px;padding:4px 5px;font-size:.77rem}
+#stuP-list .inp.is-masked{letter-spacing:.12em;color:#6c6251}
+#stuP-list #stt.stu-list .stu-row-info b{display:flex;align-items:center;gap:5px;flex-wrap:wrap}

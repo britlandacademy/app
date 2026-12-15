@@ -289,7 +289,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
   <span class="msg" id="xmsg" aria-live="polite"></span>
   <div class="stf" id="stf" data-noi18n="1"></div>
   <div class="stu-toolbar">
-    <input type="text" id="stq" placeholder="Buscar aluno por nome ou e-mail…" aria-label="Buscar aluno">
+    <input type="search" id="stq" name="bl_stu_filter" autocomplete="off" spellcheck="false" placeholder="Buscar aluno por nome ou e-mail…" aria-label="Buscar aluno">
     <select id="stLangSel" aria-label="Filtrar por curso">
       <option value="all">Todos os cursos</option>
       <option value="en">Inglês</option>
@@ -717,7 +717,11 @@ function blEmblemHTML(course){
   const shield=isEs?'espanol/img/britland-shield.svg':'img/britland-shield.svg';
   const bSvg='<svg viewBox="0 0 176 26" aria-hidden="true"><text x="88" y="21" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="25" letter-spacing="4.2" fill="currentColor">BRITLAND</text></svg>';
   const aSvg='<svg viewBox="0 0 132 16" aria-hidden="true"><text x="66" y="13" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="14" letter-spacing="3.5" fill="currentColor">ACADEMY</text></svg>';
-  return '<div class="bl-stamp'+(isEs?' is-es':'')+'" aria-hidden="true"><img class="bl-shield" src="'+shield+'" alt=""><span class="blwm"><span class="blw-b">'+bSvg+'</span><span class="blw-a">'+aSvg+'</span></span></div>';
+  const d=document.createElement('div');
+  d.className='bl-stamp'+(isEs?' is-es':'');
+  d.setAttribute('aria-hidden','true');
+  d.innerHTML='<img class="bl-shield" src="'+shield+'" alt=""><span class="blwm"><span class="blw-b">'+bSvg+'</span><span class="blw-a">'+aSvg+'</span></span>';
+  return d;
 }
 function blFitName(layer){
   if(!layer)return;
@@ -1145,15 +1149,15 @@ function blBuildCardLayer(p,isUnder){
   const docTypeSel=el('select',{class:'sel','aria-label':'Tipo de documento'},['CPF','Passaporte','NIF','PPS / Outro'].map(t=>el('option',{value:t},t)));
   docTypeSel.value=docObj.doc_type||'CPF';
   const showDoc=!!STU_SHOW_DOC[p.id];
-  const docInp=el('input',{class:'inp',type:showDoc?'text':'password',value:docObj.doc_number||'',placeholder:'Número…','aria-label':'Número do documento'});
+  const docInp=el('input',{class:'inp'+(showDoc?'':' is-masked'),type:'text',autocomplete:'off',name:'bl_doc_num',value:showDoc?(docObj.doc_number||''):(docObj.doc_number?'••••••••':''),placeholder:'Número…','aria-label':'Número do documento',readOnly:!showDoc});
   const docToggle=el('button',{type:'button',class:'mini-act'},showDoc?'Ocultar':'Ver');
   docToggle.onclick=()=>{STU_SHOW_DOC[p.id]=!STU_SHOW_DOC[p.id];renderStuDetail(p,{animate:false});};
-  const saveDoc=()=>sb.from('student_private_docs').upsert({user_id:p.id,doc_type:docTypeSel.value,doc_number:docInp.value.trim()||null,updated_at:new Date().toISOString()}).then(()=>{STU_DOCS[p.id]={doc_type:docTypeSel.value,doc_number:docInp.value.trim()};},()=>{});
+  const saveDoc=()=>{if(!STU_SHOW_DOC[p.id]&&docInp.value==='••••••••')return;const num=STU_SHOW_DOC[p.id]?docInp.value.trim():((STU_DOCS[p.id]&&STU_DOCS[p.id].doc_number)||'');sb.from('student_private_docs').upsert({user_id:p.id,doc_type:docTypeSel.value,doc_number:num||null,updated_at:new Date().toISOString()}).then(()=>{STU_DOCS[p.id]={doc_type:docTypeSel.value,doc_number:num};},()=>{});};
   docTypeSel.addEventListener('change',saveDoc);
   docInp.addEventListener('change',saveDoc);
   if(!STU_DOCS[p.id]){
     sb.from('student_private_docs').select('doc_type,doc_number').eq('user_id',p.id).maybeSingle().then(r=>{
-      if(r&&r.data){STU_DOCS[p.id]=r.data;docTypeSel.value=r.data.doc_type||'CPF';docInp.value=r.data.doc_number||'';}
+      if(r&&r.data){STU_DOCS[p.id]=r.data;docTypeSel.value=r.data.doc_type||'CPF';docInp.value=STU_SHOW_DOC[p.id]?(r.data.doc_number||''):(r.data.doc_number?'••••••••':'');}
     },()=>{});
   }
 
