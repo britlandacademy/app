@@ -17,7 +17,7 @@ window.BLLow=window.BLLow||function(){try{if(localStorage.getItem('bl-low')==='1
 (function(){
 'use strict';
 var CFG=window.CALLAN_CFG||{};
-(function(){try{var B=window.BL_BASE||'',h=document.head,l=document.createElement('link');l.rel='stylesheet';l.href=B+'js/fx.css';h.appendChild(l);var sc=document.createElement('script');sc.src=B+'js/fx.js';h.appendChild(sc);var s2=document.createElement('script');s2.src=B+'js/loadfx.js';s2.onload=function(){try{ldMount();}catch(e){}};h.appendChild(s2);}catch(e){}})();
+(function(){try{var B=window.BL_BASE||'',h=document.head,l=document.createElement('link');l.rel='stylesheet';l.href=B+'js/fx.css';h.appendChild(l);var sc=document.createElement('script');sc.src=B+'js/fx.js';h.appendChild(sc);try{var fd=JSON.parse(sessionStorage.getItem('bl-fly')||'null'),R=document.documentElement;if(fd&&Date.now()-fd.t<8000&&fd.p===location.pathname&&!R.classList.contains('fx-off')&&localStorage.getItem('bl-game')!=='1'&&localStorage.getItem('bl-fx')!=='0'&&!/(^|\/)(exam|mock)/i.test(location.pathname)){R.classList.add('bl-fly-in');var s3=document.createElement('script');s3.src=B+'js/cardfly.js';h.appendChild(s3);}else{sessionStorage.removeItem('bl-fly');}}catch(e){}var s2=document.createElement('script');s2.src=B+'js/loadfx.js';s2.onload=function(){try{ldMount();}catch(e){}};h.appendChild(s2);}catch(e){}})();
 var COURSE=window.BL_COURSE||{};
 try{if(/(^|\/)((exam|mock)[^\/]*?)(\.html)?$/i.test(location.pathname)){document.documentElement.classList.add('bl-exam');}}catch(e){}
 try{if(/(^|\/)admin(\.html)?\/?$/i.test(location.pathname)){document.documentElement.classList.add('bl-admin');}}catch(e){}
@@ -152,7 +152,7 @@ function ldMount(){
     var warm=false;try{warm=sessionStorage.getItem('bl-booted')==='1';sessionStorage.setItem('bl-booted','1');}catch(e){}
     var shown=false,slowT=null;
     function showShield(){if(shown)return;shown=true;requestAnimationFrame(function(){requestAnimationFrame(function(){wrap.classList.add('bl-n-in');});});}
-    if(!warm){showShield();}else{slowT=setTimeout(showShield,1000);}
+    if(document.documentElement.classList.contains('bl-fly-in')){/* the card from the home is the loading view */}else if(!warm){showShield();}else{slowT=setTimeout(showShield,1000);}
     LD={
       progress:function(){},
       finish:function(cb){

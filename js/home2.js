@@ -61,7 +61,7 @@ function enhance(){
 
 /* light reflex: one soft diagonal band, on press (pointer or Enter/Space) */
 function fire(el){
-  if(document.documentElement.classList.contains('fx-off'))return;
+  if(document.documentElement.classList.contains('fx-off')||document.documentElement.classList.contains('gx-lite'))return;
   if(!el.querySelector(':scope>.rfx')){el.classList.add('rfb');el.insertAdjacentHTML('beforeend','<i class="rfx" aria-hidden="true"></i>');}
   el.classList.remove('fire');void el.offsetWidth;el.classList.add('fire');
   clearTimeout(el._rf);el._rf=setTimeout(function(){el.classList.remove('fire');},750);
@@ -222,6 +222,7 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
     if(!card)return;
     var href=card.getAttribute('href');
     if(!href||href.charAt(0)==='#'||/^javascript:/i.test(href)||card.target==='_blank')return;
+    if(/(^|\/)(exam|mock)[^\/]*$/i.test(card.pathname||'')||document.body.classList.contains('bl-mg')||document.body.classList.contains('bl-gm'))return;
     e.preventDefault();leaving=true;
     var r=card.getBoundingClientRect();
     var secs=getSections(),cards=getCards();
@@ -254,8 +255,20 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
         card.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale(1.06)';
       });
     });
-    setTimeout(function(){window.location.href=card.href;},540);
+    saveFly(card,r);
+    setTimeout(function(){window.location.href=card.href;},380);
   });
+  /* v3.1.0: hand the card over to the next page (js/cardfly.js draws it in the centre until the page has loaded) */
+  function saveFly(card,r){
+    try{
+      var cs=getComputedStyle(card),bg=card.querySelector('.art-bg'),leo=card.querySelector('img.leo-art'),tt=card.querySelector('.tt'),ic=card.querySelector('.ic');
+      var d={t:Date.now(),p:card.pathname,w:Math.round(r.width),h:Math.round(r.height),
+        bg:cs.backgroundImage&&cs.backgroundImage!=='none'?cs.backgroundImage:'',bc:cs.backgroundColor,
+        art:bg?bg.style.backgroundImage:'',leo:leo?leo.getAttribute('src'):'',tt:tt?tt.innerHTML:'',ic:ic&&getComputedStyle(ic).display!=='none'?ic.outerHTML:'',
+        cls:['hl','hp','hx'].filter(function(c){return card.classList.contains(c);}).join(' ')};
+      sessionStorage.setItem('bl-fly',JSON.stringify(d));
+    }catch(e){}
+  }
   function tryInitialEnter(){
     if(hasEntered)return;
     var booting=document.documentElement.classList.contains('bl-boot')||!!document.querySelector('.bl-ld-ov');
