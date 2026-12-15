@@ -146,7 +146,8 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
 /* BL_V307_HOME_ALL_ASM: zero-fade random assembly for ALL student Home blocks + prefetch + haptic + Hero Card-to-Activity */
 (function(){
   var STYLES=['ed-st-puzzle','ed-st-bottom','ed-st-deal'];
-  var lastStyle='';
+  var lastStyle='';try{lastStyle=sessionStorage.getItem('bl-last-asm')||'';}catch(e){}
+  var hasEntered=false;
   var SEC_SEL='#classday:not([hidden]),#reviewcard:not([hidden]),#plan:not([hidden]),#agenda:not([hidden]),#cont:not([hidden]),#tips:not([hidden]),#today:not([hidden]),#stats:not([hidden])';
   function fxDisabled(){
     try{return document.documentElement.classList.contains('fx-off')||matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){return false;}
@@ -156,12 +157,14 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
   function pickStyle(){
     var pool=STYLES.filter(function(s){return s!==lastStyle;});
     var st=pool[Math.floor(Math.random()*pool.length)]||STYLES[0];
-    lastStyle=st;return st;
+    lastStyle=st;try{sessionStorage.setItem('bl-last-asm',st);}catch(e){}return st;
   }
-  function playEnter(){
+  function playEnter(force){
+    if(hasEntered&&!force)return;
     var g=document.querySelector('.grid');
     var secs=getSections(),cards=getCards();
     if(!secs.length&&!cards.length)return;
+    hasEntered=true;
     var st=pickStyle();
     STYLES.forEach(function(s){document.body.classList.remove(s);if(g)g.classList.remove(s);});
     document.body.classList.add(st);if(g)g.classList.add(st);
@@ -180,7 +183,7 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
       idx++;
     });
   }
-  window.addEventListener('bl:ld-done',function(){playEnter();});
+  window.addEventListener('bl:ld-done',function(){playEnter(false);});
   window.addEventListener('bl:agenda-ready',function(){
     var ag=document.getElementById('agenda');
     if(!ag||ag.hidden||fxDisabled()||ag.dataset.blAsmed)return;
@@ -253,6 +256,11 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
     });
     setTimeout(function(){window.location.href=card.href;},540);
   });
-  window.addEventListener('pageshow',function(ev){leaving=false;resetHero();if(ev.persisted){playEnter();}});
-  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',playEnter);}else{playEnter();}
+  function tryInitialEnter(){
+    if(hasEntered)return;
+    var booting=document.documentElement.classList.contains('bl-boot')||!!document.querySelector('.bl-ld-ov');
+    if(!booting){playEnter(false);}else{setTimeout(function(){playEnter(false);},1600);}
+  }
+  window.addEventListener('pageshow',function(ev){leaving=false;resetHero();if(ev.persisted){hasEntered=false;playEnter(true);}});
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',tryInitialEnter);}else{tryInitialEnter();}
 })();

@@ -447,7 +447,7 @@ html.fx-off a.card.ed-card .art-bg,.hc-off a.card.ed-card .art-bg{animation-play
 /* BL_V307_HOME_ALL_ASM: zero-fade assembly for ALL student Home sections + Hero Card-to-Activity + View Transitions */
 @view-transition{navigation:auto}
 .bl-asm-item{opacity:1!important;will-change:transform}
-body.ed-st-bottom .bl-asm-item.ed-enter{animation:edCardIn .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
+body.ed-st-bottom .bl-asm-item.ed-enter{animation:edSnapBottom .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
 body.ed-st-puzzle .bl-asm-item.ed-enter:nth-of-type(odd){animation:edPuzL .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 68ms)}
 body.ed-st-puzzle .bl-asm-item.ed-enter:nth-of-type(even){animation:edPuzR .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 68ms)}
 body.ed-st-deal .bl-asm-item.ed-enter:nth-of-type(odd){animation:edDealO .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
@@ -457,5 +457,4 @@ body.ed-st-deal .bl-asm-item.ed-enter:nth-of-type(even){animation:edDealE .62s c
 .grid.ed-hero-active{overflow:visible!important}
 .grid a.card.ed-hero-pick{opacity:1!important;pointer-events:none;animation:edHeroPulse .85s ease-in-out infinite;box-shadow:0 24px 60px rgba(0,0,0,.58),0 0 0 2px rgba(245,211,108,.75)!important}
 @keyframes edHeroPulse{0%,100%{filter:brightness(1);box-shadow:0 24px 60px rgba(0,0,0,.58),0 0 0 2px rgba(245,211,108,.65)}50%{filter:brightness(1.09);box-shadow:0 28px 68px rgba(0,0,0,.64),0 0 0 7px rgba(245,211,108,.32)}}
-@media(prefers-reduced-motion:reduce){.bl-asm-item.ed-enter,.bl-asm-item.ed-exit,.grid .grid.ed-hero-active{overflow:visible!important}
-.grid a.card.ed-hero-pick{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.bl-asm-item.ed-enter,.bl-asm-item.ed-exit,.grid a.card.ed-hero-pick{animation:none!important}}
