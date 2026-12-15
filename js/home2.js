@@ -20,7 +20,7 @@ function fxSvg(k){
 function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 function art(k){
   if(!KEYS[k])return '';
-  return '<span class="art-ed" aria-hidden="true"><span class="art-bg" style="background-image:url(\''+BASE+k+'.webp\')"></span>'+fxSvg(k)+'</span>';
+  return '<span class="art-ed" aria-hidden="true"><span class="art-bg" style="background-image:url(\''+BASE+k+'.webp?v=3.0.1\')"></span>'+fxSvg(k)+'</span>';
 }
 
 function buildIdCard(card){
