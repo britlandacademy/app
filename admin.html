@@ -7,7 +7,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Britland Academy · Painel do professor"><meta property="og:description" content="Área do professor da Britland Academy."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/admin.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Painel do professor"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Painel do professor"><meta name="twitter:description" content="Área do professor da Britland Academy."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta name="description" content="Área do professor da Britland Academy."><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1733"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Britland"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="js/prime.js" charset="utf-8" defer></script><script src="js/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="js/fonts.css"><style>
+<link rel="stylesheet" href="js/fonts.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap"><style>
 :root{--bg:#fff;--card:#ececec;--surface:#fff;--ink:#111;--muted:#4d4d4d;--line:#b8b8b8;--accent:#111;--accent-ink:#fff;--band:#000;--band-ink:#fff;--ok:#1d5e2e;--ok-bg:#e3efe5;--bad:#9c2a22;--bad-bg:#f6e4e2;--warn:#6b4a00;--warn-bg:#f3ead0;--font-body:'FreeSet','Helvetica Neue',Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#242424;--surface:#1a1a1a;--ink:#f2f2f2;--muted:#b5b5b5;--line:#4a4a4a;--accent:#f2f2f2;--accent-ink:#111;--ok:#7fd29a;--ok-bg:#183222;--bad:#ff9e94;--bad-bg:#3a1f1d;--warn:#f0c36a;--warn-bg:#3a2e12;color-scheme:dark}}
 *{box-sizing:border-box}
@@ -287,22 +287,22 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="stu-pane" id="stuP-list">
 <section class="card" aria-labelledby="h-stu"><h2 id="h-stu">Alunos</h2>
   <span class="msg" id="xmsg" aria-live="polite"></span>
+  <div class="stf" id="stf" data-noi18n="1"></div>
   <div class="stu-toolbar">
     <input type="text" id="stq" placeholder="Buscar aluno por nome ou e-mail…" aria-label="Buscar aluno">
-    <div class="stu-lang" id="stLang" role="group" aria-label="Filtrar por idioma">
-      <button type="button" class="on" data-l="all">Todos</button>
-      <button type="button" data-l="en">Inglês</button>
-      <button type="button" data-l="es">Espanhol</button>
-    </div>
+    <select id="stLangSel" aria-label="Filtrar por curso">
+      <option value="all">Todos os cursos</option>
+      <option value="en">Inglês</option>
+      <option value="es">Espanhol</option>
+    </select>
     <details class="h" id="bulkd" style="margin:0"><summary>Liberar lições em lote</summary><div class="row"><label for="bulk">Liberar até a lição</label><input type="number" id="bulk" min="0" max="206" value="12"><span id="bulkstage"></span><button type="button" id="bulkgo">Aplicar a todos os aprovados (Inglês)</button><span class="msg" id="bulkmsg" aria-live="polite"></span></div></details>
   </div>
-  <div class="stf" id="stf" data-noi18n="1"></div>
   <div class="stu-shell">
     <div class="stu-master">
       <div class="tw"><table id="stt" class="stu-list"></table></div>
       <div id="stuEmpty" class="bl-empty" hidden>Nenhum aluno encontrado com esse filtro.</div>
     </div>
-    <div class="stu-detail" id="stuDetail" aria-live="polite"></div>
+    <div class="stu-detail deck-stage" id="stuDetail" aria-live="polite"></div>
   </div>
 </section>
 </div>
@@ -634,7 +634,7 @@ function setStuSub(sp){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('#stuSubTabs button');if(b){setStuSub(b.dataset.sp);return;}
-  const lb=e.target.closest&&e.target.closest('#stLang button');if(lb){STLANG=lb.dataset.l||'all';document.querySelectorAll('#stLang button').forEach(x=>x.classList.toggle('on',x===lb));buildChips();applyF();}
+  /* #stLangSel handled via change event */
 });
 function stuListBase(){return PROFILES.filter(p=>p.status!=='pending'&&!p.is_admin&&(STLANG==='all'||crsOf(p)===STLANG));}
 function applyF(){
@@ -688,7 +688,49 @@ function courseBlock(p){
   });
   return el('label',{style:'display:block;font-size:.88rem;margin:0'},'Curso: ',sel,ok);
 }
-function loadStuAulas(p,host,focusForm){
+let STU_DOCS={},STU_FLIPPED=false,STU_SHOW_DOC={},STU_JUST_STAMPED=false;
+function blRoundStampHTML(p,hasOverdue){
+  const pr=PRIMES[p.id],idle=idleDays(p);
+  let cls='st-ok',top='BRITLAND · ALUNO',mid='REGULAR',bot='EM DIA';
+  if(p.status==='blocked'){cls='st-blocked';top='BRITLAND · ACESSO';mid='BLOQUEADO';bot='SUSPENSO';}
+  else if(hasOverdue){cls='st-overdue';top='BRITLAND · FINANC.';mid='EM ATRASO';bot='PENDÊNCIA';}
+  else if(idle>7){cls='st-idle';top='BRITLAND · FREQ.';mid='AUSENTE';bot=(idle>=999?'SEM ACESSO':idle+' DIAS');}
+  else if(pr){cls='st-prime';top='BRITLAND · PRIME';mid='PRIME ★';bot=(pr.months||12)+' MESES';}
+  const h=String(p.id||'0').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  const corners=[{sx:'18px',sy:'18px',sr:'-14deg'},{sx:'-18px',sy:'18px',sr:'12deg'},{sx:'18px',sy:'-18px',sr:'9deg'},{sx:'-18px',sy:'-18px',sr:'-11deg'}];
+  const pos=corners[h%corners.length];
+  const uid='rs_'+(p.id||'x').replace(/[^a-zA-Z0-9]/g,'')+'_'+Math.random().toString(36).slice(2,6);
+  return '<div class="round-stamp '+cls+(STU_JUST_STAMPED?' just-stamped':'')+'" style="--sx:'+pos.sx+';--sy:'+pos.sy+';--sr:'+pos.sr+';transform:translate('+pos.sx+','+pos.sy+') rotate('+pos.sr+')" aria-hidden="true">'+
+    '<svg viewBox="0 0 100 100"><defs>'+
+    '<path id="'+uid+'t" d="M 16,50 A 34,34 0 1,1 84,50"/>'+
+    '<path id="'+uid+'b" d="M 84,50 A 34,34 0 1,1 16,50"/>'+
+    '</defs>'+
+    '<circle cx="50" cy="50" r="46" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-width="2.4" stroke-dasharray="18 1.4 26 1.1 16 1.6 24 1.2"/>'+
+    '<circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="12 1.2 20 1 16 1.2"/>'+
+    '<text font-family="Courier New,monospace" font-size="7.4" font-weight="900" letter-spacing="1.2" fill="currentColor"><textPath href="#'+uid+'t" startOffset="50%" text-anchor="middle">'+top+'</textPath></text>'+
+    '<text x="50" y="53" text-anchor="middle" font-family="Courier New,monospace" font-size="10.2" font-weight="900" letter-spacing=".8" fill="currentColor">'+mid+'</text>'+
+    '<text font-family="Courier New,monospace" font-size="6.8" font-weight="800" letter-spacing="1" fill="currentColor"><textPath href="#'+uid+'b" startOffset="50%" text-anchor="middle">'+bot+'</textPath></text>'+
+    '</svg></div>';
+}
+function blEmblemHTML(course){
+  const isEs=course==='es';
+  const shield=isEs?'espanol/img/britland-shield.svg':'img/britland-shield.svg';
+  const bSvg='<svg viewBox="0 0 176 26" aria-hidden="true"><text x="88" y="21" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="25" letter-spacing="4.2" fill="currentColor">BRITLAND</text></svg>';
+  const aSvg='<svg viewBox="0 0 132 16" aria-hidden="true"><text x="66" y="13" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="14" letter-spacing="3.5" fill="currentColor">ACADEMY</text></svg>';
+  return '<div class="bl-stamp'+(isEs?' is-es':'')+'" aria-hidden="true"><img class="bl-shield" src="'+shield+'" alt=""><span class="blwm"><span class="blw-b">'+bSvg+'</span><span class="blw-a">'+aSvg+'</span></span></div>';
+}
+function blFitName(layer){
+  if(!layer)return;
+  const h2=layer.querySelector('.bl-dhead-meta h2');
+  const sp=layer.querySelector('.stu-fullname');
+  if(!h2||!sp)return;
+  let maxW=h2.clientWidth-38;
+  if(maxW<90)return;
+  let sz=34;
+  sp.style.fontSize=sz+'px';
+  while(sz>15&&sp.scrollWidth>maxW){sz-=1;sp.style.fontSize=sz+'px';}
+}
+function blRenderAulasPane(p,host,focusForm){
   host.textContent='';
   host.append(el('span',{class:'bl-sk',style:'height:48px;margin:0 0 10px'}),el('span',{class:'bl-sk',style:'height:120px'}));
   const P=q=>Promise.resolve(q).then(r=>r&&!r.error?(r.data||[]):[],()=>[]);
@@ -699,12 +741,13 @@ function loadStuAulas(p,host,focusForm){
   ]).then(([crs,logs,atts])=>{
     if(SEL_STU!==p.id)return;
     host.textContent='';
-    const openCr=crs.filter(c=>!c.made_up_at),doneCr=crs.filter(c=>!!c.made_up_at);
-    const crCard=el('div',{class:'fc full'});
-    crCard.append(el('h4',{},'Reposições ('+openCr.length+' em aberto)'));
-    const fTitle=el('input',{type:'text',placeholder:'Motivo ou aula cancelada (ex.: Aula de terça)',value:'Reposição manual','aria-label':'Motivo da reposição'});
-    const fDate=el('input',{type:'date',value:new Date().toISOString().slice(0,10),'aria-label':'Data da aula original'});
-    const fMsg=el('span',{class:'msg',style:'font-size:.84rem'});
+    const openCr=crs.filter(c=>!c.made_up_at).sort((a,b)=>String(a.cancelled_at||a.class_at||'').localeCompare(String(b.cancelled_at||b.class_at||'')));
+    const doneCr=crs.filter(c=>!!c.made_up_at);
+    const crBand=el('div',{class:'hband'});
+    crBand.append(el('div',{class:'hband-head'},el('span',{},'Fila de Reposições · Prioridade automática na agenda (FIFO) ('+openCr.length+' em aberto)'),el('span',{style:'font-size:.7rem;font-weight:700;color:#6c6251'},'Mais antiga sai primeiro')));
+    const fTitle=el('input',{class:'inp',type:'text',placeholder:'Motivo / aula (ex.: Aula de terça)',value:'Reposição manual','aria-label':'Motivo da reposição',style:'flex:1 1 200px'});
+    const fDate=el('input',{class:'inp',type:'date',value:new Date().toISOString().slice(0,10),'aria-label':'Data da aula original',style:'flex:0 0 148px'});
+    const fMsg=el('span',{class:'msg',style:'font-size:.82rem'});
     const fBtn=el('button',{type:'button'},'+ Lançar reposição');
     fBtn.onclick=async()=>{
       fBtn.disabled=true;fMsg.textContent='Salvando…';fMsg.className='msg';
@@ -712,34 +755,38 @@ function loadStuAulas(p,host,focusForm){
       const r=await sb.from('class_credits').insert({user_id:p.id,title:fTitle.value.trim()||'Reposição manual',class_at:iso,cancelled_at:new Date().toISOString()});
       if(r.error){fBtn.disabled=false;fMsg.textContent='Erro: '+r.error.message;fMsg.className='msg bad';return;}
       PLAN.cr=PLAN.cr||{};PLAN.cr[p.id]=(PLAN.cr[p.id]||0)+1;
-      loadStuAulas(p,host,false);renderStu();
+      blRenderAulasPane(p,host,false);renderStu();
     };
-    const mform=el('div',{class:'stu-mini-form'},fTitle,fDate,fBtn,fMsg);
-    crCard.append(mform);
+    const mform=el('div',{style:'padding:10px 14px;background:rgba(255,253,247,.75);border-bottom:1px solid #d7ccb4;display:flex;flex-wrap:wrap;gap:8px;align-items:center'},fTitle,fDate,fBtn,fMsg);
+    crBand.append(mform);
     if(focusForm)setTimeout(()=>fTitle.focus(),40);
-    if(!openCr.length)crCard.append(el('p',{class:'hint'},'Nenhuma aula a repor em aberto.'));
-    openCr.forEach(c=>{
-      const b=el('button',{type:'button',class:'ghost'},'Marcar como reposta');
+    const listWrap=el('div',{style:'padding:10px 14px'});
+    if(!openCr.length)listWrap.append(el('p',{class:'hint',style:'margin:2px 0'},'Nenhuma aula a repor em aberto.'));
+    openCr.forEach((c,idx)=>{
+      const b=el('button',{type:'button',class:'mini-act',style:'padding:5px 11px;min-height:30px;font-size:.76rem;background:#1d5e2e;border-color:#1d5e2e;color:#fff'},'Dar baixa ✓');
       b.onclick=async()=>{
         b.disabled=true;
         const r=await sb.from('class_credits').update({made_up_at:new Date().toISOString()}).eq('id',c.id);
         if(r.error){b.disabled=false;setMsg('xmsg','Erro ao atualizar reposição: '+r.error.message,'bad');return;}
         if(PLAN.cr&&PLAN.cr[p.id]>0)PLAN.cr[p.id]--;
-        loadStuAulas(p,host,false);renderStu();
+        blRenderAulasPane(p,host,false);renderStu();
       };
-      crCard.append(el('div',{class:'stu-cr-row'},el('div',{},el('b',{},c.title||'Aula a repor'),el('small',{style:'display:block;color:var(--muted)'},'Aula original: '+(c.class_at?fmt(c.class_at):'—')+' · Lançada em '+(c.cancelled_at?fmt(c.cancelled_at):'—'))),b));
+      listWrap.append(el('div',{class:'repo-talon'},
+        el('div',{},el('b',{style:'font-size:.86rem'},(idx===0?'1ª da fila · ':'')+(c.title||'Aula a repor')),el('small',{style:'display:block;color:#6c6251;font-size:.76rem'},'Original: '+(c.class_at?fmt(c.class_at):'—')+' · Lançada em '+(c.cancelled_at?fmt(c.cancelled_at):'—'))),
+        b));
     });
     if(doneCr.length){
       const det=el('details',{class:'h',style:'margin-top:8px'},el('summary',{},'Reposições já cumpridas ('+doneCr.length+')'));
-      doneCr.slice(0,10).forEach(c=>det.append(el('div',{class:'sm',style:'padding:4px 0;color:var(--muted)'},(c.title||'Reposição')+' · reposta em '+fmt(c.made_up_at))));
-      crCard.append(det);
+      doneCr.slice(0,10).forEach(c=>det.append(el('div',{class:'sm',style:'padding:4px 0;color:#6c6251'},(c.title||'Reposição')+' · reposta em '+fmt(c.made_up_at))));
+      listWrap.append(det);
     }
-    host.append(crCard);
+    crBand.append(listWrap);
+    host.append(crBand);
 
-    const logCard=el('div',{class:'fc full'});
-    logCard.append(el('h4',{},'Histórico recente de aulas'));
+    const logBand=el('div',{class:'hband'});
+    logBand.append(el('div',{class:'hband-head'},'Aulas recentes e reposições realizadas'));
     const attBy={};atts.forEach(a=>{if(a.event_key)attBy[a.event_key]=a;});
-    if(!logs.length&&!atts.length){logCard.append(el('p',{class:'bl-empty'},'Nenhum registro de aula encontrado para este aluno.'));}
+    if(!logs.length&&!atts.length){logBand.append(el('p',{class:'bl-empty',style:'margin:12px'},'Nenhum registro de aula encontrado para este aluno.'));}
     else if(logs.length){
       const tb=el('tbody',{});
       const stL={given:'Dada',missed:'Faltou',rescheduled:'Remarcada'};
@@ -755,7 +802,7 @@ function loadStuAulas(p,host,focusForm){
           el('td',{},(l.paragraph?'par. '+l.paragraph:'')+(l.last_word?(l.paragraph?' · ':'')+l.last_word:'')||'—'),
           el('td',{},el('span',{class:'pl '+cls},sit))));
       });
-      logCard.append(el('div',{class:'tw'},el('table',{},th(['Data','Aula','Estágio / Lição','Onde parou','Situação']),tb)));
+      logBand.append(el('div',{class:'tw',style:'margin:0'},el('table',{},th(['Data','Aula','Estágio / Lição','Onde parou','Situação']),tb)));
     }else{
       const tb=el('tbody',{});
       const atL={came:'Presente',late:'Atraso',ns:'Faltou'};
@@ -763,168 +810,570 @@ function loadStuAulas(p,host,focusForm){
         const cls=a.status==='ns'?'bad':a.status==='late'?'wt':'ok';
         tb.append(el('tr',{},el('td',{},a.class_start?fmt(a.class_start):'—'),el('td',{},el('span',{class:'pl '+cls},(atL[a.status]||a.status)+(a.status==='late'&&a.late_min?' ('+a.late_min+' min)':'')))));
       });
-      logCard.append(el('div',{class:'tw'},el('table',{},th(['Data','Presença']),tb)));
+      logBand.append(el('div',{class:'tw',style:'margin:0'},el('table',{},th(['Data','Presença']),tb)));
     }
-    host.append(logCard);
+    host.append(logBand);
   });
 }
-function loadStuPag(p,host){
+function loadStuAulas(p,host,focusForm){blRenderAulasPane(p,host,focusForm);}
+function blRenderPagPane(p,host){
   host.textContent='';
-  const ss=SUBS.filter(x=>x.user_id===p.id),ap=APAY.find(a=>a.user_id===p.id);
-  const topCard=el('div',{class:'fc full'});
-  topCard.append(el('h4',{},'Assinatura e vencimento'));
-  if(ss.length){
-    const s0=ss[0];
-    const sum=el('div',{class:'stu-pay-sum'},
-      el('div',{},el('small',{},'Plano'),el('b',{},s0.plan||'Não informado')),
-      el('div',{},el('small',{},'Valor mensal'),el('b',{},s0.amount!=null?moneyPt(s0.amount,s0.currency):'—')),
-      el('div',{},el('small',{},'Forma de pagamento'),el('b',{},ap?('Débito automático ('+(ap.brand||'cartão')+(ap.last4?' ••'+ap.last4:'')+')'):(s0.pay_method||'Manual'))));
-    topCard.append(sum);
-  }
-  topCard.append(dueBlock(p),el('div',{class:'row',style:'margin-top:12px'},el('a',{class:'btn ghost',href:'payments.html'},'Abrir central de Pagamentos')));
-  host.append(topCard);
+  const ss=SUBS.filter(x=>x.user_id===p.id),ap=APAY.find(a=>a.user_id===p.id),s0=ss[0]||null;
+  const CON=!!(window.ContractAdmin&&ContractAdmin.on());
+  const topBand=el('div',{class:'hband'});
+  topBand.append(el('div',{class:'hband-head'},el('span',{},'Plano, assinatura, contrato, Britland Prime e acesso'),el('a',{class:'mini-act',href:'payments.html'},'Central de Pagamentos ↗')));
+  const grid=el('div',{class:'fin-row-6'});
 
-  const chCard=el('div',{class:'fc full'});
-  chCard.append(el('h4',{},'Mensalidades recentes'));
-  if(!ss.length){chCard.append(el('p',{class:'bl-empty'},'Este aluno não possui assinatura ativa cadastrada em Pagamentos.'));host.append(chCard);return;}
-  const sk=el('span',{class:'bl-sk',style:'height:90px'});chCard.append(sk);host.append(chCard);
+  const cPlan=el('div',{class:'hcell'},
+    el('div',{class:'hcell-top'},el('label',{class:'flab'},'Plano & Valor')),
+    el('strong',{style:'display:block;font-size:.87rem'},s0?(s0.plan||'Assinatura ativa'):'Sem assinatura ativa'),
+    el('small',{style:'color:#6c6251;font-size:.76rem'},s0&&s0.amount!=null?moneyPt(s0.amount,s0.currency)+'/mês':'Configurar em Pagamentos'));
+
+  const cWay=el('div',{class:'hcell'},
+    el('div',{class:'hcell-top'},el('label',{class:'flab'},'Forma')),
+    el('strong',{style:'display:block;font-size:.85rem'},ap?('Débito automático ('+(ap.brand||'cartão')+(ap.last4?' ••'+ap.last4:'')+')'):(s0?(s0.pay_method||'Manual'):'Manual')),
+    el('small',{style:'color:#6c6251;font-size:.75rem'},s0&&s0.due_day?'Vencimento dia '+s0.due_day:'Cobrança mensal'));
+
+  const pixIn=el('input',{class:'inp',type:'text',value:p.pix_key||'',placeholder:'Chave Pix…','aria-label':'Chave Pix de '+(p.name||p.email)});
+  const pixCopy=el('button',{type:'button',class:'mini-act'},'Copiar');
+  pixCopy.onclick=()=>{const v=pixIn.value.trim();if(!v)return;try{navigator.clipboard.writeText(v);}catch(_){}pixCopy.textContent='Copiada!';setTimeout(()=>{pixCopy.textContent='Copiar';},1400);};
+  pixIn.addEventListener('change',()=>{upd(p,{pix_key:pixIn.value.trim()||null},()=>{pixCopy.textContent='Salvo';setTimeout(()=>{pixCopy.textContent='Copiar';},1200);});});
+  const cPix=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Chave Pix'),pixCopy),pixIn);
+
+  const cCon=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Contrato')));
+  if(CON)cCon.append(ContractAdmin.cell({el:el,sb:sb,profile:p,reload:loadProfiles}));
+  else cCon.append(el('small',{style:'color:#6c6251;font-size:.78rem'},'Módulo de contrato inativo'));
+
+  const cPrime=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Britland Prime')),primeCtl(p));
+
+  const blkChk=el('input',{type:'checkbox',checked:p.status==='blocked'});
+  const blkLab=el('label',{class:'blk-chk'+(p.status==='blocked'?' is-blk':''),style:'margin-top:4px',title:'Marque para bloquear o acesso do aluno'},blkChk,' Bloquear aluno');
+  blkChk.addEventListener('change',async()=>{
+    const want=blkChk.checked;
+    if(want&&!(await BL_DLG.confirm('Bloquear o acesso de '+(p.name||p.email)+'?'))){blkChk.checked=false;return;}
+    blkChk.disabled=true;
+    STU_JUST_STAMPED=true;
+    update(p.id,{status:want?'blocked':'approved'}).catch(()=>{blkChk.checked=!want;blkChk.disabled=false;STU_JUST_STAMPED=false;});
+  });
+  const cAcc=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Acesso')),blkLab);
+
+  grid.append(cPlan,cWay,cPix,cCon,cPrime,cAcc);
+  topBand.append(grid);
+  if(ss.length)topBand.append(el('div',{style:'padding:10px 14px;border-top:1px solid #d7ccb4;background:rgba(255,253,247,.6)'},dueBlock(p)));
+  host.append(topBand);
+
+  const chBand=el('div',{class:'hband'});
+  chBand.append(el('div',{class:'hband-head'},'Mensalidades e baixa manual de pagamento'));
+  if(!ss.length){chBand.append(el('p',{class:'bl-empty',style:'margin:12px'},'Este aluno não possui assinatura ativa cadastrada em Pagamentos.'));host.append(chBand);return;}
+  const sk=el('span',{class:'bl-sk',style:'height:90px;margin:12px'});chBand.append(sk);host.append(chBand);
   const ids=ss.map(x=>x.id);
-  sb.from('charges').select('id,due_date,amount,currency,paid_on').in('sub_id',ids).order('due_date',{ascending:false}).limit(18).then(r=>{
+  sb.from('charges').select('id,sub_id,due_date,amount,currency,paid_on').in('sub_id',ids).order('due_date',{ascending:false}).limit(18).then(r=>{
     if(SEL_STU!==p.id)return;
     sk.remove();
     const rows=(r&&!r.error&&r.data)||[];
-    if(!rows.length){chCard.append(el('p',{class:'bl-empty'},'Nenhuma mensalidade gerada para esta assinatura ainda.'));return;}
-    const tod=new Date().toISOString().slice(0,10),tb=el('tbody',{});
+    const tod=new Date().toISOString().slice(0,10);
+    const fDue=el('input',{class:'inp',type:'date',value:tod,'aria-label':'Vencimento / data do pagamento',style:'flex:0 0 148px'});
+    const fAmt=el('input',{class:'inp',type:'number',step:'0.01',value:s0&&s0.amount!=null?String(s0.amount):'','aria-label':'Valor pago',style:'flex:0 0 110px'});
+    const fBtn=el('button',{type:'button'},'+ Registrar pagamento');
+    const fMsg=el('span',{class:'msg',style:'font-size:.82rem'});
+    fBtn.onclick=async()=>{
+      const amt=parseFloat(String(fAmt.value).replace(',','.'));
+      if(isNaN(amt)||amt<=0){fMsg.textContent='Informe um valor válido.';fMsg.className='msg bad';return;}
+      fBtn.disabled=true;fMsg.textContent='Salvando…';fMsg.className='msg';
+      const dt=fDue.value||tod;
+      const ins=await sb.from('charges').insert({sub_id:s0.id,due_date:dt,amount:amt,currency:s0.currency||'BRL',paid_on:dt});
+      if(ins.error){fBtn.disabled=false;fMsg.textContent='Erro: '+ins.error.message;fMsg.className='msg bad';return;}
+      blRenderPagPane(p,host);
+    };
+    chBand.append(el('div',{style:'padding:9px 14px;background:rgba(255,253,247,.75);border-bottom:1px solid #d7ccb4;display:flex;flex-wrap:wrap;gap:8px;align-items:center'},fDue,fAmt,fBtn,fMsg));
+    if(!rows.length){chBand.append(el('p',{class:'bl-empty',style:'margin:12px'},'Nenhuma mensalidade gerada para esta assinatura ainda.'));return;}
+    const tb=el('tbody',{});
     rows.forEach(c=>{
       const st=c.paid_on?el('span',{class:'pl ok'},'Pago em '+brDate(c.paid_on)):(c.due_date<tod?el('span',{class:'pl bad'},'Em atraso'):el('span',{class:'pl wt'},'Em aberto'));
-      tb.append(el('tr',{},el('td',{},brDate(c.due_date)),el('td',{},moneyPt(c.amount,c.currency)),el('td',{},st)));
+      const actBtn=c.paid_on
+        ? el('button',{type:'button',class:'mini-act',onclick:async()=>{actBtn.disabled=true;const q=await sb.from('charges').update({paid_on:null}).eq('id',c.id);if(q.error){actBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Desfazer')
+        : el('button',{type:'button',class:'mini-act',style:'background:#1d5e2e;border-color:#1d5e2e;color:#fff',onclick:async()=>{actBtn.disabled=true;const q=await sb.from('charges').update({paid_on:tod}).eq('id',c.id);if(q.error){actBtn.disabled=false;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}blRenderPagPane(p,host);}},'Marcar pago ✓');
+      tb.append(el('tr',{},el('td',{},brDate(c.due_date)),el('td',{},moneyPt(c.amount,c.currency)),el('td',{},st),el('td',{class:'c'},actBtn)));
     });
-    chCard.append(el('div',{class:'tw'},el('table',{},th(['Vencimento','Valor','Situação']),tb)));
-  },()=>{sk.remove();chCard.append(el('p',{class:'hint'},'Não foi possível carregar as mensalidades.'));});
+    chBand.append(el('div',{class:'tw',style:'margin:0'},el('table',{},th(['Vencimento','Valor','Situação','Ação']),tb)));
+  },()=>{sk.remove();chBand.append(el('p',{class:'hint',style:'margin:12px'},'Não foi possível carregar as mensalidades.'));});
 }
+function loadStuPag(p,host){blRenderPagPane(p,host);}
 function primeCtl(p){
-  const w=el('div',{style:'display:flex;flex-direction:column;gap:8px'}),pr=PRIMES[p.id];
-  if(pr){w.append(el('div',{},'Prime de '+pr.months+' meses, desde '+pr.since_year+', até '+String(pr.ends_at||'').split('-').reverse().join('/')+(pr.via==='avista'?' · à vista':' · cartão')));
-    const b=el('button',{type:'button',class:'ghost'},'Encerrar Prime');
+  const w=el('div',{style:'display:flex;flex-direction:column;gap:6px'}),pr=PRIMES[p.id];
+  if(pr){
+    w.append(el('small',{style:'color:#1c1b18;font-size:.79rem'},'Prime '+pr.months+' meses (até '+String(pr.ends_at||'').split('-').reverse().join('/')+')'));
+    const b=el('button',{type:'button',class:'mini-act',style:'align-self:flex-start'},'Encerrar Prime');
     b.addEventListener('click',async()=>{if(!(await BL_DLG.confirm('Encerrar o Britland Prime deste aluno? O valor da mensalidade não muda sozinho.',{title:'Britland Prime'})))return;
-      b.disabled=true;await sb.from('prime').update({status:'released'}).eq('user_id',p.id);await loadProfiles();});w.append(b);}
-  else{w.append(el('div',{class:'hint'},'Para quem pagou 6 ou 12 meses à vista fora do app (transferência, Wise, Revolut). Quem paga à vista no app já entra sozinho.'));
-    const r=el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
-    [6,12].forEach(m=>{const b=el('button',{type:'button',class:'ghost'},'Conceder Prime de '+m+' meses (à vista)');
+      b.disabled=true;await sb.from('prime').update({status:'released'}).eq('user_id',p.id);await loadProfiles();});
+    w.append(b);
+  }else{
+    w.append(el('small',{style:'color:#6c6251;font-size:.77rem'},'Sem Prime ativo'));
+    const r=el('div',{style:'display:flex;gap:5px;flex-wrap:wrap'});
+    [6,12].forEach(m=>{
+      const b=el('button',{type:'button',class:'mini-act'},'+ Prime '+m+'m');
       b.addEventListener('click',async()=>{if(!(await BL_DLG.confirm('Conceder o Britland Prime de '+m+' meses (à vista) a '+(p.name||'este aluno')+'?',{title:'Britland Prime'})))return;
-        b.disabled=true;const q=await sb.rpc('prime_grant',{p_uid:p.id,p_months:m});if(q.error){BL_DLG.alert('Não foi possível conceder agora.');b.disabled=false;return;}await loadProfiles();});r.append(b);});w.append(r);}
-  return w;}
-function renderStuDetail(p,opts){
-  opts=opts||{};
-  const det=$('stuDetail');if(!det)return;
-  det.textContent='';
-  if(!p){det.append(el('p',{class:'bl-empty'},'Selecione um aluno na lista ao lado para abrir o perfil completo.'));return;}
-  const CON=!!(window.ContractAdmin&&ContractAdmin.on());
-  const gst=parseInt(($('xst')||{}).value,10)||1;
-  const sst=EXS[p.id]||curStgOf(p)||gst;
-  const nInp=el('input',{type:'number',min:'0',max:String(MAXC[crsOf(p)]),value:String(p.lessons_upto),'aria-label':'Liberado até a lição, '+p.name,style:'width:96px'});
+        b.disabled=true;const q=await sb.rpc('prime_grant',{p_uid:p.id,p_months:m});if(q.error){BL_DLG.alert('Não foi possível conceder agora.');b.disabled=false;return;}await loadProfiles();});
+      r.append(b);
+    });
+    w.append(r);
+  }
+  return w;
+}
+function blPopulateBackFace(p,st,backEl){
+  backEl.textContent='';
+  const crs=crsOf(p),stgName=SW(crs),reg=String(PROFILES.filter(x=>x.status!=='pending'&&!x.is_admin).findIndex(x=>x.id===p.id)+1).padStart(4,'0');
+  const res=XRES.find(x=>x.user_id===p.id&&x.stage===st);
+  const topMeta=el('div',{class:'ficha-meta-top'},
+    el('span',{},'Verso da Ficha · exam_results · Reg. #'+reg),
+    el('button',{type:'button',class:'mini-act',onclick:()=>{STU_FLIPPED=false;const l=document.querySelector('#stuDetail .stu-card-layer:not(.under-card):not(.prev-card)');if(l)l.classList.remove('is-flipped');}},'↺ Voltar à frente da ficha'));
+  backEl.append(topMeta);
+
+  const hd=el('div',{class:'bl-dhead',style:'padding-bottom:10px;margin-bottom:12px'});
+  const edTag=res&&res.edition?' ('+(res.edition==='2nd'?'2ª ed.':'3ª ed.')+')':'';
+  const hdLeft=el('div',{class:'bl-dhead-left'},
+    el('div',{class:'photo-frame',style:'width:52px;height:52px'},avThumb(p,{value:String(p.lessons_upto||0),addEventListener:()=>{}})),
+    el('div',{class:'bl-dhead-meta'},
+      el('span',{class:'ficha-name-label'},'Avaliação oficial · '+stgName+' '+st+edTag+' · '+(crs==='es'?'Espanhol':'Inglês')),
+      el('h2',{style:'font-size:1.4rem'},el('span',{class:'stu-fullname'},p.name||'(sem nome)'))));
+  hd.append(hdLeft);
+
+  if(!res||!res.submitted_at){
+    hd.append(el('span',{class:'pl wt'},res?'Prova em andamento':'Aguardando realização'));
+    backEl.append(hd);
+    const empty=el('div',{class:'hband'},
+      el('div',{class:'hband-head'},'Nenhuma nota finalizada ainda para '+stgName+' '+st),
+      el('div',{style:'padding:14px;font-size:.86rem;color:#6c6251'},'Quando o aluno concluir a prova do '+stgName+' '+st+', todas as notas, o carimbo oficial em caneta Bic, a conversa oral, o ditado e os erros aparecerão aqui.'));
+    backEl.append(empty);
+    return;
+  }
+
+  const sc=Object.assign({},res.scores||{}),mx=Object.assign({},res.maxes||{});
+  const c=BL_EXAM.compose(sc,mx,res.oral,crs),oralT=BL_EXAM.oralTot(res.oral);
+  const passed=c.ok;
+  const rgs=el('div',{class:'round-grade-stamp '+(passed?'pass':'fail')},
+    el('div',{class:'rgs-inner'},
+      el('span',{class:'rgs-status'},passed?'APROVADO':'REPROVADO'),
+      el('div',{class:'rgs-box'},
+        el('span',{class:'rgs-box-lab'},'Nota oficial'),
+        el('span',{class:'rgs-bic'},BL_EXAM.fmt(c.T)+'/'+c.M+' ('+c.pct+'%)'),
+        el('span',{class:'rgs-bic-sub'},oralT.done?'Oral: '+oralT.s+'/15':'Oral pend.')),
+      el('span',{class:'rgs-foot'},'Britland · '+fmt(res.submitted_at))));
+  rgs.insertAdjacentHTML('afterbegin','<svg class="rgs-ring" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="50" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="2.6" stroke-dasharray="22 1.5 34 1.1 18 1.8 28 1.2"/><circle cx="54" cy="54" r="44.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="16 1.2 26 1 20 1.4"/></svg>');
+  hd.append(rgs);
+  backEl.append(hd);
+
+  const scBand=el('div',{class:'hband'});
+  const saveScBtn=el('button',{type:'button',class:'mini-act',style:'background:var(--bl-navy);border-color:var(--bl-navy);color:#fff;padding:3px 11px'},'Salvar notas');
+  scBand.append(el('div',{class:'hband-head'},el('span',{},'Pontuação oficial ('+c.M+' pts · mín. '+BL_EXAM.fmt(c.min)+') · Enviada em '+fmt(res.submitted_at)),saveScBtn));
+  const scRow=el('div',{class:'hband-row',style:'grid-template-columns:repeat(auto-fit,minmax(125px,1fr))'});
+  const scoreInputs={};
+  c.rows.forEach(r=>{
+    const inp=el('input',{class:'inp',type:'number',step:'0.5',min:'0',max:String(r.m),value:String(r.s),'aria-label':'Nota de '+r.label});
+    scoreInputs[r.id]={inp,max:r.m};
+    scRow.append(el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},r.label+' (0–'+r.m+')')),inp));
+  });
+  saveScBtn.onclick=async()=>{
+    saveScBtn.disabled=true;
+    const ns=Object.assign({},res.scores||{});
+    for(const [k,obj] of Object.entries(scoreInputs)){
+      let v=parseFloat(String(obj.inp.value).replace(',','.'));
+      if(isNaN(v)||v<0)v=0;if(v>obj.max)v=obj.max;
+      ns[k]=v;
+    }
+    const q=await sb.from('exam_results').update({scores:ns}).eq('user_id',p.id).eq('stage',st);
+    saveScBtn.disabled=false;
+    if(q.error){setMsg('xmsg','Erro ao salvar notas: '+q.error.message,'bad');return;}
+    res.scores=ns;setMsg('xmsg','Notas atualizadas com sucesso.','ok');blPopulateBackFace(p,st,backEl);
+  };
+  scBand.append(scRow);
+  backEl.append(scBand);
+
+  const relBand=el('div',{class:'hband'});
+  relBand.append(el('div',{class:'hband-head'},'Liberação da nota (score_visible) e certificado'));
+  const relBody=el('div',{style:'padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between'});
+  const swVis=el('input',{type:'checkbox',checked:!!res.score_visible});
+  swVis.addEventListener('change',async()=>{
+    const on=swVis.checked,nrev=Object.values(res.review||{}).reduce((s,l)=>s+(l||[]).length,0);
+    if(on&&nrev&&!(await BL_DLG.confirm('Ainda há '+nrev+' resposta(s) para você revisar. Liberar a nota assim mesmo?'))){swVis.checked=!on;return;}
+    const q=await sb.from('exam_results').update({score_visible:on}).eq('user_id',p.id).eq('stage',st);
+    if(q.error){swVis.checked=!on;setMsg('xmsg','Erro: '+q.error.message,'bad');return;}
+    res.score_visible=on;
+    if(on&&BL_EXAM.compose(res.scores,res.maxes,res.oral,crs).ok)nextTab(p,st);
+    loadExams();
+  });
+  const cert=certOf(p.id,st);
+  const certBtn=CERT_OK?el('button',{type:'button',class:'mini-act',style:'padding:5px 12px;min-height:32px',onclick:()=>certDialog(p,st,xChecks(p.id,st),res,cert)},cert&&!cert.revoked?'★ Certificado emitido ('+cert.id+')':'★ Emitir certificado'):null;
+  const fullExBtn=el('button',{type:'button',class:'mini-act',style:'padding:5px 12px;min-height:32px',onclick:()=>showExam(p,st)},'Abrir na aba Exames ↗');
+  relBody.append(el('div',{style:'display:flex;align-items:center;gap:10px'},el('label',{class:'sw-pill'},swVis,el('span',{})),el('span',{style:'font-size:.82rem;font-weight:700'},res.score_visible?'Nota visível para o aluno':'Nota oculta para o aluno')),el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},certBtn,fullExBtn));
+  relBand.append(relBody);
+  backEl.append(relBand);
+
+  const oralBand=el('div',{class:'hband'});
+  oralBand.append(el('div',{class:'hband-head'},'Conversa oral · 3 perguntas do sistema'));
+  const oralBody=el('div',{style:'padding:10px 14px'});
+  oralBand.append(oralBody);
+  backEl.append(oralBand);
+  if(window.BL_ORAL)xOralCard(p,st,res,oralBody);
+  else oralBody.append(el('p',{class:'hint'},'Módulo oral indisponível.'));
+
+  const detBand=el('div',{class:'hband'});
+  detBand.append(el('div',{class:'hband-head'},'Ditado e questões que o aluno errou'));
+  const detBody=el('div',{style:'padding:10px 14px'},el('span',{class:'bl-sk',style:'height:60px'}));
+  detBand.append(detBody);
+  backEl.append(detBand);
+  (async()=>{
+    const ed=res.edition||'3rd',kc=crs+st+ed;
+    if(!XKEY[kc]){let kq=sb.course(crs).from('exam_keys').select('keys').eq('stage',st);if(crs==='en')kq=kq.eq('edition',ed);const k=await kq.maybeSingle();if(k&&k.data)XKEY[kc]=k.data.keys;}
+    if(!XQ[kc]){let dq=sb.course(crs).from('exam_defs').select('items').eq('stage',st);if(crs==='en')dq=dq.eq('edition',ed);const dd=await dq.maybeSingle();const m={};((dd&&dd.data&&dd.data.items&&dd.data.items.parts)||[]).forEach(x=>{const o={};(x.items||[]).forEach(it=>{o[it.n]=it;});m[x.id]=o;});XQ[kc]=m;}
+    detBody.textContent='';
+    if(!XKEY[kc]){detBody.append(el('p',{class:'hint'},'Gabarito não encontrado para esta edição.'));return;}
+    const K={};XKEY[kc].parts.forEach(x=>{K[x.id]=x;});const Q=XQ[kc]||{},A=res.answers||{};
+    if(K.dictation){
+      const d=xdiff(K.dictation.text,A.dictation||'');
+      const p1=el('p',{style:'line-height:1.9;margin:4px 0 8px'});
+      d.parts.forEach(x=>{if(x[0]==='ok')p1.append(x[1]+' ');
+        else if(x[0]==='sub'){p1.append(el('span',{style:'background:var(--bad-bg);color:var(--bad);font-weight:700;padding:0 3px'},x[1]),el('span',{style:'color:var(--ok);font-weight:700'},'['+x[2]+'] '));}
+        else if(x[0]==='ins')p1.append(el('span',{style:'background:var(--bad-bg);color:var(--bad);text-decoration:line-through;padding:0 3px'},x[1]),' ');
+        else p1.append(el('span',{style:'color:var(--ok);font-weight:700'},'['+x[1]+'] '));});
+      detBody.append(el('div',{style:'margin-bottom:12px'},el('b',{style:'font-size:.82rem'},'Ditado ('+d.mistakes+' erro(s) · '+(sc.dictation||0)+'/'+(mx.dictation||0)+')'),p1,
+        el('div',{class:'dq dq-ok'},el('h5',{},'Ditado correto'),el('p',{},K.dictation.text)),
+        el('div',{class:'dq dq-al'},el('h5',{},'Aluno escreveu'),el('p',{},A.dictation||'(em branco)'))));
+    }
+    const wrongRows=[];
+    ['yesno','oral','mc'].forEach(id=>{if(!K[id])return;const qs=Q[id]||{};
+      const qtxt=n=>{const it=qs[n];return it?(it.q||''):((K[id].teacher&&K[id].teacher[n])||'');};
+      const otxt=(n,v)=>{const it=qs[n];return it&&it.opts&&v&&it.opts[String(v).toLowerCase()]?String(v)+' – '+it.opts[String(v).toLowerCase()]:(v||'');};
+      Object.keys(K[id].keys).sort((a,b)=>a-b).forEach(n=>{
+        const got=(A[id]||{})[n],blank=!got||got==='?',ok=got&&got.toLowerCase()===K[id].keys[n].toLowerCase();
+        if(!ok)wrongRows.push(el('tr',{},el('td',{},({yesno:'Sim/Não',oral:'Oral',mc:'Múlt. escolha'})[id]),el('td',{class:'c'},n),el('td',{},qtxt(n)||'—'),el('td',{},blank?'(em branco)':(id==='mc'?otxt(n,got):got)),el('td',{},id==='mc'?otxt(n,K[id].keys[n]):K[id].keys[n])));
+      });
+    });
+    if(wrongRows.length){
+      const tb=el('tbody',{},wrongRows);
+      detBody.append(el('b',{style:'font-size:.82rem;display:block;margin:8px 0 4px'},'Questões que o aluno errou ('+wrongRows.length+')'),el('div',{class:'tw',style:'margin:0'},el('table',{},th(['Seção','#','Pergunta','Aluno respondeu','Certo']),tb)));
+    }else{
+      detBody.append(el('p',{style:'color:var(--ok);font-weight:700;margin:4px 0'},'Tudo certo nas questões objetivas!'));
+    }
+  })();
+}
+
+function blBuildCardLayer(p,isUnder){
+  const list=PROFILES.filter(x=>x.status!=='pending'&&!x.is_admin);
+  const reg=String(Math.max(1,list.findIndex(x=>x.id===p.id)+1)).padStart(4,'0');
+  const crs=crsOf(p),stgName=SW(crs),sst=EXS[p.id]||curStgOf(p);
+  const E=ends(crs),a=sst>1?E[sst-2]+1:1,b=E[sst-1]||MAXC[crs],up=p.lessons_upto||0;
+  const pct=Math.max(0,Math.min(100,Math.round((up-a+1)/(b-a+1)*100)));
+  const d=idleDays(p),idleTxt=d===0?'Hoje':d===1?'Ontem':d>=999?'Nunca estudou':'Há '+d+' dias';
+  const crCount=(PLAN.cr||{})[p.id]||0;
+  const ss=SUBS.filter(x=>x.user_id===p.id),s0=ss[0]||null;
+  const tz=window.NextClass&&NextClass.tzTag(p.tz,Date.now());
+  const layer=el('div',{class:'stu-card-layer'+(isUnder?' under-card':'')+(crs==='es'?' is-es':'')});
+  const flipper=el('div',{class:'card-flipper'});
+  const front=el('div',{class:'card-face-front'});
+  const back=el('div',{class:'card-face-back'});
+  flipper.append(front,back);
+  layer.append(flipper);
+
+  if(isUnder){
+    const hd=el('div',{class:'bl-dhead'},
+      el('div',{class:'bl-dhead-left'},
+        el('div',{class:'photo-frame'},avThumb(p,{value:String(up),addEventListener:()=>{}})),
+        el('div',{class:'bl-dhead-meta'},
+          el('span',{class:'ficha-name-label'},'Nome completo do aluno'),
+          el('h2',{},el('span',{class:'stu-fullname'},p.name||'(sem nome)')))),
+      blEmblemHTML(crs));
+    front.append(hd,el('div',{class:'under-peek-bar'},el('span',{},'Próxima ficha · Reg. #'+reg+' · '+(p.name||p.email)),el('span',{},'Clique ou arraste ↗')));
+    return layer;
+  }
+
+  const flipBtn=el('button',{type:'button',class:'mini-act',onclick:()=>{STU_FLIPPED=true;blPopulateBackFace(p,EXS[p.id]||curStgOf(p),back);layer.classList.add('is-flipped');}},'↻ Verso da ficha');
+  front.append(el('div',{class:'ficha-meta-top'},el('span',{},'Ficha Escolar Britland Academy · Reg. #'+reg),flipBtn));
+
+  const nInp=el('input',{class:'inp',type:'number',min:'0',max:String(MAXC[crs]),value:String(up),'aria-label':'Liberado até a lição, '+p.name,style:'width:84px'});
   const okS=el('span',{class:'sv'});let tm=null;
-  const sv=()=>{const v=clampN(nInp.value,crsOf(p));if(v===p.lessons_upto)return;upd(p,{lessons_upto:v},()=>{okTag(okS);renderStu();});};
+  const sv=()=>{const v=clampN(nInp.value,crs);if(v===p.lessons_upto)return;upd(p,{lessons_upto:v},()=>{okTag(okS);renderStu();});};
   nInp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(sv,700);});
   nInp.addEventListener('change',()=>{clearTimeout(tm);sv();});
 
-  const backBtn=el('button',{type:'button',class:'ghost stu-back-mob',onclick:()=>{const m=document.querySelector('.stu-master');if(m)m.scrollIntoView({behavior:'smooth',block:'start'});}},'← Voltar à lista de alunos');
-  const tz=window.NextClass&&NextClass.tzTag(p.tz,Date.now());
-  const head=el('div',{class:'stu-dhead'},
-    avThumb(p,nInp),
-    el('div',{class:'stu-dhead-meta'},
-      el('h3',{},flg(p),p.name||'(sem nome)',el('span',{class:'crs-tag '+crsOf(p)},crsOf(p)==='es'?'Espanhol':'Inglês'),p.status==='approved'?el('span',{class:'st approved'},'Ativo'):el('span',{class:'st '+p.status},STATUS[p.status])),
-      el('small',{},p.email+(p.display_name?' · Apelido: '+p.display_name:'')+(tz?' · Fuso: '+tz.city+' ('+tz.diff+')':''))));
+  const photoBox=el('div',{class:'photo-frame'},avThumb(p,nInp));
+  photoBox.insertAdjacentHTML('beforeend',blRoundStampHTML(p,false));
 
-  /* Barra de ações rápidas */
-  const qacts=el('div',{class:'stu-qacts'});
-  if(window.NextClass&&NextClass.zoom){
-    qacts.append(el('a',{class:'btn',href:NextClass.zoom,target:'_blank',rel:'noopener'},qIco('<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="7" width="12" height="10" rx="2"/>'),'Abrir sala (Zoom)'));
-  }
-  const shName=PLAN.links[p.id];
-  if(shName&&PLAN.sid){
-    const gid=(PLAN.gids||{})[shName];
-    qacts.append(el('a',{class:'btn ghost',href:'https://docs.google.com/spreadsheets/d/'+PLAN.sid+'/edit'+(gid?'#gid='+gid:''),target:'_blank',rel:'noopener'},qIco('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>'),'Abrir planilha'));
-  }
-  const btnRepo=el('button',{type:'button',class:'ghost',onclick:()=>{pick('aulas',true);}},qIco('<path d="M12 5v14M5 12h14"/>'),'Lançar reposição');
-  const btnStage=el('button',{type:'button',class:'ghost',onclick:()=>{pick('prog');setTimeout(()=>nInp.focus(),40);}},qIco('<path d="M4 19h16M7 15l3-3 3 2 5-6"/>'),'Ajustar Estágio / Lição');
-  const btnPay=el('a',{class:'btn ghost',href:'payments.html'},qIco('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'),'Pagamentos');
-  qacts.append(btnRepo,btnStage,btnPay);
-
-  const fc=(t,...k)=>el('div',{class:'fc'},el('h4',{},t),...k);
-  const fcFull=(t,...k)=>el('div',{class:'fc full'},el('h4',{},t),...k);
-
-  /* Sub-aba 1: Dados e Plano */
-  const pDados=el('div',{class:'stu-dp','data-p':'dados'});
-  const blk=p.status==='blocked';
-  const accRow=swRow('Acesso ativo',!blk,false,blk?'Aluno bloqueado':'Desligar bloqueia o acesso do aluno imediatamente',on=>on?(update(p.id,{status:'approved'}),undefined):BL_DLG.confirm('Bloquear o acesso de '+(p.name||p.email)+'?').then(k=>k?(update(p.id,{status:'blocked'}),undefined):false));
-  pDados.append(
-    fc('Cadastro e curso',nameBlock(p),p.display_name?el('div',{style:'margin-top:8px'},el('button',{type:'button',class:'ghost',onclick:async()=>{if(await BL_DLG.confirm('Remover o apelido "'+p.display_name+'" de '+(p.name||p.email)+'?'))upd(p,{display_name:null,display_name_at:null},()=>renderStu());}},'Remover apelido')):null,el('div',{style:'margin-top:10px;padding-top:10px;border-top:1px solid var(--line)'},courseBlock(p))),
-    fc('Turma e WhatsApp',el('div',{style:'display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center'},turmaBlock(p),waBlock(p)),pauseBlock(p)),
-    fcFull('Planilha de aulas',planBlock(p)),
-    fc('Acesso à plataforma',accRow),
-    CON?fc('Contrato',ContractAdmin.cell({el:el,sb:sb,profile:p,reload:loadProfiles})):null,
-    fc('Britland Prime',primeCtl(p))
-  );
-
-  /* Sub-aba 2: Progresso e Estágios */
-  const pProg=el('div',{class:'stu-dp','data-p':'prog'});
-  const autoOk=el('span',{class:'sv',style:'margin-left:8px'});
-  const planRow=swRow('Liberação automática pela planilha',p.auto_release!==false,false,'Libera automaticamente até a lição atual na planilha'+(p.lessons_auto!=null?' (lição '+p.lessons_auto+')':' (sem dados)'),on=>{upd(p,{auto_release:on},()=>okTag(autoOk));},true);
-  planRow.append(autoOk);
-  const limBox=el('div',{class:'row',style:'margin:4px 0 10px'},el('label',{},'Liberado até a lição'),nInp,stageSel(nInp,crsOf(p)),okS);
-  pProg.append(fcFull('Liberação de lições e início',limBox,el('div',{style:'margin:6px 0 8px'},startBlock(p)),planRow));
-
-  const stgHost=el('div',{class:'fc full'});
-  const exWrap=el('div',{});
-  const renderStageExam=stNum=>{
-    EXS[p.id]=stNum;
-    exWrap.textContent='';
-    if(!XOK){exWrap.append(el('p',{class:'hint'},'Provas indisponíveis no momento.'));return;}
-    const ex=examCard(p,stNum);
-    exWrap.append(el('h4',{style:'margin:12px 0 6px'},SW(crsOf(p))+' '+stNum+' · Prova, passagem e certificado'),ex.info,...ex.rows,ex.acts);
+  const nameSpan=el('span',{class:'stu-fullname',title:p.name||''},p.name||'(sem nome)');
+  const penBtn=el('button',{type:'button',class:'edit-pen',title:'Editar nome (certificado)','aria-label':'Editar nome'},'');
+  penBtn.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const h2=el('h2',{},nameSpan,penBtn);
+  penBtn.onclick=()=>{
+    const inpN=el('input',{class:'inp',type:'text',value:p.name||'',style:'flex:1;min-width:140px;font-family:Courier New,monospace;font-weight:900;font-size:1.1rem'});
+    const bSave=el('button',{type:'button',class:'mini-act',style:'background:var(--bl-navy);color:#fff;padding:4px 10px'},'Salvar');
+    const bCancel=el('button',{type:'button',class:'mini-act'},'Cancelar');
+    h2.replaceChildren(inpN,bSave,bCancel);
+    inpN.focus();inpN.select();
+    bCancel.onclick=()=>renderStuDetail(p,{animate:false});
+    bSave.onclick=async()=>{
+      const nv=inpN.value.trim().replace(/\s+/g,' ');if(!nv||nv===p.name){bCancel.onclick();return;}
+      if(!(await BL_DLG.confirm('Trocar o nome de cadastro para "'+nv+'"? Os certificados já emitidos também serão atualizados.',{danger:false,title:'Trocar nome',ok:'Trocar',cancel:'Cancelar'})))return;
+      bSave.disabled=true;const r=await sb.from('profiles').update({name:nv}).eq('id',p.id);
+      if(r.error){bSave.disabled=false;setMsg('xmsg','Erro: '+r.error.message,'bad');return;}
+      try{await sb.from('certificates').update({student_name:nv}).eq('user_id',p.id);}catch(_){}
+      p.name=nv;renderStu();
+    };
   };
-  stgHost.append(el('h4',{},crsOf(p)==='es'?'Etapas (1 a 6)':'Estágios (1 a 12)'));
-  const grid=el('div',{class:'stu-stg-grid'});
-  for(let i=1;i<=XST[crsOf(p)].length;i++){
-    const k=XOK?exStat(p.id,i):'none';
-    const b=el('button',{type:'button',class:'sd '+k+(i===sst?' cur':''),title:SW(crsOf(p))+' '+i+(k==='cert'?' · certificado':k==='done'?' · concluída':k==='prog'?' · em andamento':k==='rel'?' · liberada':' · sem prova liberada'),'aria-label':SW(crsOf(p))+' '+i,
-      onclick:()=>{grid.querySelectorAll('.sd').forEach((x,j)=>x.classList.toggle('cur',j+1===i));renderStageExam(i);}},k==='cert'?'★ '+i:String(i));
-    grid.append(b);
+  const dhead=el('div',{class:'bl-dhead'},
+    el('div',{class:'bl-dhead-left'},photoBox,
+      el('div',{class:'bl-dhead-meta'},
+        el('span',{class:'ficha-name-label'},'Nome completo do aluno'),
+        h2,
+        el('div',{class:'bl-dhead-sub'},el('small',{},'Fuso: '+(tz?tz.city+' ('+tz.diff+')':(p.tz||'São Paulo (local)')))))),
+    blEmblemHTML(crs));
+  front.append(dhead);
+
+  front.append(el('div',{class:'kpi-strip'},
+    el('div',{class:'kpi'},el('label',{},stgName+' atual'),el('strong',{},stgName+' '+sst+' · Lição '+up),el('div',{class:'pbar'},el('i',{style:'width:'+pct+'%'}))),
+    el('div',{class:'kpi'},el('label',{},'Atividade no app'),el('strong',{style:d>7?'color:#9c2a22':''},idleTxt),el('small',{},'Última prática registrada')),
+    el('div',{class:'kpi'},el('label',{},'Aulas a repor'),el('strong',{},crCount===0?'Em dia':crCount+(crCount===1?' aula':' aulas')),el('small',{},crCount>0?'Gerenciar em Aulas':'Sem pendências')),
+    el('div',{class:'kpi'},el('label',{},'Plano & Financeiro'),el('strong',{},s0&&s0.amount!=null?moneyPt(s0.amount,s0.currency):'—'),el('small',{},s0?(s0.plan||'Assinatura'):'Sem assinatura'))));
+
+  const tabBar=el('div',{class:'bl-dtabs',role:'tablist','aria-label':'Seções da ficha do aluno'});
+  const pDados=el('div',{class:'stu-dp'});
+  const pProg=el('div',{class:'stu-dp'});
+  const pAulas=el('div',{class:'stu-dp'});
+  const pPag=el('div',{class:'stu-dp'});
+  let aulasLoaded=false,pagLoaded=false;
+
+  const docObj=STU_DOCS[p.id]||{doc_type:'CPF',doc_number:''};
+  const docTypeSel=el('select',{class:'sel','aria-label':'Tipo de documento'},['CPF','Passaporte','NIF','PPS / Outro'].map(t=>el('option',{value:t},t)));
+  docTypeSel.value=docObj.doc_type||'CPF';
+  const showDoc=!!STU_SHOW_DOC[p.id];
+  const docInp=el('input',{class:'inp',type:showDoc?'text':'password',value:docObj.doc_number||'',placeholder:'Número…','aria-label':'Número do documento'});
+  const docToggle=el('button',{type:'button',class:'mini-act'},showDoc?'Ocultar':'Ver');
+  docToggle.onclick=()=>{STU_SHOW_DOC[p.id]=!STU_SHOW_DOC[p.id];renderStuDetail(p,{animate:false});};
+  const saveDoc=()=>sb.from('student_private_docs').upsert({user_id:p.id,doc_type:docTypeSel.value,doc_number:docInp.value.trim()||null,updated_at:new Date().toISOString()}).then(()=>{STU_DOCS[p.id]={doc_type:docTypeSel.value,doc_number:docInp.value.trim()};},()=>{});
+  docTypeSel.addEventListener('change',saveDoc);
+  docInp.addEventListener('change',saveDoc);
+  if(!STU_DOCS[p.id]){
+    sb.from('student_private_docs').select('doc_type,doc_number').eq('user_id',p.id).maybeSingle().then(r=>{
+      if(r&&r.data){STU_DOCS[p.id]=r.data;docTypeSel.value=r.data.doc_type||'CPF';docInp.value=r.data.doc_number||'';}
+    },()=>{});
   }
-  const leg=el('div',{class:'stu-legend'},
-    el('span',{},el('i',{}),'Sem prova'),
-    el('span',{},el('i',{class:'l-rel'}),'Liberada'),
-    el('span',{},el('i',{class:'l-prog'}),'Em andamento'),
-    el('span',{},el('i',{class:'l-done'}),'Concluída'),
-    el('span',{},el('i',{class:'l-cert'}),'Certificado'));
-  stgHost.append(grid,leg,exWrap);
-  renderStageExam(sst);
-  pProg.append(stgHost);
 
-  /* Sub-aba 3: Aulas e Reposições (lazy) */
-  const pAulas=el('div',{class:'stu-dp','data-p':'aulas'});
-  let aulasLoaded=false;
+  const emailCopy=el('button',{type:'button',class:'mini-act'},'Copiar');
+  emailCopy.onclick=()=>{try{navigator.clipboard.writeText(p.email||'');}catch(_){}emailCopy.textContent='Copiado!';setTimeout(()=>{emailCopy.textContent='Copiar';},1400);};
+  const phoneInp=el('input',{class:'inp',type:'text',value:p.phone||'',placeholder:'+55 11 99999-9999','aria-label':'WhatsApp / Telefone'});
+  phoneInp.addEventListener('change',()=>upd(p,{phone:phoneInp.value.trim()||null},()=>{}));
+  const waBtn=el('a',{class:'mini-act',target:'_blank',rel:'noopener',href:'https://wa.me/'+String(p.phone||'').replace(/\D/g,'')},'Abrir ↗');
+  const cityInp=el('input',{class:'inp',type:'text',value:p.city||'',placeholder:'Cidade, País','aria-label':'Cidade / País'});
+  cityInp.addEventListener('change',()=>upd(p,{city:cityInp.value.trim()||null},()=>{}));
 
-  /* Sub-aba 4: Pagamentos (lazy) */
-  const pPag=el('div',{class:'stu-dp','data-p':'pag'});
-  let pagLoaded=false;
+  const igInp=el('input',{class:'inp',type:'text',value:p.instagram||'',placeholder:'@usuario'});
+  igInp.addEventListener('change',()=>upd(p,{instagram:igInp.value.trim()||null},()=>{}));
+  const liInp=el('input',{class:'inp',type:'text',value:p.linkedin||'',placeholder:'linkedin.com/in/...'});
+  liInp.addEventListener('change',()=>upd(p,{linkedin:liInp.value.trim()||null},()=>{}));
+  const othInp=el('input',{class:'inp',type:'text',value:p.other_social||'',placeholder:'TikTok / X / Site'});
+  othInp.addEventListener('change',()=>upd(p,{other_social:othInp.value.trim()||null},()=>{}));
+  const bdInp=el('input',{class:'inp',type:'date',value:p.birthday?String(p.birthday).slice(0,10):''});
+  bdInp.addEventListener('change',()=>upd(p,{birthday:bdInp.value||null},()=>{}));
 
-  const tabs=el('div',{class:'stu-dtabs',role:'tablist','aria-label':'Seções do aluno'});
+  pDados.append(
+    el('div',{class:'hband'},
+      el('div',{class:'hband-head'},'Contato, localização e documento'),
+      el('div',{class:'hband-row'},
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'E-mail de acesso'),emailCopy),el('input',{class:'inp',type:'text',value:p.email||'',readOnly:true})),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'WhatsApp / Telefone'),waBtn),phoneInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Cidade / País')),cityInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Documento (CPF / Pass.)'),docToggle),el('div',{class:'doc-pair'},docTypeSel,docInp)))),
+    el('div',{class:'hband'},
+      el('div',{class:'hband-head'},'Redes sociais e aniversário'),
+      el('div',{class:'hband-row'},
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Instagram')),igInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'LinkedIn')),liInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Outra rede')),othInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Aniversário')),bdInp))));
+
+  const crsSel=courseBlock(p).querySelector('select');crsSel.className='sel';
+  const grpSel=turmaBlock(p).querySelector('select');grpSel.className='sel';
+  const names=Object.keys(PLAN.tabs),curSh=PLAN.links[p.id]||'',curCol=PLAN.cols[p.id]||'';
+  const shSel=el('select',{class:'sel','aria-label':'Planilha de aulas'});
+  const colSel=el('select',{class:'sel','aria-label':'Aluno na planilha'});
+  const fillSel=(sel,vals,curV,empty)=>{sel.textContent='';sel.append(el('option',{value:''},empty));const all=vals.slice();if(curV&&all.indexOf(curV)<0)all.unshift(curV);all.forEach(v=>sel.append(el('option',{value:v},v)));sel.value=curV||'';};
+  fillSel(shSel,names,curSh,'— sem planilha —');
+  fillSel(colSel,PLAN.tabs[curSh]||[],curCol,'individual (sem turma)');
+  const shOpen=el('a',{class:'mini-act',target:'_blank',rel:'noopener'},'Abrir ↗');
+  const syncShOpen=()=>{const v=shSel.value,g=(PLAN.gids||{})[v];if(v&&PLAN.sid){shOpen.href='https://docs.google.com/spreadsheets/d/'+PLAN.sid+'/edit'+(g?'#gid='+g:'');shOpen.hidden=false;}else shOpen.hidden=true;};
+  syncShOpen();
+  const saveSh=()=>{const v=shSel.value.trim();const q=v?sb.from('plan_links').upsert({user_id:p.id,sheet_name:v,student_col:colSel.value.trim()||null}):sb.from('plan_links').delete().eq('user_id',p.id);
+    q.then(r=>{if(!r.error){PLAN.links[p.id]=v;PLAN.cols[p.id]=v?colSel.value:'';syncShOpen();}});};
+  shSel.addEventListener('change',()=>{fillSel(colSel,PLAN.tabs[shSel.value]||[],'','individual (sem turma)');saveSh();});
+  colSel.addEventListener('change',saveSh);
+
+  const todayISO=new Date().toISOString().slice(0,10);
+  const wChk=el('input',{type:'checkbox',checked:!(p.confirm_paused_until&&String(p.confirm_paused_until)>=todayISO)});
+  const wLab=el('span',{style:'font-size:.78rem;font-weight:700'},wChk.checked?'Ativa':'Pausada');
+  wChk.addEventListener('change',()=>{const plus=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().slice(0,10);};const v=wChk.checked?null:plus(14);upd(p,{confirm_paused_until:v},()=>{wLab.textContent=wChk.checked?'Ativa':'Pausada';});});
+  const aChk=el('input',{type:'checkbox',checked:p.auto_release!==false});
+  const aLab=el('span',{style:'font-size:.78rem;font-weight:700'},aChk.checked?'Ativa':'Manual');
+  aChk.addEventListener('change',()=>{upd(p,{auto_release:aChk.checked},()=>{aLab.textContent=aChk.checked?'Ativa':'Manual';});});
+
+  const bandAcad1=el('div',{class:'hband'},
+    el('div',{class:'hband-head'},'Curso, grupo, planilha, confirmação semanal e liberação'),
+    el('div',{class:'acad-row-6'},
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Curso')),crsSel),
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Grupo / Turma')),grpSel),
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Planilha de Aulas'),shOpen),shSel),
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Aluno')),colSel),
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Confirmação semanal')),el('div',{style:'display:flex;align-items:center;gap:8px;margin-top:4px'},el('label',{class:'sw-pill'},wChk,el('span',{})),wLab)),
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Liberação automática')),el('div',{style:'display:flex;align-items:center;gap:8px;margin-top:4px'},el('label',{class:'sw-pill'},aChk,el('span',{})),aLab))));
+
+  const stgGrid=el('div',{class:'stg-grid'});
+  for(let i=1;i<=XST[crs].length;i++){
+    const k=XOK?exStat(p.id,i):'none';
+    const b=el('button',{type:'button',class:'stg-pill '+k+(i===sst?' cur':''),onclick:()=>{EXS[p.id]=i;renderStuDetail(p,{animate:false});}},k==='cert'?'★ '+i:String(i));
+    stgGrid.append(b);
+  }
+  const stgActs=el('div',{class:'acad-acts'});
+  const exObj=XOK?examCard(p,sst):null;
+  const btnUnlock=el('button',{type:'button',class:'ghost',onclick:async()=>{
+    const un=XUN.find(x=>x.user_id===p.id&&x.stage===sst);
+    if(un){await sb.from('stage_unlock').delete().eq('user_id',p.id).eq('stage',sst);loadExams();return;}
+    if(!(await BL_DLG.confirm('Liberar '+stgName+' '+(sst+1)+' para '+p.name+', ignorando a trava d'+(crs==='es'?'a Etapa ':'o Estágio ')+sst+'?')))return;
+    await sb.from('stage_unlock').insert({user_id:p.id,stage:sst});loadExams();
+  }},(XUN.find(x=>x.user_id===p.id&&x.stage===sst))?'Passagem liberada ✓':'Liberar');
+  const btnExam=el('button',{type:'button',class:'ghost',onclick:()=>{
+    const res=XRES.find(x=>x.user_id===p.id&&x.stage===sst);
+    if(res&&res.submitted_at){STU_FLIPPED=true;blPopulateBackFace(p,sst,back);layer.classList.add('is-flipped');return;}
+    if(exObj&&exObj.liberar)exObj.liberar();
+  }},'Prova');
+  const btnTab=el('button',{type:'button',class:'ghost',onclick:()=>nextTab(p,sst)},'Criar aba');
+  const btnRes=el('button',{type:'button',onclick:()=>{STU_FLIPPED=true;blPopulateBackFace(p,sst,back);layer.classList.add('is-flipped');}},'Ver resultados');
+  stgActs.append(btnUnlock,btnExam,btnTab,btnRes);
+
+  const bandAcad2=el('div',{class:'hband'},
+    el('div',{class:'hband-head'},el('span',{},(crs==='es'?'Etapas (1 a 6)':'Estágios (1 a 12)')+' · '+stgName+' '+sst),el('div',{style:'display:flex;align-items:center;gap:8px'},el('span',{style:'font-size:.72rem;text-transform:none'},'Liberado até:'),nInp,okS)),
+    el('div',{style:'padding:12px 14px'},stgGrid,stgActs));
+  pProg.append(bandAcad1,bandAcad2);
+
   const panes={dados:pDados,prog:pProg,aulas:pAulas,pag:pPag};
   const pick=(k,focusRepo)=>{
     DTAB[p.id]=k;
-    tabs.querySelectorAll('.dtab').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
+    tabBar.querySelectorAll('.bl-dtab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
     Object.keys(panes).forEach(x=>panes[x].classList.toggle('on',x===k));
-    if(k==='aulas'&&(!aulasLoaded||focusRepo)){aulasLoaded=true;loadStuAulas(p,pAulas,!!focusRepo);}
-    if(k==='pag'&&!pagLoaded){pagLoaded=true;loadStuPag(p,pPag);}
+    if(k==='aulas'&&(!aulasLoaded||focusRepo)){aulasLoaded=true;blRenderAulasPane(p,pAulas,!!focusRepo);}
+    if(k==='pag'&&!pagLoaded){pagLoaded=true;blRenderPagPane(p,pPag);}
   };
-  [['dados','Dados e Plano'],['prog','Progresso e Estágios'],['aulas','Aulas e Reposições'],['pag','Pagamentos']].forEach(([k,t])=>{
-    tabs.append(el('button',{type:'button',class:'dtab',role:'tab','data-k':k,onclick:()=>pick(k)},t));
+  [['dados','Dados'],['prog','Acadêmico'],['aulas','Aulas'],['pag','Financeiro']].forEach(([k,t])=>{
+    const b=el('button',{type:'button',class:'bl-dtab',role:'tab','data-k':k,onclick:()=>pick(k)},t);
+    if(k==='aulas'&&crCount>0)b.append(el('span',{class:'tab-badge'},String(crCount)));
+    tabBar.append(b);
   });
 
-  det.append(backBtn,head,qacts,tabs,pDados,pProg,pAulas,pPag);
-  pick(opts.tab||DTAB[p.id]||'dados',!!opts.focusRepo);
+  front.append(tabBar,pDados,pProg,pAulas,pPag);
+  pick(DTAB[p.id]||'dados',false);
+  if(STU_FLIPPED){blPopulateBackFace(p,sst,back);layer.classList.add('is-flipped');}
+  return layer;
+}
+function blNextStu(curId){
+  const rows=[...document.querySelectorAll('#stt tr.sr')].filter(r=>!r.hidden).map(r=>r.dataset.id);
+  if(rows.length<2)return null;
+  const idx=rows.indexOf(curId);
+  if(idx<0)return PROFILES.find(x=>x.id===rows[0])||null;
+  return PROFILES.find(x=>x.id===rows[(idx+1)%rows.length])||null;
+}
+function blPrevStu(curId){
+  const rows=[...document.querySelectorAll('#stt tr.sr')].filter(r=>!r.hidden).map(r=>r.dataset.id);
+  if(rows.length<2)return null;
+  const idx=rows.indexOf(curId);
+  if(idx<0)return PROFILES.find(x=>x.id===rows[0])||null;
+  return PROFILES.find(x=>x.id===rows[(idx-1+rows.length)%rows.length])||null;
+}
+function blAttachDrag(layer,p){
+  let pid=null,sx=0,sy=0,dx=0,dy=0,t0=0,drag=false;
+  const skip='input,select,textarea,button,a,label,.bl-dtab,.stg-pill,.edit-pen';
+  layer.addEventListener('pointerdown',e=>{
+    if(STU_FLIPPED)return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.target.closest&&e.target.closest(skip))return;
+    if(!blNextStu(p.id))return;
+    pid=e.pointerId;sx=e.clientX;sy=e.clientY;dx=0;dy=0;t0=Date.now();drag=false;
+  });
+  layer.addEventListener('pointermove',e=>{
+    if(pid===null||e.pointerId!==pid)return;
+    dx=e.clientX-sx;dy=e.clientY-sy;
+    if(!drag){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){pid=null;return;}
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.15){
+        drag=true;layer.classList.add('is-dragging');
+        try{layer.setPointerCapture(pid);}catch(_){}
+      }else return;
+    }
+    layer.style.transform='translate3d('+dx+'px,'+(dy*0.12).toFixed(1)+'px,0) rotate('+(dx*0.026).toFixed(2)+'deg)';
+    layer.style.opacity=String(Math.max(0.45,1-Math.abs(dx)/540));
+  });
+  const end=e=>{
+    if(pid===null||e.pointerId!==pid)return;
+    const was=drag,fdx=dx,dt=Date.now()-t0;
+    pid=null;drag=false;
+    try{if(layer.hasPointerCapture(e.pointerId))layer.releasePointerCapture(e.pointerId);}catch(_){}
+    if(!was)return;
+    layer.classList.remove('is-dragging');
+    const commit=Math.abs(fdx)>85||(Math.abs(fdx)>40&&dt<220);
+    if(commit){
+      const tgt=fdx>0?blNextStu(p.id):blPrevStu(p.id);
+      if(tgt&&tgt.id!==p.id){
+        SEL_STU=tgt.id;STU_FLIPPED=false;
+        document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===tgt.id));
+        renderStuDetail(tgt,{animate:true,swipeDir:fdx>0?1:-1});
+        return;
+      }
+    }
+    layer.style.transition='transform .26s cubic-bezier(.22,1,.36,1),opacity .26s ease';
+    layer.style.transform='translate3d(0,0,0) rotate(0deg)';layer.style.opacity='1';
+    setTimeout(()=>{layer.style.transition='';layer.style.transform='';layer.style.opacity='';},270);
+  };
+  layer.addEventListener('pointerup',end);
+  layer.addEventListener('pointercancel',end);
+}
+function renderStuDetail(p,opts){
+  opts=opts||{};
+  const stage=$('stuDetail');if(!stage)return;
+  if(!p){stage.textContent='';stage.append(el('p',{class:'bl-empty'},'Selecione um aluno na lista ao lado para abrir a ficha.'));return;}
+  const animate=opts.animate!==false&&!STU_JUST_STAMPED;
+  const oldLayer=stage.querySelector('.stu-card-layer:not(.prev-card):not(.under-card)');
+  stage.querySelectorAll('.under-card').forEach(n=>n.remove());
+  const newLayer=blBuildCardLayer(p,false);
+  blAttachDrag(newLayer,p);
+  const nxt=blNextStu(p.id);
+  const underLayer=nxt?blBuildCardLayer(nxt,true):null;
+  if(underLayer){
+    underLayer.addEventListener('click',()=>{
+      SEL_STU=nxt.id;STU_FLIPPED=false;
+      document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===nxt.id));
+      renderStuDetail(nxt,{animate:true,fromUnder:true});
+    });
+  }
+  if(animate&&oldLayer&&oldLayer.dataset.uid!==p.id){
+    stage.querySelectorAll('.prev-card').forEach(n=>n.remove());
+    oldLayer.classList.remove('enter-over','reveal-under','is-dragging');
+    oldLayer.classList.add('prev-card');
+    if(opts.swipeDir){
+      oldLayer.style.animation='none';
+      oldLayer.style.transition='transform .28s cubic-bezier(.22,.84,.28,1),opacity .28s ease';
+      requestAnimationFrame(()=>{oldLayer.style.transform='translate3d('+(opts.swipeDir*420)+'px,16px,0) rotate('+(opts.swipeDir*11)+'deg)';oldLayer.style.opacity='0';});
+    }else{
+      oldLayer.classList.add('exit-over');
+    }
+    if(opts.fromUnder)newLayer.classList.add('reveal-under');
+    else newLayer.classList.add('enter-over');
+    if(underLayer)stage.append(underLayer);
+    stage.append(newLayer);
+    setTimeout(()=>{oldLayer.remove();},opts.swipeDir?320:380);
+  }else{
+    stage.textContent='';
+    if(underLayer)stage.append(underLayer);
+    stage.append(newLayer);
+  }
+  newLayer.dataset.uid=p.id;
+  STU_JUST_STAMPED=false;
+  requestAnimationFrame(()=>{blFitName(newLayer);if(underLayer)blFitName(underLayer);});
 }
 function renderStu(){
   const t=$('stt');if(!t)return;
@@ -933,22 +1382,26 @@ function renderStu(){
   const tb=el('tbody',{});
   if(!list.length)tb.append(el('tr',{},el('td',{},'Nenhum aluno cadastrado ainda.')));
   list.forEach(p=>{
-    const sst=EXS[p.id]||curStgOf(p);
+    const sst=EXS[p.id]||curStgOf(p),crs=crsOf(p),d=idleDays(p),crCount=(PLAN.cr||{})[p.id]||0;
     const dummyN={value:String(p.lessons_upto||0),addEventListener:()=>{}};
-    const crCount=(PLAN.cr||{})[p.id]||0;
-    const tr=el('tr',{class:'sr'+(SEL_STU===p.id?' sel':''),tabindex:'0','data-id':p.id,'data-l':crsOf(p),'data-st':p.status||'approved','data-d':String(idleDays(p)),'data-c':String(crCount),'data-q':((p.name||'')+' '+(p.email||'')).toLowerCase()},
+    let alertBadge=null;
+    if(p.status==='blocked')alertBadge=el('span',{class:'bd bad'},'Bloqueado');
+    else if(crCount>0)alertBadge=el('span',{class:'bd warn'},crCount+' rep.');
+    else if(d>7&&d<999)alertBadge=el('span',{class:'bd bad'},d+'d sem');
+    const tr=el('tr',{class:'sr'+(SEL_STU===p.id?' sel':''),tabindex:'0','data-id':p.id,'data-l':crs,'data-st':p.status||'approved','data-d':String(d),'data-c':String(crCount),'data-q':((p.name||'')+' '+(p.email||'')).toLowerCase()},
       el('td',{},
         el('div',{class:'stu-row-top'},
           avThumb(p,dummyN),
           el('div',{class:'stu-row-info'},
-            el('b',{},flg(p),p.name||'(sem nome)',el('span',{class:'crs-tag '+crsOf(p)},crsOf(p)==='es'?'ES':'EN'),(PRIMES[p.id]&&window.Prime?Prime.mini(PRIMES[p.id].months,PRIMES[p.id].since_year):null),p.status==='approved'?null:el('span',{class:'st '+p.status},STATUS[p.status])),
-            el('small',{},p.email))),
-        stuMeta(p,sst),
-        crCount?el('div',{class:'stu-row-badges'},el('span',{class:'bd warn'},crCount+(crCount===1?' aula a repor':' aulas a repor'))):null));
+            el('b',{},flg(p),p.name||'(sem nome)',el('span',{class:'crs-tag '+crs},crs==='es'?'ES':'EN')))),
+        el('div',{class:'stu-row-sub'},el('span',{},SW(crs)+' '+sst),alertBadge)));
     const select=()=>{
-      SEL_STU=p.id;
+      if(SEL_STU===p.id)return;
+      const nxt=blNextStu(SEL_STU);
+      const fromUnder=!!(nxt&&nxt.id===p.id);
+      SEL_STU=p.id;STU_FLIPPED=false;
       document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===p.id));
-      renderStuDetail(p);
+      renderStuDetail(p,{animate:true,fromUnder:fromUnder});
       if(MOB()){const d=$('stuDetail');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}
     };
     tr.addEventListener('click',select);
@@ -958,9 +1411,14 @@ function renderStu(){
   t.replaceChildren(el('thead',{},el('tr',{},el('th',{scope:'col'},'Alunos'))),tb);
   buildChips();
   const selP=list.find(p=>p.id===SEL_STU)||null;
-  renderStuDetail(selP);
+  renderStuDetail(selP,{animate:false});
   applyF();
 }
+(function(){
+  const sel=$('stLangSel');
+  if(sel)sel.addEventListener('change',()=>{STLANG=sel.value||'all';buildChips();applyF();});
+})();
+
 $('bulkstage').append(stageSel($('bulk')));
 $('bulkgo').addEventListener('click',()=>{
   const n=clampN($('bulk').value);
