@@ -181,9 +181,13 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 .cvstrip button[aria-current="true"]{border-color:#c9a13b;transform:scale(1.06)}
 .cvstrip button:disabled{opacity:.28;filter:grayscale(1);cursor:not-allowed}
 .fadeout .cvbig img,.fadeout #out{opacity:0}
+.cvbig img.cv-swap{opacity:0;transform:scale(.95) translateY(4px)}
+#out{transition:opacity .22s ease}
+#out.book-loading{opacity:.38;pointer-events:none}
+#out.book-enter{opacity:0}
 @media(max-width:999px){.covers{display:flex;gap:16px;align-items:center}.cvbig{margin:0;flex:none}.cvbig img{width:110px}.cvstrip{flex:1 1 150px;min-width:150px}}
 @media(max-width:420px){.cvbig img{width:84px}.cvstrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.cvbig img,.cvstrip button{transition:none}}
+@media(prefers-reduced-motion:reduce){.cvbig img,.cvstrip button,#out{transition:none}}
 .stage{max-width:720px}
 @media (min-width:1000px){
 .stage{max-width:none;display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 32px;align-items:start}
@@ -325,8 +329,72 @@ function renderText(id,box0){
 }
 const stSel=document.getElementById('st'),lsSel=document.getElementById('ls'),out=document.getElementById('out'),ttl=document.getElementById('ttl');
 const prevs=[document.getElementById('prev'),document.getElementById('prev2')],nexts=[document.getElementById('next'),document.getElementById('next2')];
-const CS=window.CALLAN_STAGE||1,CT=STAGES.find(t=>t.n===CS)||STAGES[0],LO=CT.from,HI=Math.min(CT.to,UPTO);
-STAGES.filter(t=>t.n===CT.n).forEach(t=>stSel.append(el('option',{value:String(t.n)},'Stage '+t.n)));
+const CS=window.CALLAN_STAGE||1;
+let CT=STAGES.find(t=>t.n===CS)||STAGES[0],LO=CT.from,HI=Math.min(CT.to,UPTO);
+STAGES.forEach(t=>stSel.append(el('option',{value:String(t.n)},'Stage '+t.n)));
+stSel.value=String(CT.n);
+const loadedStages=new Set([CT.n]),stagePromises={};
+let switchSeq=0,coverTimer=null;
+function ensureStage(t){
+  if(loadedStages.has(t.n))return Promise.resolve();
+  if(stagePromises[t.n])return stagePromises[t.n];
+  const hi=Math.min(t.to,UPTO);
+  stagePromises[t.n]=Gate.sb.from('content').select('lesson,body').eq('kind','text').gte('lesson',t.from).lte('lesson',hi).order('lesson',{ascending:true}).then(r=>{
+    if(r.error)throw r.error;
+    window.LESSON_TEXT=window.LESSON_TEXT||{};
+    (r.data||[]).forEach(x=>{window.LESSON_TEXT[x.lesson]=x.body;});
+    loadedStages.add(t.n);
+  }).catch(err=>{delete stagePromises[t.n];throw err;});
+  return stagePromises[t.n];
+}
+function swapCover(stageNum){
+  const img=document.getElementById('cvbig'),strip=document.getElementById('cvstrip');
+  if(!img||!strip)return;
+  strip.querySelectorAll('button[data-stage]').forEach(btn=>{
+    if(+btn.dataset.stage===stageNum)btn.setAttribute('aria-current','true');
+    else btn.removeAttribute('aria-current');
+  });
+  const nextSrc='img/covers/cover-'+stageNum+'.png';
+  const nextAlt="Student's Book · Stage "+stageNum;
+  if(img.getAttribute('src')===nextSrc)return;
+  if(coverTimer){clearTimeout(coverTimer);coverTimer=null;}
+  const pre=new Image();pre.src=nextSrc;
+  img.classList.add('cv-swap');
+  const finish=()=>{
+    img.src=nextSrc;img.alt=nextAlt;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{img.classList.remove('cv-swap');}));
+  };
+  coverTimer=setTimeout(()=>{
+    coverTimer=null;
+    if(pre.complete)finish();
+    else{pre.onload=finish;pre.onerror=finish;}
+  },130);
+}
+function switchStage(t){
+  const st=STAGES.find(x=>x.n===t.n);
+  if(!st||st.n===CT.n)return;
+  const seq=++switchSeq;
+  const wasLoaded=loadedStages.has(st.n);
+  swapCover(st.n);
+  out.classList.add('book-loading');
+  const waitMin=wasLoaded?new Promise(res=>setTimeout(res,110)):Promise.resolve();
+  Promise.all([ensureStage(st),waitMin]).then(()=>{
+    if(seq!==switchSeq)return;
+    CT=st;LO=CT.from;HI=Math.min(CT.to,UPTO);
+    window.CALLAN_STAGE=CT.n;
+    try{localStorage.setItem('callan-stage',String(CT.n));}catch(e){}
+    try{const u=new URL(location.href);if(u.searchParams.has('stage')){u.searchParams.delete('stage');history.replaceState(null,'',u.toString());}}catch(e){}
+    out.classList.remove('book-loading');
+    out.classList.add('book-enter');
+    show(LO,true);
+    if(window.scrollY>220)window.scrollTo({top:0,behavior:'smooth'});
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{out.classList.remove('book-enter');}));
+  }).catch(()=>{
+    if(seq!==switchSeq)return;
+    out.classList.remove('book-loading');
+    swapCover(CT.n);
+  });
+}
 /* ---- covers: big cover of this Stage + strip of all 12 ---- */
 (function(){
   const img=document.getElementById('cvbig'),strip=document.getElementById('cvstrip');
@@ -336,14 +404,10 @@ STAGES.filter(t=>t.n===CT.n).forEach(t=>stSel.append(el('option',{value:String(t
     strip.append(el('button',{type:'button','aria-label':'Business',title:'Business','aria-current':'true'},el('img',{src:'img/covers/business.png',alt:'',width:'60',height:'85'})));
     return;}
   img.src='img/covers/cover-'+CT.n+'.png';img.alt="Student's Book · Stage "+CT.n;img.height=Math.round(150*1.42);
-  const full=ALL.find(t=>t.n===CT.n);
   ALL.forEach(t=>{
     const open=t.from<=UPTO;
-    const b=el('button',{type:'button','aria-label':'Stage '+t.n+(open?'':' (locked)'),title:'Stage '+t.n,disabled:!open,'aria-current':t.n===CT.n?'true':null,onclick:()=>{
-      if(t.n===CT.n)return;
-      document.body.classList.add('fadeout');
-      setTimeout(()=>{try{localStorage.setItem('callan-stage',String(t.n));}catch(e){}
-        try{const u=new URL(location.href);u.searchParams.delete('stage');location.href=u.toString();}catch(e){location.reload();}},230);
+    const b=el('button',{type:'button','data-stage':String(t.n),'aria-label':'Stage '+t.n+(open?'':' (locked)'),title:'Stage '+t.n,disabled:!open,'aria-current':t.n===CT.n?'true':null,onclick:()=>{
+      switchStage(t);
     }},el('img',{src:'img/covers/cover-'+t.n+'.png',alt:'',width:'60',height:'85'}));
     strip.append(b);
   });
@@ -385,6 +449,7 @@ function rvApply(){
 }
 function show(id,noscroll){
   cur=id;const t=stageOf(id),n=t.n;
+  if(!BUS&&t.n!==CT.n){CT=t;LO=CT.from;HI=Math.min(CT.to,UPTO);window.CALLAN_STAGE=CT.n;try{localStorage.setItem('callan-stage',String(CT.n));}catch(e){}swapCover(CT.n);}
   stSel.value=String(n);fillLessons(n);lsSel.value=String(id);
   ttl.textContent=(BUS?'Business · ':'')+'Lesson '+id;
   out.textContent='';
