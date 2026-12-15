@@ -6,7 +6,7 @@ if(window.ClassDay)return;
 var ES=/\/espanol\//.test(location.pathname),L=ES?1:0;
 var RM=false;try{RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}
 var TX={
- next:['YOUR NEXT CLASS','TU PRÓXIMA CLASE'],stopped:['WHERE YOU STOPPED','DONDE TE QUEDASTE'],stopT:['Last paragraph and last word of the previous class','Último párrafo y última palabra de la clase anterior'],study:['WHAT WE WILL STUDY','LO QUE ESTUDIAREMOS'],rev:['Revision','Repaso'],revT:['The 10 paragraphs before your last word','Los 10 párrafos antes de tu última palabra'],newl:['New','Nuevo'],lesson:['Lesson','Lección'],prep:['PREPARE BEFORE CLASS','PREPÁRATE ANTES DE LA CLASE'],readL:['Read Lesson','Lee la lección'],audio:['Listen to the audio','Escucha el audio'],lchk:['Lesson Check','Lesson Check'],join:['Join the class','Entrar a la clase'],today:['Today','Hoy'],tmrw:['Tomorrow','Mañana'],
+ next:['YOUR NEXT CLASS','TU PRÓXIMA CLASE'],stopped:['WHERE YOU STOPPED','DONDE TE QUEDASTE'],stopT:['Last paragraph and last word of the previous class','Último párrafo y última palabra de la clase anterior'],study:['WHAT WE WILL STUDY','LO QUE ESTUDIAREMOS'],rev:['Revision','Repaso'],revT:['The 10 paragraphs before your last word','Los 10 párrafos antes de tu última palabra'],newl:['New','Nuevo'],lesson:['Lesson','Lección'],prep:['PREPARE BEFORE CLASS','PREPÁRATE ANTES DE LA CLASE'],readL:['Read Lesson','Lee la lección'],audio:['Listen to the audio','Escucha el audio'],lchk:['Lesson Check','Lesson Check'],join:['Join the class','Entrar a la clase'],today:['Today','Hoy'],tmrw:['Tomorrow','Mañana'],wup:['2-min Warm-up with Leo','Calentamiento de 2 min con Leo'],wupS:['Practise 3 quick review questions before class','Practica 3 preguntas rápidas de repaso antes de clase'],
  mkc:['to make up','por reponer'],
  tag:['YOUR CLASS TODAY','TU CLASE DE HOY'],studied:['WHAT WE STUDIED','LO QUE ESTUDIAMOS'],listen:['LISTEN AT HOME','ESCUCHA EN CASA'],
  btn:['I have a suggestion','Tengo una sugerencia'],forx:['For','Para'],par:['Par.','Párr.'],cls:['Class','Clase'],stage:['Stage','Etapa'],
@@ -35,6 +35,7 @@ var IC={
  ck:'<svg class="i" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>',
  star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z"/></svg>',
  coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5M10.2 11h2.6a1 1 0 010 2h-2"/></svg>',
+ bolt:'<svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
  bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/><path d="M12 8v3M10.5 9.5H13.5" stroke-width="1.6"/></svg>'};
 var CSS='.cd{position:relative;overflow:hidden;margin:0 0 14px;padding:20px;border:1px solid var(--line,#32457a);border-radius:16px;background:#1a2a52;color:#f3f4f6;isolation:isolate}'+
 '.cd *{box-sizing:border-box}.cd svg.i,.cdsheet svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}'+
@@ -235,6 +236,7 @@ function preTop(p){
  else h+='<div class="xact"></div>';
  if(p.L){var tk=function(ic,tt,sm,hr){return '<a class="song" href="'+hr+'"><span class="ic2">'+ic+'</span><span><b>'+tt+'</b><small>'+sm+'</small></span></a>';},NM={lc:t('lchk'),gr:'Grammar',wb:'Workbook'},IK={lc:IC.ckb,gr:IC.activity,wb:IC.bk};
   if(p.task&&window.TaskCard){h+='<div class="sec" data-noi18n="1">'+TaskCard.html(p.task)+'</div>';try{TaskCard.inCard();}catch(e){}}
+  h+='<div class="sec"><a class="song" href="'+(ES?'../':'')+'leo.html?mode=warmup"><span class="ic2">'+IC.bolt+'</span><span><b>'+t('wup')+'</b><small>'+t('wupS')+'</small></span></a></div>';
   h+='<div class="sec xs">'+(p.todo&&p.todo.length?'<div class="k">'+(ES?'EJERCICIOS PARA TI':'EXERCISES FOR YOU')+'</div>':'')+'<div class="xau"></div>';
   if(p.todo&&p.todo.length)p.todo.forEach(function(x){h+=tk(IK[x.k],NM[x.k]+' · '+t('lesson')+' '+x.n,x.miss?(ES?'Clase perdida':'Missed class'):x.redo?(ES?'Repítelo':'Do it again'):'',x.h);});
   h+='</div>';}

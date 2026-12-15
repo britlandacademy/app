@@ -172,6 +172,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     }).catch(function(){});}catch(e){}
   })();
   try{Gate.once('exam_release',function(){return Gate.sb.from('exam_release').select('stage');}).then(function(r){if(r&&!r.error&&r.data&&r.data.length)document.getElementById("examCard").style.display="";});}catch(e){}
+  try{Gate.once('leo_unread',function(){return Gate.sb.from('faq_questions').select('id').eq('kind','professor').eq('status','respondida').order('id',{ascending:false}).limit(10);}).then(function(r){var d=(r&&!r.error&&r.data)||[];if(!d.length)return;var s=[];try{s=JSON.parse(localStorage.getItem('leo-seen-team')||'[]');}catch(e){}if(d.some(function(x){return s.indexOf(x.id)<0;})){var b=document.getElementById('leoBadge');if(b)b.hidden=false;}}).catch(function(){});}catch(e){}
   var bz=(ctx.profile&&ctx.profile.is_admin)?17:((ctx.profile&&ctx.profile.business_upto)||0);
   if((ctx.upto||0)<1&&bz>0){Array.prototype.forEach.call(document.querySelectorAll('a.card'),function(a){var hh=a.getAttribute('href')||'';if(/^(lessons|check|exercises)\.html$/.test(hh))a.setAttribute('href',hh+'?course=business');});}
   var upto=ctx.upto||0,best={};

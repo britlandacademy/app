@@ -23,14 +23,21 @@ function corsHeaders(req: Request): Record<string, string> {
 }
 
 const FREE_TUTOR_LIMIT = 5;
-const FREE_TUTOR_MODES = new Set(["duvida"]);
+const EXPLAIN_LIMIT = 15;
+const WARMUP_LIMIT = 12;
+const FREE_TUTOR_MODES = new Set(["duvida", "warmup"]);
+const CHAT_MODES = ["duvida", "conversa", "corrigir", "objetivo"];
 const ES_UNITS: Array<{ unit_number: number; title: string }> = [{"unit_number": 1, "title": "Masculino, femenino (1)"}, {"unit_number": 2, "title": "Masculino, femenino (2)"}, {"unit_number": 3, "title": "Singular, plural"}, {"unit_number": 4, "title": "El artículo indeterminado"}, {"unit_number": 5, "title": "Ausencia de artículo"}, {"unit_number": 6, "title": "El artículo determinado"}, {"unit_number": 7, "title": "Contraste entre el artículo determinado y el indeterminado"}, {"unit_number": 8, "title": "El artículo determinado con nombres propios"}, {"unit_number": 9, "title": "El artículo determinado con expresiones de tiempo y de cantidad"}, {"unit_number": 10, "title": "Otros usos del artículo determinado"}, {"unit_number": 11, "title": "Omisión del nombre"}, {"unit_number": 12, "title": "Demostrativos"}, {"unit_number": 13, "title": "Adjetivos calificativos"}, {"unit_number": 14, "title": "Adjetivos de nacionalidad"}, {"unit_number": 15, "title": "Forma comparativa de los adjetivos (1)"}, {"unit_number": 16, "title": "Forma comparativa de los adjetivos (2)"}, {"unit_number": 17, "title": "Superlativo"}, {"unit_number": 18, "title": "Posesivos (1)"}, {"unit_number": 19, "title": "Posesivos (2)"}, {"unit_number": 20, "title": "Indefinidos (1)"}, {"unit_number": 21, "title": "Indefinidos (2)"}, {"unit_number": 22, "title": "Indefinidos (3)"}, {"unit_number": 23, "title": "Indefinidos (4)"}, {"unit_number": 24, "title": "Comparación con nombres"}, {"unit_number": 25, "title": "Números cardinales (1)"}, {"unit_number": 26, "title": "Números cardinales (2)"}, {"unit_number": 27, "title": "Números ordinales"}, {"unit_number": 28, "title": "Relativos (1)"}, {"unit_number": 29, "title": "Relativos (2)"}, {"unit_number": 30, "title": "Interrogativos (1)"}, {"unit_number": 31, "title": "Interrogativos (2)"}, {"unit_number": 32, "title": "Interrogativos (3)"}, {"unit_number": 33, "title": "Exclamativos"}, {"unit_number": 34, "title": "Pronombres personales de sujeto"}, {"unit_number": 35, "title": "Pronombres personales de complemento directo"}, {"unit_number": 36, "title": "Pronombres personales de complemento indirecto"}, {"unit_number": 37, "title": "Pronombres de complemento indirecto y directo"}, {"unit_number": 38, "title": "lo / la / le"}, {"unit_number": 39, "title": "Pronombres con imperativo, infinitivo y gerundio"}, {"unit_number": 40, "title": "Pronombres reflexivos y con valor recíproco"}, {"unit_number": 41, "title": "Pronombres personales con preposiciones"}, {"unit_number": 42, "title": "Presente de indicativo de ser"}, {"unit_number": 43, "title": "Presente de indicativo de estar"}, {"unit_number": 44, "title": "Contraste entre ser y estar"}, {"unit_number": 45, "title": "Presente de indicativo de tener"}, {"unit_number": 46, "title": "Presente de indicativo de haber impersonal"}, {"unit_number": 47, "title": "Contraste entre haber y estar"}, {"unit_number": 48, "title": "Presente de indicativo: verbos regulares"}, {"unit_number": 49, "title": "Presente de indicativo: verbos irregulares (1)"}, {"unit_number": 50, "title": "Presente de indicativo: verbos irregulares (2)"}, {"unit_number": 51, "title": "Presente de indicativo: otros usos"}, {"unit_number": 52, "title": "Presente para expresar períodos de tiempo"}, {"unit_number": 53, "title": "Verbos con me, te, se... (1)"}, {"unit_number": 54, "title": "Contraste entre verbos con y sin me, te, se..."}, {"unit_number": 55, "title": "Verbos con me, te, le..."}, {"unit_number": 56, "title": "Presente de estar + gerundio"}, {"unit_number": 57, "title": "Contraste entre presente de indicativo y estar + gerundio"}, {"unit_number": 58, "title": "Pretérito indefinido: verbos regulares"}, {"unit_number": 59, "title": "Pretérito indefinido: verbos irregulares"}, {"unit_number": 60, "title": "Pretérito perfecto de indicativo (1)"}, {"unit_number": 61, "title": "Pretérito perfecto de indicativo (2)"}, {"unit_number": 62, "title": "Contraste entre pretérito perfecto y pretérito indefinido"}, {"unit_number": 63, "title": "Pretérito imperfecto"}, {"unit_number": 64, "title": "Contraste entre pretérito indefinido y pretérito imperfecto"}, {"unit_number": 65, "title": "Estaba + gerundio y contraste con el pretérito indefinido"}, {"unit_number": 66, "title": "Pretérito pluscuamperfecto"}, {"unit_number": 67, "title": "Futuro simple: verbos regulares"}, {"unit_number": 68, "title": "Futuro simple: verbos irregulares"}];
 function brDayStartIso() {
   const br = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
   return br + "T03:00:00.000Z";
 }
 async function freeUsedToday(db: any) {
-  const { count } = await db.from("leo_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", brDayStartIso());
+  const { count } = await db.from("leo_messages").select("id", { count: "exact", head: true }).eq("role", "user").in("mode", CHAT_MODES).gte("created_at", brDayStartIso());
+  return Number(count || 0);
+}
+async function modeUsedToday(adm: any, uid: string, m: string) {
+  const { count } = await adm.from("leo_messages").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("role", "user").eq("mode", m).gte("created_at", brDayStartIso());
   return Number(count || 0);
 }
 
@@ -39,6 +46,7 @@ const MODES: Record<string, string> = {
   conversa: "MODO CONVERSA: pratique conversacao por escrito no idioma que o aluno estuda, em frases simples do nivel dele. Responda em 1 a 3 frases e faca UMA pergunta para ele continuar. Se ele errar, repita a frase correta entre parenteses e explique o erro em portugues, em uma linha, sem quebrar o ritmo da conversa.",
   corrigir: "MODO CORRECAO: o aluno envia um texto curto. Devolva (1) o texto corrigido, (2) ate 3 correcoes explicadas em portugues, de forma breve, e (3) uma frase de incentivo. Nao reescreva o estilo dele; corrija so o que esta errado.",
   objetivo: "MODO OBJETIVO: simule a situacao que o aluno informou (entrevista, prova, viagem, trabalho) no idioma que ele estuda. Faca o papel da outra pessoa, uma pergunta por vez, e ao final de cada resposta dele de 1 dica curta em portugues. Se o objetivo nao estiver claro, pergunte qual e.",
+  warmup: "MODO AQUECIMENTO (2 MIN ANTES DA AULA): faca um aquecimento rapido de 3 perguntas curtas no estilo Callan (usando apenas vocabulario e gramatica ate a licao atual do aluno e o trecho de revisao abaixo, se houver), UMA pergunta por vez, numerando (1/3, 2/3, 3/3) no idioma que o aluno estuda. Quando o aluno pedir para comecar, faca imediatamente a Pergunta 1/3. Quando ele responder, valide em 1 linha curta (se houver erro ou faltar frase completa, mostre a frase correta entre parenteses e explique em 1 linha em portugues) e faca a proxima pergunta. Depois da resposta da 3/3, elogie em 1 frase curta e deseje uma otima aula.",
 };
 
 Deno.serve(async (req) => {
@@ -74,15 +82,47 @@ Deno.serve(async (req) => {
     return mailAnswer(adm, Number(body.id), String(body.text || ""), out);
   }
 
+  if (body.action === "explain") {
+    const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: p } = await adm.from("profiles").select("status,is_admin,course").eq("id", uid).maybeSingle();
+    if (!p || (p.status !== "approved" && !p.is_admin)) return out({ ok: false, reason: "forbidden" }, 403);
+    const used = await modeUsedToday(adm, uid, "explain");
+    if (used >= EXPLAIN_LIMIT) return out({ ok: false, reason: "limit", left: 0 }, 429);
+    const expected = String(body.expected || "").trim().slice(0, 300);
+    if (!expected) return out({ ok: false, reason: "empty" }, 400);
+    const prompt = String(body.prompt || "").trim().slice(0, 500);
+    const given = String(body.given || "").trim().slice(0, 300);
+    const lesson = Number(body.lesson) || null;
+    const lg = ["pt", "en", "es"].includes(body.lang) ? body.lang : "pt";
+    const lgNome = lg === "en" ? "inglês" : lg === "es" ? "espanhol" : "português do Brasil";
+    const curso = String(p.course || "").toLowerCase().startsWith("es") ? "espanhol" : "inglês";
+    if (!Deno.env.get("GEMINI_API_KEY")) return out({ ok: false, reason: "config" }, 503);
+    let reply = "";
+    try {
+      reply = await gemini({
+        systemInstruction: { parts: [{ text: `Voce e o Leo, tutor de ${curso} (metodo direto/Callan). Explique de forma calorosa, direta e objetiva em 1 a 3 frases curtas, em ${lgNome}, por que a resposta esperada esta certa e qual foi o erro do aluno (gramatica, contracao, ordem, vocabulario ou frase completa do metodo Callan). Sem emojis e sem titulos em markdown.` }] },
+        contents: [{ role: "user", parts: [{ text: `${lesson ? "Licao " + lesson + "\n" : ""}${prompt ? "Enunciado/pergunta: " + prompt + "\n" : ""}Resposta do aluno: ${given || "(vazia)"}\nResposta modelo: ${expected}` }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+      }, { fn: "leo-chat", timeoutMs: 20000, fast: true });
+    } catch (_e) { /* ja registrado em ai_errors */ }
+    if (!reply) return out({ ok: false, reason: "ai" }, 502);
+    await adm.from("leo_messages").insert([
+      { user_id: uid, role: "user", mode: "explain", content: `${lesson ? "L" + lesson + ": " : ""}${given || "(vazia)"} -> ${expected}`.slice(0, 500) },
+      { user_id: uid, role: "leo", mode: "explain", content: reply },
+    ]);
+    return out({ ok: true, reply, left: Math.max(0, EXPLAIN_LIMIT - used - 1) });
+  }
+
   // so consulta: situacao do limite (nao gasta mensagem)
   if (body.action === "status") {
     const { data } = await db.rpc("leo_status");
     if (data?.ok) return out(data);
     const used = await freeUsedToday(db);
-    return out({ ok: true, free: true, freeModes: ["duvida"], used, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used) });
+    return out({ ok: true, free: true, freeModes: ["duvida", "warmup"], used, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used) });
   }
   if (body.action === "history") {
-    const { data } = await db.from("leo_messages").select("role,mode,content,created_at").order("id", { ascending: false }).limit(40);
+    const hm = body.mode === "warmup" ? ["warmup"] : CHAT_MODES;
+    const { data } = await db.from("leo_messages").select("role,mode,content,created_at").in("mode", hm).order("id", { ascending: false }).limit(40);
     return out({ ok: true, items: (data || []).reverse() });
   }
 
@@ -96,15 +136,22 @@ Deno.serve(async (req) => {
   if (body.action === "escola" || body.mode === "escola") return escola(db, uid, text, out);
   const mode = MODES[body.mode] ? String(body.mode) : "duvida";
 
+  const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   let { data: take } = await db.rpc("leo_take");
   let isFree = false;
   if (!take?.ok) {
     if (take?.reason === "limit") return out(take, 429);
     if (!FREE_TUTOR_MODES.has(mode)) return out(take || { ok: false, reason: "plan" }, 403);
-    const used = await freeUsedToday(db);
-    if (used >= FREE_TUTOR_LIMIT) return out({ ok: false, reason: "limit", free: true, used, limit: FREE_TUTOR_LIMIT, left: 0 }, 429);
+    if (mode === "warmup") {
+      const wUsed = await modeUsedToday(adm, uid, "warmup");
+      if (wUsed >= WARMUP_LIMIT) return out({ ok: false, reason: "limit", free: true, used: wUsed, limit: WARMUP_LIMIT, left: 0 }, 429);
+      take = { ok: true, free: true, used: wUsed + 1, limit: WARMUP_LIMIT, left: Math.max(0, WARMUP_LIMIT - wUsed - 1) };
+    } else {
+      const used = await freeUsedToday(db);
+      if (used >= FREE_TUTOR_LIMIT) return out({ ok: false, reason: "limit", free: true, used, limit: FREE_TUTOR_LIMIT, left: 0 }, 429);
+      take = { ok: true, free: true, used: used + 1, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used - 1) };
+    }
     isFree = true;
-    take = { ok: true, free: true, used: used + 1, limit: FREE_TUTOR_LIMIT, left: Math.max(0, FREE_TUTOR_LIMIT - used - 1) };
   }
 
   if (!Deno.env.get("GEMINI_API_KEY")) { if (!isFree) await db.rpc("leo_refund"); return out({ ok: false, reason: "config" }, 503); }
@@ -114,9 +161,26 @@ Deno.serve(async (req) => {
   const first = String(me?.display_name || me?.name || "").split(" ")[0] || "aluno";
   const idioma = String(me?.course || "").toLowerCase().startsWith("es") ? "espanhol" : "ingles";
   const goal = String(body.goal || acc?.goal || "").trim().slice(0, 300);
-  const { data: hist } = await db.from("leo_messages").select("role,content").order("id", { ascending: false }).limit(10);
+  const hm = mode === "warmup" ? ["warmup"] : CHAT_MODES;
+  const { data: hist } = await db.from("leo_messages").select("role,content").in("mode", hm).order("id", { ascending: false }).limit(10);
   const contents = (hist || []).reverse().map((m: any) => ({ role: m.role === "leo" ? "model" : "user", parts: [{ text: m.content }] }));
   contents.push({ role: "user", parts: [{ text: text }] });
+
+  let warmupCtx = "";
+  if (mode === "warmup") {
+    try {
+      const sch = idioma === "espanhol" ? adm.schema("es") : adm;
+      const { data: pp } = await sch.from("plan_progress").select("stage,lesson,last_word,data").eq("user_id", uid).maybeSingle();
+      if (pp) {
+        const cp = pp.data?.currentPosition;
+        const rev = pp.data?.nextClass?.review;
+        warmupCtx = `\n- Contexto atual da planilha: Stage ${pp.stage ?? "?"}, Licao ${pp.lesson ?? me?.lessons_upto ?? "?"}` +
+          (cp?.paragraph ? `, parou no paragrafo ${cp.paragraph}` : "") +
+          (pp.last_word || cp?.lastWord ? ` ("${pp.last_word || cp.lastWord}")` : "") +
+          (rev?.from != null ? `; trecho de revisao para a aula: par. ${rev.from}-${rev.to}.` : ".");
+      }
+    } catch (_e) {}
+  }
 
   const system = `Voce e o Leo, o leao mascote da Britland Academy e tutor de IA dos alunos do plano VIP Intensive. Voce conversa com ${first}, que estuda ${idioma} pelo metodo direto (Callan), ate a licao ${me?.lessons_upto ?? "?"}.
 Personalidade: caloroso, animado, paciente, com humor leve. Fale de vez em quando como um leao (sem exagero). Frases curtas.
@@ -127,7 +191,7 @@ Regras:
 - Fique no tema de estudo de idiomas. Se sair do assunto, volte com gentileza. Nunca de aconselhamento medico, juridico ou financeiro.
 - Nao invente fatos sobre a escola. Se nao souber, diga que nao sabe.
 - Se o aluno xingar ou ofender voce: nunca revide, nao de sermao e nao perca a calma. Responda em 1 ou 2 frases com firmeza gentil e bom humor leve de leao pedindo respeito, e puxe de volta para os estudos.
-${goal ? "- Objetivo informado pelo aluno: " + goal + "." : ""}
+${goal ? "- Objetivo informado pelo aluno: " + goal + "." : ""}${warmupCtx}
 ${MODES[mode]}`;
 
   let reply = "";
@@ -139,8 +203,7 @@ ${MODES[mode]}`;
   } catch (_e) { /* ja registrado em ai_errors */ }
   if (!reply) { if (!isFree) await db.rpc("leo_refund"); return out({ ok: false, reason: "ai" }, 502); }
   if (isFree) {
-    const adm2 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    await adm2.from("leo_messages").insert([{ user_id: uid, role: "user", mode, content: text }, { user_id: uid, role: "leo", mode, content: reply }]);
+    await adm.from("leo_messages").insert([{ user_id: uid, role: "user", mode, content: text }, { user_id: uid, role: "leo", mode, content: reply }]);
   } else {
     await db.rpc("leo_save", { p_mode: mode, p_user: text, p_reply: reply });
   }
@@ -176,7 +239,7 @@ function encaminhada(lang: string, setor: string) {
   return [`Encaminhei sua dúvida para ${nome === "secretaria" || nome === "ouvidoria" ? "a " + nome : "o " + nome}. `, `I have forwarded your question to the ${nome}. `, `Envié tu duda ${nome === "secretaría" || nome === "defensoría del alumno" ? "a la " + nome : "al " + nome}. `][i] + prazo(lang);
 }
 const money = (c: number, cur: string) => (cur === "BRL" ? "R$ " : cur === "EUR" ? "€ " : cur + " ") + Number(c).toFixed(2).replace(".", ",");
-const APP_GO = new Set(["payments", "home", "class", "lessons", "audio", "exercises", "grammar", "workbook", "exam", "account", "check", "dele"]);
+const APP_GO = new Set(["payments", "home", "class", "lessons", "audio", "exercises", "grammar", "workbook", "exam", "account", "check", "dele", "ambassador", "tips"]);
 
 async function escola(db: any, uid: string, text: string, out: OutFn) {
   const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -188,13 +251,18 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
 
   const { data: me } = await adm.from("profiles").select("name,display_name,course,lang,tz,country,classes_per_week,lessons_upto,status").eq("id", uid).maybeSingle();
   const curso = String(me?.course || "").toLowerCase().startsWith("es") ? "es" : "en";
+  const sch = curso === "es" ? adm.schema("es") : adm;
   const today = new Date().toISOString().slice(0, 10);
-  const [faqR, subR, credR, promoR, unitsR] = await Promise.all([
+  const nowIso = new Date().toISOString();
+  const [faqR, subR, credR, promoR, unitsR, progR, examR, nextR] = await Promise.all([
     adm.from("faq").select("id,cat,q,a").eq("status", "ativo").in("course", ["all", curso]).order("id"),
     adm.from("subs").select("id,plan,currency,amount,due_day,pay_method,active").eq("user_id", uid).eq("active", true).order("created_at", { ascending: false }).limit(1),
     adm.from("class_credits").select("title,class_at,use_until").eq("user_id", uid).is("made_up_at", null).is("used_event", null),
     adm.from("promo_credits").select("currency,amount,expires_at").eq("user_id", uid).eq("used", false),
     curso === "en" && db ? db.rpc("grammar_units_list").then((r: any) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
+    sch.from("plan_progress").select("stage,lesson,last_word,data").eq("user_id", uid).maybeSingle().then((r: any) => r, () => ({ data: null })),
+    sch.from("exam_release").select("stage").eq("user_id", uid).then((r: any) => r, () => ({ data: [] })),
+    sch.from("lessons").select("title,start_at,end_at").eq("user_id", uid).gte("end_at", nowIso).order("start_at").limit(3).then((r: any) => r, () => ({ data: [] })),
   ]);
   const unitsList = curso === "es" ? ES_UNITS : (Array.isArray(unitsR?.data) ? unitsR.data : []);
   const unitsTxt = unitsList.map((u: any) => `${u.unit_number}: ${u.title}`).join("; ");
@@ -206,13 +274,36 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
     charges = ch || [];
   }
   const creds = (credR.data || []).filter((c: any) => !c.use_until || c.use_until >= today);
+  const pp = progR?.data;
+  const cp = pp?.data?.currentPosition;
+  const rev = pp?.data?.nextClass?.review;
+  const progLesson = Number(pp?.lesson || me?.lessons_upto || 0) || null;
+  const posTxt = pp
+    ? `Stage ${pp.stage ?? "?"}, Licao ${pp.lesson ?? me?.lessons_upto ?? "?"}${cp?.paragraph ? `, parou no paragrafo ${cp.paragraph}` : ""}${pp.last_word || cp?.lastWord ? `, ultima palavra "${pp.last_word || cp.lastWord}"` : ""}${rev?.from != null ? `; revisao da proxima aula: par. ${rev.from}-${rev.to}` : ""}`
+    : `ate a licao ${me?.lessons_upto ?? "?"}`;
+  const tz = me?.tz || "America/Sao_Paulo";
+  const fmtAula = (iso: string) => {
+    try { return new Intl.DateTimeFormat("pt-BR", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); }
+    catch (_e) { return iso.slice(0, 16).replace("T", " "); }
+  };
+  const nextRows = Array.isArray(nextR?.data) ? nextR.data : [];
+  const nextTxt = nextRows.length ? nextRows.map((l: any) => `${fmtAula(l.start_at)}${l.title ? " (" + l.title + ")" : ""}`).join("; ") : "nenhuma aula marcada";
+  const examRows = Array.isArray(examR?.data) ? examR.data : [];
+  const hasExamOpen = examRows.length > 0;
+  const examTxt = hasExamOpen
+    ? `Prova oficial LIBERADA agora pelo professor: Stage ${examRows.map((x: any) => x.stage).join(", ")}`
+    : "Nenhuma prova oficial liberada no momento (o aluno pode treinar nos Simulados livres do app)";
+
   const pessoal = [
-    `Nome: ${String(me?.display_name || me?.name || "").split(" ")[0] || "aluno"}; curso: ${curso === "es" ? "espanhol" : "ingles"}; pais: ${me?.country || "?"}; fuso: ${me?.tz || "?"}; ate a licao ${me?.lessons_upto ?? "?"}.`,
+    `Nome: ${String(me?.display_name || me?.name || "").split(" ")[0] || "aluno"}; curso: ${curso === "es" ? "espanhol" : "ingles"}; pais: ${me?.country || "?"}; fuso: ${tz}; liberado ate a licao ${me?.lessons_upto ?? "?"}.`,
+    `Onde parou na planilha: ${posTxt}.`,
+    `Proximas aulas (fuso ${tz}): ${nextTxt}. (Para marcar, remarcar ou cancelar, indique a Agenda em Início / home).`,
+    `Status da prova: ${examTxt}.`,
     `Plano: ${plano || "nenhuma assinatura encontrada"}.`,
     `Mensalidades recentes: ${charges.length ? charges.map((c) => `${c.due_date} ${money(c.amount, c.currency)} ${c.paid_on ? "paga em " + c.paid_on : (c.due_date < today ? "EM ATRASO" : "em aberto")}`).join("; ") : "nenhuma"}.`,
     `Aulas a repor (creditos): ${creds.length}${creds.length ? " (" + creds.map((c: any) => (c.use_until ? "usar ate " + c.use_until : "sem prazo")).join(", ") + ")" : ""}.`,
     `Creditos de indicacao: ${(promoR.data || []).map((p: any) => money(p.amount, p.currency)).join(", ") || "nenhum"}.`,
-    `Hoje: ${today}. Os horarios das proximas aulas ficam na Agenda do app (voce nao tem acesso a eles).`,
+    `Hoje: ${today}.`,
   ].join("\n");
   const faqTxt = (faqR.data || []).map((f: any) => `#${f.id} [${f.cat}] P: ${f.q}\nR: ${f.a}`).join("\n");
 
@@ -225,15 +316,16 @@ Dados deste aluno (use so para perguntas sobre ele mesmo; nunca revele dados de 
 ${pessoal}
 ${unitsTxt ? "Unidades de gramatica do app (cada unidade tem teoria e exercicios): " + unitsTxt : ""}
 Classifique a pergunta e responda APENAS com JSON, sem texto fora dele:
-{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account|check|dele","unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
+{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account|check|dele|ambassador|tips","mock":false,"unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
 - "faq": a resposta esta no FAQ. Informe o faq_id usado.
-- "pessoal": depende dos dados do aluno (datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
+- "pessoal": depende dos dados do aluno (onde parou, proximas aulas, status da prova, datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
 - "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), e cat (pagamentos, aulas, app, metodo ou outros).
-- "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
-- Pedidos para achar exercicios, pratica ou teoria no app sobre um tema de gramatica (ex: can e can't, passado, preposicoes) ou numero de licao: SEMPRE ajude neste modo (aberto a todos os alunos), com kind "faq" e faq_id null. Se bater com uma unidade de gramatica listada acima, use go "grammar", preencha "unit" com o numero exato da unidade e "tab" com "ex" (exercicios/pratica) ou "th" (explicacao/teoria). Se citar numero de licao ou pedir para treinar a "licao atual" / "ultima licao", use go "exercises" (ou "check"/"lessons") e preencha "lesson" com o numero citado ou com o numero de lessons_upto do aluno. So encaminhe para o chat de estudo VIP se o aluno quiser explicacao longa, correcao de texto ou conversacao ao vivo aqui no chat.
+- "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar matricula, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
+- Pedidos para achar exercicios, pratica ou teoria no app sobre um tema de gramatica (ex: can e can't, passado, preposicoes) ou numero de licao: SEMPRE ajude neste modo (aberto a todos os alunos), com kind "faq" e faq_id null. Se bater com uma unidade de gramatica listada acima, use go "grammar", preencha "unit" com o numero exato da unidade e "tab" com "ex" (exercicios/pratica) ou "th" (explicacao/teoria). Se citar numero de licao ou pedir para treinar a "licao atual" / "ultima licao" / "onde parei", use go "exercises" (ou "check"/"lessons"/"workbook") e preencha "lesson" com o numero citado ou com a licao atual do aluno nos dados acima.
+- Se perguntar sobre prova / exame: verifique "Status da prova" acima. Se houver prova liberada, informe e use go "exam" com "mock": false. Se NAO houver prova liberada ou pedir simulado, diga claramente e use go "exam" com "mock": true para abrir os simulados.
 - Nunca invente regras, precos, datas ou prazos. Na duvida, "professor".
 - Se o aluno apenas xingar ou provocar sem uma duvida ou reclamacao real: responda em 1 ou 2 frases com firmeza gentil pedindo respeito e perguntando se precisa de ajuda com algo da escola ou do app, usando kind "faq", faq_id null e go null (nao salve no FAQ e nao encaminhe para o professor). So use kind "professor" (setor "ouvidoria") se houver uma reclamacao real por tras.
-- "go": se levar o aluno a uma tela do app ajudar a resolver a duvida, informe a chave certa (payments=mensalidade/fatura/pagamento, home=agenda/proximas aulas/progresso, class=entrar na aula ao vivo, lessons=licoes/livro, audio=audios, exercises=exercicios, grammar=gramatica, workbook=workbook, exam=provas/exames, account=conta/perfil/idioma/senha/notificacoes, check=lesson checks/perguntas de revisao do livro, dele=preparacao DELE de espanhol). Caso contrario, use null.
+- "go": se levar o aluno a uma tela do app ajudar a resolver a duvida, informe a chave certa (payments=mensalidade/fatura/pagamento, home=agenda/proximas aulas/marcar ou cancelar aula/progresso, class=entrar na aula ao vivo, lessons=licoes/livro/onde parei, audio=audios, exercises=exercicios, grammar=gramatica, workbook=workbook, exam=provas/simulados, account=conta/perfil/idioma/senha/notificacoes/notas/certificados, check=lesson checks/perguntas de revisao do livro, dele=preparacao DELE de espanhol, ambassador=indicar amigo/programa embaixador/desconto por indicacao, tips=dicas semanais do professor). Caso contrario, use null.
 IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da pergunta. Pergunta em ingles: answer em ingles. Pergunta em espanhol: answer em espanhol. new_q e new_a sempre em portugues.`;
 
   let raw = "", res: any = null;
@@ -265,13 +357,18 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
   }
   const setor = kind === "professor" ? (SETORES[res.setor] ? res.setor : "secretaria") : null;
   const go = typeof res.go === "string" && APP_GO.has(res.go) ? res.go : null;
+  const mock = go === "exam" ? (res.mock === true || !hasExamOpen) : false;
   const uNum = Number(res.unit);
   const uObj = Number.isInteger(uNum) ? unitsList.find((u: any) => u.unit_number === uNum) : null;
   const unit = uObj ? uObj.unit_number : null;
   const unitTitle = uObj ? String(uObj.title || "") : null;
   const tab = res.tab === "th" ? "th" : (res.tab === "ex" ? "ex" : null);
   const lNum = Number(res.lesson);
-  const lesson = Number.isInteger(lNum) && lNum > 0 && lNum <= 300 ? lNum : null;
+  let lesson = Number.isInteger(lNum) && lNum > 0 && lNum <= 300 ? lNum : null;
+  if (!lesson && progLesson && (go === "lessons" || go === "exercises" || go === "workbook" || go === "check")) {
+    const cap = Number(me?.lessons_upto || 0);
+    lesson = cap > 0 ? Math.min(progLesson, cap) : progLesson;
+  }
   const answer = kind === "professor" ? encaminhada(qlang, setor!) : String(res.answer).trim();
   const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: answer, kind, faq_id: kind === "pessoal" || kind === "professor" ? null : faqId, lang: me?.lang || null, q_lang: qlang, sector: setor, status: kind === "professor" ? "aberta" : "ok" }).select("id").single();
   if (kind === "professor") {
@@ -279,7 +376,7 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     const nome = String(me?.display_name || me?.name || "Aluno").split(" ")[0];
     if (a1) await adm.from("teacher_events").insert({ student_id: a1.id, kind: "msg", label: `${SETOR_NOME[setor!]}: dúvida de ${nome} (#${row?.id ?? "?"}): ${text.slice(0, 140)}` });
   }
-  return out({ ok: true, reply: answer, kind, sector: setor, go, unit, unitTitle, tab, lesson, course: curso, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
+  return out({ ok: true, reply: answer, kind, sector: setor, go, mock, unit, unitTitle, tab, lesson, course: curso, id: row?.id ?? null, used: take.used, limit: take.limit, left: take.left });
 }
 
 // ---------- E-mail das duvidas encaminhadas (script do Gmail) ----------

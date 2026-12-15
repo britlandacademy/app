@@ -189,6 +189,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="../js/i18n.js" charset="utf-8"></script>
 <script src="../js/gate.js" charset="utf-8"></script><script src="../js/dialog.js" data-lang="es" charset="utf-8"></script><script src="../js/sheet.js" charset="utf-8"></script><script src="../js/motion.js" charset="utf-8"></script><script src="../js/medals.js" charset="utf-8"></script><script src="../js/reviews.js" charset="utf-8"></script>
 <script src="../js/home2.js" charset="utf-8"></script>
+<script src="../js/leo-why.js" charset="utf-8"></script>
 <script src="../js/protect.js" charset="utf-8"></script>
 <script src="../js/covers.js" charset="utf-8"></script>
 <script src="../js/obra.js" charset="utf-8"></script>
@@ -469,6 +470,7 @@ function buildEx(L,ex,k){
       if(r.ok&&r.warn)o.fb.append(el('p',{class:'warn'},r.warn));
       o.fb.append(el('p',{class:'model'},'Respuesta modelo: ',el('b',{},r.model)));
       if(!r.ok&&o.it.why)o.fb.append(whyBox(o.it.why));
+      if(!r.ok&&r.msg!=='No answer.'&&r.msg!=='Choose an answer.'&&r.msg!=='Choose an option.'&&window.LeoWhy){const fi=o.li.querySelector('input,textarea,select');const gv=fi?fi.value:(o.li.querySelector('[aria-pressed="true"],.on')?.textContent||'');o.fb.append(LeoWhy.button({sb:Gate.sb,base:'../',lesson:L.id,prompt:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model}));}
       if(r.ok)right++;o.b.lock();
     });
     verify.disabled=true;
