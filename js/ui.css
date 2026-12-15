@@ -87,3 +87,346 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{m
 @media(forced-colors:active){:root:root input:focus,:root:root select:focus,:root:root textarea:focus{outline:2px solid Highlight!important}}
 /* phones: 16px fields, so iOS does not zoom the page */
 @media(max-width:560px){.g-bar.g-bar:not(.gp) select{font-size:16px!important}}
+
+
+/* BL_V307_UNIFIED_UI: 3-tier Normal Mode buttons + Unified Britland Audio Player (Game Mode untouched) */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn:not(.ghost):not(.danger),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-btn:not(.ghost),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-btn:not(.alt),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .gbtn:not(.ghost),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) section.today a.tcta,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) section.tipc button{
+  border-radius:999px!important;
+  border:0!important;
+  border-bottom:0!important;
+  background:linear-gradient(180deg,#d8b24c 0%,#c9a23a 100%)!important;
+  color:#171204!important;
+  box-shadow:0 6px 18px rgba(201,162,58,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;
+  transition:transform .14s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn:not(.ghost):not(.danger):hover,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-btn:not(.ghost):hover,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-btn:not(.alt):hover,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .gbtn:not(.ghost):hover{
+  transform:translateY(-1px)!important;
+  filter:brightness(1.05);
+  box-shadow:0 8px 22px rgba(201,162,58,.34),inset 0 1px 0 rgba(255,255,255,.35)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn:not(.ghost):not(.danger):active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-btn:not(.ghost):active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-btn:not(.alt):active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .gbtn:not(.ghost):active{
+  transform:scale(.965)!important;
+  box-shadow:0 3px 10px rgba(201,162,58,.22)!important;
+}
+
+/* 2. Secondary / Ghost / Semantic */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn.ghost,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-btn.ghost,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-btn.alt,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .gbtn.ghost{
+  border-radius:999px!important;
+  border:1px solid var(--line,rgba(255,255,255,.16))!important;
+  background:var(--surface,rgba(255,255,255,.07))!important;
+  box-shadow:none!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn.ghost:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-btn.ghost:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-btn.alt:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .gbtn.ghost:active{transform:scale(.965)!important}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .btn.danger,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-rej{
+  border-radius:999px!important;
+  border:1px solid rgba(240,101,101,.36)!important;
+  background:rgba(240,101,101,.1)!important;
+  box-shadow:none!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-ok{
+  border-radius:999px!important;
+  border:1px solid rgba(52,199,89,.38)!important;
+  background:rgba(52,199,89,.16)!important;
+  color:#34c759!important;
+  box-shadow:none!important;
+}
+
+/* 3. Chips, Tabs & Legacy 3px Buttons -> Unified Pills */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .chip,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .chip2,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-chip,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-tab,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .audio .spd button{
+  border-radius:999px!important;
+  border:1px solid var(--line,rgba(255,255,255,.16))!important;
+  box-shadow:none!important;
+  min-height:40px;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .chip2:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-chip:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-tab:active{transform:scale(.96)!important}
+
+/* 4. Unified Britland Audio Player (.bl-ap) */
+.bl-ap{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 13px;margin:6px 0 10px;
+  border-radius:18px;
+  background:var(--card,rgba(255,255,255,.07));
+  border:1px solid rgba(201,162,58,.38);
+  box-shadow:0 6px 18px rgba(0,0,0,.16);
+}
+.bl-ap-play{
+  width:44px;height:44px;border-radius:50%;flex:none;border:0;
+  background:linear-gradient(180deg,#dfb852 0%,#c9a23a 100%);
+  color:#171204;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 5px 14px rgba(201,162,58,.3);
+  transition:transform .13s ease,box-shadow .16s ease;
+}
+.bl-ap-play:active{transform:scale(.94)}
+.bl-ap-play.on{box-shadow:0 0 0 5px rgba(201,162,58,.24),0 5px 14px rgba(201,162,58,.3)}
+.bl-ap-rw{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  border:1px solid var(--line,rgba(255,255,255,.16));
+  background:var(--surface,rgba(255,255,255,.06));
+  color:var(--ink,inherit);font:700 11px/1 system-ui;cursor:pointer;
+  display:grid;place-items:center;transition:transform .12s ease;
+}
+.bl-ap-rw:active{transform:scale(.92)}
+.bl-ap-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.bl-ap-hit{height:18px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.bl-ap-bg{width:100%;height:5px;border-radius:99px;background:rgba(127,127,127,.24);position:relative}
+.bl-ap-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#c9a23a,#f5d36c);position:relative}
+.bl-ap-fill:after{content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:11px;height:11px;border-radius:50%;background:#f5d36c;box-shadow:0 0 0 3px rgba(245,211,108,.24)}
+.bl-ap-tm{display:flex;justify-content:space-between;font:600 11px/1 system-ui;color:var(--mut,inherit);font-variant-numeric:tabular-nums}
+.bl-ap-spd{
+  min-width:46px;height:34px;padding:0 9px;border-radius:999px;flex:none;
+  border:1px solid rgba(201,162,58,.42);background:rgba(201,162,58,.15);
+  color:#e4c06a;font:700 12px/1 system-ui;cursor:pointer;font-variant-numeric:tabular-nums;
+}
+[data-theme="light"] .bl-ap-spd{color:#8a6510}
+.bl-ap-spd:active{transform:scale(.94)}
+.audio .spd.bl-spd-hidden{display:none!important}
+
+/* BL_V307_EDITORIAL_GLOBAL */
+/* 5. Editorial Inputs, Selects, Textareas, Cards & Activity Nav Buttons (Normal Mode only) */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #next:not(:disabled),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #next2:not(:disabled){
+  border:0!important;
+  border-bottom:0!important;
+  background:linear-gradient(180deg,#d8b24c 0%,#c9a23a 100%)!important;
+  color:#171204!important;
+  box-shadow:0 6px 18px rgba(201,162,58,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #prev:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #next:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #prev2:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) #next2:active{
+  transform:scale(.965)!important;
+  box-shadow:0 3px 10px rgba(201,162,58,.2)!important;
+}
+
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) select,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .inp{
+  border-radius:14px!important;
+  padding-left:14px;
+  padding-right:14px;
+  transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) select{padding-right:34px}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-bar:not(.gp) select{
+  border-radius:999px!important;
+  padding-left:14px!important;
+  padding-right:26px!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) textarea,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) textarea.rep,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dic{
+  border-radius:16px!important;
+  padding:13px 16px;
+  transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):focus,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) select:focus,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) textarea:focus,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .inp:focus,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dic:focus{
+  outline:none!important;
+  border-color:#c9a23a!important;
+  box-shadow:0 0 0 3px rgba(201,162,58,.24)!important;
+}
+html[data-theme="light"]:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):focus,
+html[data-theme="light"]:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) select:focus,
+html[data-theme="light"]:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) textarea:focus,
+html[data-theme="light"]:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .inp:focus,
+html[data-theme="light"]:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dic:focus{
+  border-color:#8a6a14!important;
+  box-shadow:0 0 0 3px rgba(138,106,20,.18)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) input[type=checkbox],
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) input[type=radio]{
+  accent-color:#c9a23a;
+}
+
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .card,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dlg,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .box,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .panel{
+  border-radius:20px;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dlg{
+  border:1px solid rgba(201,162,58,.32);
+  box-shadow:0 18px 46px rgba(0,0,0,.42);
+}
+
+/* BL_V307_LESSONS_BTNS */
+/* 6. Lessons section buttons: #prev/#prev2, button.small, .rvbar buttons (Normal Mode only) */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .nav button:not(#next):not(#next2),
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) button.small,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .rvbar button.g{
+  border-radius:999px!important;
+  border:1px solid var(--line,rgba(255,255,255,.16))!important;
+  background:var(--surface,rgba(255,255,255,.07))!important;
+  color:var(--ink,inherit)!important;
+  box-shadow:none!important;
+  transition:transform .14s ease,border-color .16s ease,background-color .16s ease!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .nav button:not(#next):not(#next2):active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) button.small:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .rvbar button.g:active{
+  transform:scale(.965)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .rvbar button:not(.g){
+  border-radius:999px!important;
+  border:0!important;
+  background:linear-gradient(180deg,#d8b24c 0%,#c9a23a 100%)!important;
+  color:#171204!important;
+  box-shadow:0 5px 14px rgba(201,162,58,.26)!important;
+  transition:transform .14s ease,box-shadow .16s ease!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .rvbar button:not(.g):active{
+  transform:scale(.965)!important;
+}
+
+/* BL_V307_ADMIN_BTNS */
+/* 7. Teacher Panel (admin.html) internal buttons, tabs & status pills */
+html.bl-admin .row button:not(.ghost):not(.danger):not([role="tab"]),
+html.bl-admin .row2 button:not(.ghost):not(.danger),
+html.bl-admin .ex-tools button:not(.ghost):not(.danger):not([role="tab"]),
+html.bl-admin #bulkgo{
+  border-radius:999px!important;
+  border:0!important;
+  background:linear-gradient(180deg,#d8b24c 0%,#c9a23a 100%)!important;
+  color:#171204!important;
+  box-shadow:0 5px 14px rgba(201,162,58,.24),inset 0 1px 0 rgba(255,255,255,.3)!important;
+  transition:transform .14s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html.bl-admin button.ghost{
+  border-radius:999px!important;
+  border:1px solid var(--line,rgba(255,255,255,.16))!important;
+  background:var(--surface,rgba(255,255,255,.07))!important;
+  color:var(--ink,inherit)!important;
+  box-shadow:none!important;
+}
+html.bl-admin button.danger{
+  border-radius:999px!important;
+  border:1px solid rgba(240,101,101,.38)!important;
+  background:rgba(240,101,101,.1)!important;
+  color:#f06565!important;
+  box-shadow:none!important;
+}
+html.bl-admin .tp-tabs{border-radius:16px!important}
+html.bl-admin .tp-tab{border-radius:999px!important;border-width:1px!important}
+html.bl-admin .hm-tabs button{border-width:1px!important}
+html.bl-admin .st{border-radius:999px!important;padding:3px 10px!important}
+
+/* BL_V307_OCCASIONAL_UI */
+/* 8. Occasional/hidden modals & profile controls (.g-hdlg, .g-pay, .g-sz, .g-stagebox) */
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-hdlg,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-pay{
+  border-radius:22px!important;
+  border:1px solid rgba(201,162,58,.38)!important;
+  border-top:1px solid rgba(201,162,58,.46)!important;
+  box-shadow:0 22px 54px rgba(0,0,0,.44)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-sz button{
+  border-radius:999px!important;
+  border:1px solid var(--line,rgba(255,255,255,.16))!important;
+  background:var(--surface,rgba(255,255,255,.07))!important;
+  transition:transform .12s ease,border-color .15s ease!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-sz button:active{
+  transform:scale(.94)!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-stagebox{
+  border-radius:18px!important;
+  border:1px solid rgba(201,162,58,.4)!important;
+  background:var(--card,rgba(255,255,255,.06))!important;
+}
+
+/* BL_V307_ANIMATIONS */
+/* 9. Lightweight 60fps GPU animations across Normal Mode & Teacher Panel (Game Mode & Exams untouched) */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:blVtOut .18s ease both}
+::view-transition-new(root){animation:blVtIn .22s cubic-bezier(.22,1,.36,1) both}
+@keyframes blVtOut{from{opacity:1}to{opacity:0}}
+@keyframes blVtIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@keyframes blFadeBg{from{opacity:0}to{opacity:1}}
+@keyframes blDlgIn{from{transform:scale(.94) translateY(8px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes blSheetUp{from{transform:translateY(26px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes blPanelSnap{from{transform:translateY(10px)}to{transform:translateY(0)}}
+@keyframes blBarGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes blOkPop{0%{transform:scale(.96)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-hov,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-sh{
+  animation:blFadeBg .18s ease-out both;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-hdlg,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-pay,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .dlg{
+  animation:blDlgIn .22s cubic-bezier(.22,1,.36,1) both;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .g-mn.on,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-shb{
+  animation:blSheetUp .24s cubic-bezier(.22,1,.36,1) both;
+}
+
+html.bl-admin .sc.on,
+html.bl-admin .hm-pane:not([hidden]),
+html.bl-admin .stu-pane:not([hidden]){
+  animation:blPanelSnap .2s cubic-bezier(.22,1,.36,1) both;
+}
+
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .pr .bar>div{
+  transform-origin:left center;
+  animation:blBarGrow .55s cubic-bezier(.22,1,.36,1) both;
+}
+html.bl-admin #tpRings svg circle{
+  transition:stroke-dashoffset .65s cubic-bezier(.22,1,.36,1);
+}
+
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) a.card:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .card.tap:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .n-it:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-dpill:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-bk-top:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-more-btn:active,
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .ag-tmore:active,
+html.bl-admin .tp-tab:active,
+html.bl-admin .hm-tabs button:active,
+html.bl-admin .stf button:active{
+  transform:scale(.965)!important;
+  transition:transform .1s ease!important;
+}
+html:not(.bl-exam) body:not(.bl-mg):not(.bl-gm) .msg.ok{
+  animation:blOkPop .26s cubic-bezier(.22,1,.36,1);
+}
+
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root),
+  .g-hov,.ag-sh,.g-hdlg,.g-pay,.dlg,.g-mn.on,.ag-shb,
+  html.bl-admin .sc.on,html.bl-admin .hm-pane,html.bl-admin .stu-pane,
+  .pr .bar>div,.msg.ok{
+    animation:none!important;
+  }
+}

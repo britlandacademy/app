@@ -243,8 +243,6 @@ html:not([data-theme="light"]) .band.sh .eyebrow{color:var(--hcG)!important}
   transition:transform .6s cubic-bezier(.22,1,.36,1),filter .45s ease;
 }
 .grid a.card.hc.ed-card:hover .art-bg,.grid a.card.hc.ed-card.fire .art-bg{
-  animation:none;
-  transform:scale(1.06) translateX(-4px);
   filter:brightness(1.08) saturate(1.08);
 }
 .grid a.card.hc.ed-card .art-fx{
@@ -399,14 +397,14 @@ a.card.ed-card{transform-style:preserve-3d;transition:transform .26s cubic-bezie
 a.card.ed-card .art-bg{transform-origin:75% 52%;will-change:transform}
 
 /* Movimento contínuo perceptível (Intensidade A — Editorial Vivo) */
-a.card.ed-card[data-art="book"] .art-bg{animation:aBeat 2.2s ease-in-out infinite}
-a.card.ed-card[data-art="gram"] .art-bg{animation:aPuzzle 3.1s ease-in-out infinite}
-a.card.ed-card[data-art="gu"] .art-bg{animation:aCompass 3.2s ease-in-out infinite}
-a.card.ed-card[data-art="wb"] .art-bg{animation:aCards 2.9s ease-in-out infinite}
-a.card.ed-card[data-art="ck"] .art-bg{animation:aDart 2.7s cubic-bezier(.22,1,.36,1) infinite}
-a.card.ed-card[data-art="gres"] .art-bg{animation:aTile 4.2s ease-in-out infinite}
-a.card.ed-card[data-art="dele"] .art-bg,
-a.card.ed-card[data-art="exam"] .art-bg{animation:aCrest 3.4s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="book"] .art-bg{animation:aBeat 2.2s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="gram"] .art-bg{animation:aPuzzle 3.1s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="gu"] .art-bg{animation:aCompass 3.2s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="wb"] .art-bg{animation:aCards 2.9s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="ck"] .art-bg{animation:aDart 2.7s cubic-bezier(.22,1,.36,1) infinite}
+.grid a.card.hc.ed-card[data-art="gres"] .art-bg{animation:aTile 4.2s ease-in-out infinite}
+.grid a.card.hc.ed-card[data-art="dele"] .art-bg,
+.grid a.card.hc.ed-card[data-art="exam"] .art-bg{animation:aCrest 3.4s ease-in-out infinite}
 
 .grid a.card.hc.ed-card:hover .art-bg,
 .grid a.card.hc.ed-card:focus-visible .art-bg,
@@ -420,11 +418,24 @@ a.card.ed-card[data-art="exam"] .art-bg{animation:aCrest 3.4s ease-in-out infini
 @keyframes aTile{0%,100%{transform:scale(1.07) rotate(-6deg)}50%{transform:scale(1.11) rotate(6deg)}}
 @keyframes aCrest{0%,100%{transform:scale(1.05) translateY(0) rotate(-2deg)}50%{transform:scale(1.10) translateY(-7px) rotate(2.4deg)}}
 
-/* Entrada e Saída dos Cartões — Opção 1: Cascata Editorial */
-.grid a.card.ed-enter{animation:edCardIn .48s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--ci,0) * 55ms)}
+/* Entrada dos Cartões — 3 Estilos Aleatórios Sem Fade-In (Quebra-Cabeça, De Baixo, Cartas) */
+.grid{overflow-x:clip}
+.grid.ed-wait a.card{visibility:hidden!important}
+.grid.ed-wait .art-bg{animation-play-state:paused!important}
+.grid.ed-st-bottom a.card.ed-enter{animation:edSnapBottom .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 75ms)}
+@keyframes edSnapBottom{0%{transform:translate3d(0,110vh,0)}78%{transform:translate3d(0,-6px,0)}100%{transform:translate3d(0,0,0)}}
+.grid.ed-st-puzzle a.card.ed-enter:nth-child(odd){animation:edPuzL .58s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 85ms)}
+.grid.ed-st-puzzle a.card.ed-enter:nth-child(even){animation:edPuzR .58s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 85ms)}
+.grid.ed-st-puzzle a.card.ed-enter:last-child{animation:edPuzB .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 85ms)}
+@keyframes edPuzL{0%{transform:translate3d(-118%,0,0)}80%{transform:translate3d(5px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes edPuzR{0%{transform:translate3d(118%,0,0)}80%{transform:translate3d(-5px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes edPuzB{0%{transform:translate3d(0,48vh,0)}80%{transform:translate3d(0,-5px,0)}100%{transform:translate3d(0,0,0)}}
+.grid.ed-st-deal a.card.ed-enter:nth-child(odd){animation:edDealO .64s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 80ms)}
+.grid.ed-st-deal a.card.ed-enter:nth-child(even){animation:edDealE .64s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 80ms)}
+@keyframes edDealO{0%{transform:translate3d(-40px,105vh,0) rotate(-7deg)}82%{transform:translate3d(2px,-4px,0) rotate(.6deg)}100%{transform:translate3d(0,0,0) rotate(0deg)}}
+@keyframes edDealE{0%{transform:translate3d(40px,105vh,0) rotate(7deg)}82%{transform:translate3d(-2px,-4px,0) rotate(-.6deg)}100%{transform:translate3d(0,0,0) rotate(0deg)}}
 .grid a.card.ed-exit{animation:edCardOut .24s cubic-bezier(.4,0,1,1) both;animation-delay:calc(var(--ci,0) * 18ms);pointer-events:none}
 .grid a.card.ed-exit.ed-picked{animation:edCardPick .26s cubic-bezier(.22,1,.36,1) both;animation-delay:0ms;z-index:5}
-@keyframes edCardIn{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes edCardOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(16px) scale(.96)}}
 @keyframes edCardPick{0%{opacity:1;transform:scale(1)}45%{opacity:1;transform:scale(1.04) translateY(-4px)}100%{opacity:0;transform:scale(1.07) translateY(-10px)}}
 
@@ -432,3 +443,17 @@ a.card.ed-card[data-art="exam"] .art-bg{animation:aCrest 3.4s ease-in-out infini
   a.card.ed-card .art-bg,.grid a.card.ed-enter,.grid a.card.ed-exit{animation:none!important}
 }
 html.fx-off a.card.ed-card .art-bg,.hc-off a.card.ed-card .art-bg{animation-play-state:paused!important}
+
+/* BL_V307_HOME_ALL_ASM: zero-fade assembly for ALL student Home sections + Hero Card-to-Activity + View Transitions */
+@view-transition{navigation:auto}
+.bl-asm-item{opacity:1!important;will-change:transform}
+body.ed-st-bottom .bl-asm-item.ed-enter{animation:edCardIn .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
+body.ed-st-puzzle .bl-asm-item.ed-enter:nth-of-type(odd){animation:edPuzL .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 68ms)}
+body.ed-st-puzzle .bl-asm-item.ed-enter:nth-of-type(even){animation:edPuzR .60s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 68ms)}
+body.ed-st-deal .bl-asm-item.ed-enter:nth-of-type(odd){animation:edDealO .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
+body.ed-st-deal .bl-asm-item.ed-enter:nth-of-type(even){animation:edDealE .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--ci,0) * 65ms)}
+.bl-asm-item.ed-exit{animation:edSecOut .26s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+@keyframes edSecOut{to{transform:translate3d(0,36vh,0) scale(.94);opacity:0}}
+.grid a.card.ed-hero-pick{position:relative;z-index:9999;animation:edHeroPulse 1.1s ease-in-out infinite;box-shadow:0 22px 54px rgba(0,0,0,.55),0 0 0 1.5px rgba(245,211,108,.65)!important}
+@keyframes edHeroPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}
+@media(prefers-reduced-motion:reduce){.bl-asm-item.ed-enter,.bl-asm-item.ed-exit,.grid a.card.ed-hero-pick{animation:none!important}}

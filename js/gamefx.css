@@ -114,8 +114,8 @@
 #bl-metro#bl-metro .gt i{background:linear-gradient(180deg,#ffe58a,#e8b923 55%,#b58a10);box-shadow:0 0 10px rgba(232,185,35,.45)}
 
 /* quick actions + station sign + buttons */
-#bl-metro#bl-metro .act{background-image:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 12px rgba(0,0,0,.25);transition:translate .2s var(--gx-ease),box-shadow .2s,transform .1s}
-#bl-metro#bl-metro .act.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(232,185,35,.45),0 0 18px rgba(232,185,35,.25)}
+#bl-metro#bl-metro .act{background-image:none;box-shadow:none;transition:background .15s var(--gx-ease),box-shadow .2s,transform .1s}
+#bl-metro#bl-metro .act.on{background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 60%);box-shadow:0 2px 8px rgba(0,0,0,.16)}
 #bl-metro#bl-metro .plate{background-image:linear-gradient(180deg,#fff,#f4efe0);box-shadow:0 8px 0 rgba(0,0,0,.35),0 22px 44px rgba(0,0,0,.5),inset 0 1px 0 #fff}
 #bl-metro#bl-metro a.mb,#bl-metro#bl-metro button.mb,#bl-metro#bl-metro .plate .ok{background-image:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 55%,rgba(0,0,0,.10));transition:translate .2s var(--gx-ease),filter .2s,transform .1s,box-shadow .1s}
 @media (hover:hover){
