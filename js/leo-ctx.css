@@ -1,10 +1,7 @@
-/* Britland Academy v3.0.7m: Exercicios 1 por vez + Bichinho do Leo contextual */
-body.bl-mg .bl-step-bar,body.bl-gm .bl-step-bar,html.bl-exam .bl-step-bar,
-body.bl-mg .bl-step-nav,body.bl-gm .bl-step-nav,html.bl-exam .bl-step-nav,
+/* Britland Academy v3.0.7u: 1 secao por vez (Exercises/Workbook) */
 body.bl-mg .bl-card-tabs,body.bl-gm .bl-card-tabs,html.bl-exam .bl-card-tabs,
-body.bl-mg .bl-leo-stage,body.bl-gm .bl-leo-stage,html.bl-exam .bl-leo-stage{display:none!important}
+body.bl-mg .bl-sec-nav,body.bl-gm .bl-sec-nav,html.bl-exam .bl-sec-nav{display:none!important}
 
-[data-bl-step-hidden="1"]{display:none!important}
 [data-bl-card-hidden="1"]{display:none!important}
 
 .bl-card-tabs{
@@ -19,106 +16,16 @@ body.bl-mg .bl-leo-stage,body.bl-gm .bl-leo-stage,html.bl-exam .bl-leo-stage{dis
 .bl-card-tab.done{border-color:#1b6d3b;color:#1b6d3b;background:#e6f4ec}
 .bl-card-tab.on.done{background:#1b6d3b;border-color:#1b6d3b;color:#fff}
 
-.bl-step-bar{
-  margin:10px 0 14px;padding:10px 12px;border-radius:12px;
+.bl-sec-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin:14px 0 6px;padding:12px 14px;border-radius:12px;
   background:var(--card,#f4f6fa);border:1px solid var(--line,#d8dde8);
 }
-.bl-step-top{
-  display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;
-  margin-bottom:8px;font-size:.8rem;font-weight:700;color:var(--muted,#5a6478);
-}
-.bl-step-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.bl-step-dot{
-  width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;
-  border:2px solid var(--line,#cfd6e4);background:var(--surface,#fff);color:var(--muted,#5a6478);
-  font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;
-  display:inline-flex;align-items:center;justify-content:center;transition:.14s;
-}
-.bl-step-dot.cur{border-color:#0b1733;background:#0b1733;color:#fff;transform:scale(1.08)}
-.bl-step-dot.ok{border-color:#1b6d3b;background:#e4f3ea;color:#1b6d3b}
-.bl-step-dot.bad{border-color:#a62922;background:#fbe8e7;color:#a62922}
-.bl-step-dot.ans:not(.ok):not(.bad):not(.cur){border-color:#b8891d;background:#faf3de;color:#7a5600}
-.bl-step-pbar{height:4px;border-radius:999px;background:rgba(128,128,128,.2);overflow:hidden;margin-top:8px}
-.bl-step-pbar i{display:block;height:100%;background:linear-gradient(90deg,#0b1733,#b8891d);transition:width .22s ease}
-
-.bl-step-nav{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
-  margin:14px 0 10px;padding-top:12px;border-top:1px solid var(--line,#d8dde8);
-}
-.bl-step-nav-r{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
-.bl-step-btn{
+.bl-sec-info{font-size:.82rem;font-weight:700;color:var(--muted,#5a6478)}
+.bl-sec-btns{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.bl-sec-btn{
   min-height:38px;padding:6px 14px;border-radius:10px;border:1.5px solid var(--line,#cfd6e4);
   background:var(--surface,#fff);color:var(--ink,#121622);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;
 }
-.bl-step-btn.primary{background:#0b1733;border-color:#0b1733;color:#fff}
-.bl-step-btn:disabled{opacity:.42;cursor:default}
-/* === Bichinho do Leo + Balao de Fala === */
-.bl-leo-stage{
-  position:fixed;right:14px;bottom:14px;z-index:9990;
-  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
-  pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
-}
-.bl-leo-balloon{
-  pointer-events:auto;width:min(360px,calc(100vw - 28px));
-  background:#fffdf7;color:#141824;border:2px solid #b8891d;border-radius:18px;
-  box-shadow:0 16px 40px rgba(11,23,51,.25);padding:12px 14px;position:relative;
-  display:none;transform-origin:bottom right;
-}
-.bl-leo-stage.open .bl-leo-balloon{display:block;animation:blLeoPop .22s cubic-bezier(.22,1.15,.36,1)}
-@keyframes blLeoPop{from{opacity:0;transform:scale(.88) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
-.bl-leo-balloon::after{
-  content:"";position:absolute;right:42px;bottom:-11px;width:18px;height:18px;
-  background:#fffdf7;border-right:2px solid #b8891d;border-bottom:2px solid #b8891d;transform:rotate(45deg);
-}
-.bl-leo-btop{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #e2d5b5;
-}
-.bl-leo-ctx{font-size:.71rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#7a5600}
-.bl-leo-close{
-  border:0;background:transparent;color:#5a6478;font-size:1rem;font-weight:800;
-  cursor:pointer;padding:2px 6px;min-height:28px;border-radius:6px;
-}
-.bl-leo-close:hover{background:#efe7d3;color:#0b1733}
-.bl-leo-msgs{
-  max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;padding-right:2px;
-}
-.bl-bmsg{font-size:.86rem;line-height:1.45;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
-.bl-bmsg.leo{background:#fff;border:1px solid #e4dcc8;color:#141824;align-self:flex-start;border-bottom-left-radius:4px}
-.bl-bmsg.me{background:#0b1733;color:#fff;align-self:flex-end;border-bottom-right-radius:4px;max-width:86%}
-.bl-leo-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
-.bl-qchip{
-  border:1px solid #d9cca9;background:#faf3de;color:#0b1733;border-radius:999px;
-  padding:4px 10px;min-height:28px;font:inherit;font-size:.74rem;font-weight:700;cursor:pointer;
-}
-.bl-qchip:hover{background:#b8891d;color:#141005;border-color:#b8891d}
-.bl-leo-form{display:flex;gap:6px}
-.bl-leo-form input{
-  flex:1;min-height:36px;padding:4px 11px;border-radius:999px;border:1.5px solid #d5cab0;
-  font:inherit;font-size:.84rem;background:#fff;color:#141824;
-}
-.bl-leo-form button{
-  min-height:36px;padding:0 13px;border-radius:999px;border:0;background:#0b1733;color:#fff;
-  font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;
-}
-.bl-leo-form button:disabled{opacity:.5;cursor:default}
-
-.bl-leo-mascot{
-  pointer-events:auto;border:0;background:transparent;padding:0;cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;position:relative;transition:transform .18s ease;
-}
-.bl-leo-mascot:hover{transform:translateY(-3px) scale(1.03)}
-@keyframes blLeoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-.bl-leo-mascot img{
-  width:92px;height:auto;display:block;
-  filter:drop-shadow(0 8px 16px rgba(11,23,51,.26));
-  animation:blLeoFloat 3.2s ease-in-out infinite;
-}
-.bl-leo-stage.open .bl-leo-mascot img{width:106px;animation:none}
-.bl-leo-tag{
-  margin-top:-6px;background:#0b1733;color:#fff;border:2px solid #b8891d;
-  border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:800;
-  box-shadow:0 4px 12px rgba(11,23,51,.22);white-space:nowrap;
-}
-.bl-leo-stage.open .bl-leo-tag{display:none}
-@media(prefers-reduced-motion:reduce){.bl-leo-mascot img{animation:none!important}}
+.bl-sec-btn.primary{background:#0b1733;border-color:#0b1733;color:#fff}
+.bl-sec-btn:disabled{opacity:.42;cursor:default}

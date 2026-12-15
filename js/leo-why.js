@@ -33,6 +33,11 @@ window.LeoWhy={button:function(o){
   var box=document.createElement('div');box.className='lwhy-txt';box.hidden=true;
   var loaded=false,busy=false;
   b.onclick=function(){
+    if(window.LeoCompanion&&typeof window.LeoCompanion.openForItem==='function'&&window.BL_LEO_CTX&&BL_LEO_CTX.hasContext&&BL_LEO_CTX.hasContext()){
+      var itNode=wrap.closest('.gu-it, li.item, .pcell');
+      window.LeoCompanion.openForItem(itNode,'Por que errei essa questão?');
+      return;
+    }
     lg=langOf();lb.textContent=T.btn[lg];
     if(loaded){
       var open=box.hidden;box.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
