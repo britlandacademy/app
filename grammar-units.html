@@ -156,6 +156,12 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 .gu-tabs button{min-height:48px;padding:6px 8px;font:inherit;font-weight:700;font-size:.95rem;border:2px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer}
 .gu-tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #guMain{max-width:760px}
+@media (min-width:900px){
+  #guMain.gu-split{max-width:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:start}
+  #guMain.gu-split .gu-col{min-width:0}
+  #guMain.gu-split .gu-col[hidden]{display:block!important}
+  body.gu-wide #guTabs{display:none}
+}
 .gu-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .gu-chip{min-width:58px;min-height:48px;padding:4px 10px;font:inherit;font-weight:700;font-size:1rem;line-height:1.15;border:2px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:center}
 .gu-chip small{display:block;font-weight:400;font-size:.72rem;color:var(--muted)}
@@ -413,9 +419,21 @@ function startRf(box,unit,title){
 /* ---------- navigation ---------- */
 function setUrl(){try{const u=new URL(location.href);u.searchParams.set('unit',cur);u.searchParams.set('tab',tab);u.searchParams.delete('practice');history.replaceState(null,'',u.toString());}catch(e){}}
 function draw(){
-  const box=$('guMain');box.textContent='';
+  const box=$('guMain');
   ['th','ex','rf'].forEach(t=>{const b=$('tab'+t[0].toUpperCase()+t.slice(1));b.setAttribute('aria-selected',String(tab===t));});
-  if(tab==='th')renderTheory(box);else if(tab==='ex')renderEx(box);else renderRf(box);
+  if(tab==='rf'||cur===0){
+    box.classList.remove('gu-split');document.body.classList.remove('gu-wide');box.textContent='';
+    if(tab==='rf')renderRf(box);else renderEx(box);
+  }else{
+    box.classList.add('gu-split');document.body.classList.add('gu-wide');
+    let colTh=box.querySelector('.gu-col-th'),colEx=box.querySelector('.gu-col-ex');
+    if(!colTh||!colEx){
+      box.textContent='';
+      colTh=el('div',{class:'gu-col gu-col-th'});colEx=el('div',{class:'gu-col gu-col-ex'});
+      renderTheory(colTh);renderEx(colEx);box.append(colTh,colEx);
+    }
+    colTh.hidden=tab!=='th';colEx.hidden=tab!=='ex';
+  }
   setUrl();
 }
 function openUnit(n,keepTab){
