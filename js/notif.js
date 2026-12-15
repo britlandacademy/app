@@ -221,12 +221,12 @@ var comp=null;
 function initCompanion(){
   if(st.isLeoPage||comp)return;
   var META={
-    'c-wave':{w:292,h:340},'c-sleep':{w:323,h:230},'c-wake':{w:292,h:352},'c-drag':{w:280,h:340},
+    'c-wave':{w:292,h:340},'c-sleep':{w:323,h:230},'c-wake':{w:292,h:352},'c-drag':{w:280,h:340},'c-drag-front':{w:280,h:340},
     'c-worry':{w:298,h:340},'c-wow':{w:289,h:340},'c-book':{w:264,h:340},'c-thumb':{w:294,h:340},
     'c-think':{w:263,h:340},'c-crown':{w:270,h:340},'j2-crouch':{w:246,h:380},'j3-air':{w:246,h:380},'j4-land':{w:246,h:380}
   };
-  var TWEAK={'c-sleep':1.02,'c-wake':1.0,'c-drag':0.98,'j2-crouch':0.96,'j3-air':0.96,'j4-land':0.96};
-  var ES_SET={'c-book':1,'c-crown':1,'c-sleep':1,'c-think':1,'c-thumb':1,'c-worry':1,'c-wake':1,'c-drag':1,'c-drag-body':1};
+  var TWEAK={'c-sleep':1.02,'c-wake':1.0,'c-drag':0.98,'c-drag-front':0.98,'j2-crouch':0.96,'j3-air':0.96,'j4-land':0.96};
+  var ES_SET={'c-book':1,'c-crown':1,'c-sleep':1,'c-think':1,'c-thumb':1,'c-worry':1,'c-wake':1,'c-drag':1,'c-drag-body':1,'c-drag-front':1};
   var TAIL_RIGS={
     'c-drag':{body:'c-drag-body',tail:'c-drag-tail',origin:'64% 66%'},
     'c-wave':{body:'c-wave-body',tail:'c-wave-tail',origin:'32% 81%'}
@@ -269,7 +269,7 @@ function initCompanion(){
     var ni=activeIdx^1;fillSlot(slots[ni],k);
     slots[ni].w.style.opacity='1';slots[activeIdx].w.style.opacity='0';activeIdx=ni;
   }
-  fillSlot(slots[0],'c-sleep');curPose='c-sleep';
+  fillSlot(slots[0],'c-sleep');curPose='c-sleep';try{var _pf=new Image();_pf.src=srcOf('c-drag-front');}catch(e){}
 
   var vis=false,bOpen=false,sleeping=false,dragging=false,trans=false;
   var idleT=null,toastT=null,aTimers=[];
@@ -341,12 +341,26 @@ function initCompanion(){
     }else{
       var bi=Math.sin(now*0.0028);dy=-Math.sin(now*0.002)*2;sy=1+bi*0.012;sx=1-bi*0.009;
     }
-    curFace+=(dragFace-curFace)*(1-Math.pow(0.76,dt*60));
-    var fx=curFace,effSx=sx*(Math.abs(fx)<0.08?(fx<0?-0.08:0.08):fx);
+    curFace+=(dragFace-curFace)*(1-Math.pow(0.68,dt*60));
+    var fx=curFace,absFx=Math.abs(fx),rotY=0,effSx=sx;
+    if(dragging&&absFx<0.42){
+      if(curPose!=='c-drag-front')setPose('c-drag-front');
+      var tp=fx/0.42,mid=1-Math.abs(tp);
+      rotY=tp*24;
+      effSx=sx*(0.93+0.07*mid);
+      sy*=(1+0.045*mid);
+      dy-=3*mid;
+    }else{
+      if(dragging&&curPose==='c-drag-front')setPose('c-drag');
+      var fSign=fx<0?-1:1;
+      var mag=dragging?Math.min(1,0.74+0.26*Math.max(0,(absFx-0.42)/0.58)):(absFx<0.08?0.08:absFx);
+      rotY=dragging?fSign*(1-mag)*46:0;
+      effSx=sx*fSign*mag;
+    }
     var fSc=sc*dskSc();
     wrap.style.transform='translate3d('+curX.toFixed(1)+'px,'+curY.toFixed(1)+'px,0) scale('+fSc.toFixed(3)+')';
     if(oy!==lastOy){lastOy=oy;rig.style.transformOrigin='50% '+oy;}
-    rig.style.transform='translate3d(0,'+dy.toFixed(1)+'px,0) rotate('+rot.toFixed(2)+'deg) scale('+effSx.toFixed(4)+','+sy.toFixed(4)+')';
+    rig.style.transform='perspective(520px) translate3d(0,'+dy.toFixed(1)+'px,0) rotate('+rot.toFixed(2)+'deg) rotateY('+rotY.toFixed(1)+'deg) scale('+effSx.toFixed(4)+','+sy.toFixed(4)+')';
     sh.style.transform='translateX(-50%) scale('+shS.toFixed(3)+')';sh.style.opacity=shO.toFixed(2);
 
     if(!dragging&&bOpen){
