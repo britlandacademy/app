@@ -164,13 +164,22 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     var tod=h<12?'Good morning':(h<18?'Good afternoon':'Good evening');
     var hi=document.getElementById('hi'),sub=document.getElementById('sub');
     var SUB=['Every lesson brings you closer to fluency.','Small steps every day build fluent English.','Practice a little today. Your future self will thank you.','Choose an activity.'];
-    hi.textContent=tod+c+'!';sub.textContent=SUB[seed%SUB.length];
-    if(first&&!(ctx.attempts||[]).length){hi.textContent='Welcome to Britland Academy'+c+'!';sub.textContent='We\u2019re glad you\u2019re here. Choose an activity.';return;}
-    try{Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}).then(function(r){var s=r&&r.data;if(!s)return;var cur=s.cur||0,gap=0;
-      try{if(s.last)gap=Math.round((Date.now()-new Date(s.last+'T12:00:00'))/864e5);}catch(e){}
-      if(gap>=3){hi.textContent='Welcome back'+c+'!';sub.textContent='Let\u2019s pick up where you left off.';}
-      else if(cur>=3){hi.textContent='Day '+cur+' in a row'+c+'!';sub.textContent='Keep it going.';}
-    }).catch(function(){});}catch(e){}
+    function setHi(hRaw,sRaw){
+      hi.dataset.raw=hRaw;sub.dataset.raw=sRaw;
+      var t=(window.I18N&&I18N.t)?I18N.t:function(s){return s;};
+      hi.textContent=t(hRaw);sub.textContent=t(sRaw);
+    }
+    setHi(tod+c+'!',SUB[seed%SUB.length]);
+    if(first&&!(ctx.attempts||[]).length){setHi('Welcome to Britland Academy'+c+'!','We\u2019re glad you\u2019re here. Choose an activity.');}
+    else{
+      try{Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}).then(function(r){var s=r&&r.data;if(!s)return;var cur=s.cur||0,gap=0;
+        try{if(s.last)gap=Math.round((Date.now()-new Date(s.last+'T12:00:00'))/864e5);}catch(e){}
+        if(gap>=3)setHi('Welcome back'+c+'!','Let\u2019s pick up where you left off.');
+        else if(cur>=3)setHi('Day '+cur+' in a row'+c+'!','Keep it going.');
+      }).catch(function(){});}catch(e){}
+    }
+    function reHi(){if(hi.dataset.raw&&sub.dataset.raw)setHi(hi.dataset.raw,sub.dataset.raw);}
+    window.addEventListener('langchange',reHi);window.addEventListener('uilang',reHi);
   })();
   try{Gate.once('exam_release',function(){return Gate.sb.from('exam_release').select('stage');}).then(function(r){if(r&&!r.error&&r.data&&r.data.length)document.getElementById("examCard").style.display="";});}catch(e){}
   try{Gate.once('leo_unread',function(){return Gate.sb.from('faq_questions').select('id').eq('kind','professor').eq('status','respondida').order('id',{ascending:false}).limit(10);}).then(function(r){var d=(r&&!r.error&&r.data)||[];if(!d.length)return;var s=[];try{s=JSON.parse(localStorage.getItem('leo-seen-team')||'[]');}catch(e){}if(d.some(function(x){return s.indexOf(x.id)<0;})){var b=document.getElementById('leoBadge');if(b)b.hidden=false;}}).catch(function(){});}catch(e){}
@@ -202,7 +211,9 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
   document.getElementById('s3').textContent=done?Math.round(sum/done*100)+'%':'–';
   try{Home2.rings([upto/206*100,upto?done/upto*100:0,done?sum/done*100:0]);}catch(e){}
   function prog(i,n,tot,txt){var c=document.querySelectorAll('a.card')[i],p=c.querySelector('.pr');if(!p)return;
-    var pc=tot?Math.min(100,Math.round(n/tot*100)):0;p.hidden=false;if(tot<0)p.querySelector('.bar').hidden=true;else p.querySelector('.bar div').style.width=pc+'%';p.querySelector('small').textContent=txt;}
+    var pc=tot?Math.min(100,Math.round(n/tot*100)):0;p.hidden=false;if(tot<0)p.querySelector('.bar').hidden=true;else p.querySelector('.bar div').style.width=pc+'%';var sm=p.querySelector('small');sm.dataset.raw=txt;sm.textContent=(window.I18N&&I18N.t)?I18N.t(txt):txt;}
+  function reProg(){var t=(window.I18N&&I18N.t)?I18N.t:function(s){return s;};document.querySelectorAll('.pr small[data-raw]').forEach(function(sm){sm.textContent=t(sm.dataset.raw);});}
+  window.addEventListener('langchange',reProg);window.addEventListener('uilang',reProg);
   var nx0=0;for(var q=1;q<=upto;q++){if(best[q]===undefined){nx0=q;break;}}
   prog(0,nx0||upto,206,nx0?'Lesson '+nx0+' of 206':(upto===1?upto+' lesson released':upto+' lessons released'));
   var exN=Object.keys(exSet).length,exT=Math.max(upto*2,exN);
