@@ -221,3 +221,10 @@ main.leo,main.leo button,main.leo textarea,main.leo input,main.leo a{
 
 main.leo{padding-top:10px}
 html:not([data-theme="light"]) .lback{background:var(--chip);border-color:var(--line)}
+/* === v3.0.5: Corrigir rolagem horizontal das abas/atalhos + todos os modos visíveis no desktop === */
+.chat-box{min-width:0}
+.modes-bar,.quick-bar{min-width:0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.mpill:focus:not(:focus-visible),.qchip:focus:not(:focus-visible){outline:none!important}
+@media(min-width:761px){
+  .modes-bar{flex-wrap:wrap;overflow-x:visible;gap:6px 7px;padding:10px 12px}
+}

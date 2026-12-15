@@ -208,7 +208,14 @@ function card(m,locked){return '<button type="button" role="tab" class="mpill'+(
 function drawModes(){$('modes').innerHTML=card(ESC,false)+MODES.map(function(m){return card(m,!canUse(m[0]));}).join('');}
 function init(){sb=Gate.sb;
   applyChrome();
-  $('modes').addEventListener('click',function(e){var b=e.target.closest('.mpill');if(b)pick(b.dataset.m);});
+  $('modes').addEventListener('click',function(e){var b=e.target.closest('.mpill');if(b){pick(b.dataset.m);try{b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}catch(x){}}});
+  ['modes','quick'].forEach(function(id){
+    var el=$(id);if(!el)return;
+    el.addEventListener('wheel',function(e){
+      if(el.scrollWidth<=el.clientWidth)return;
+      if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault();}
+    },{passive:false});
+  });
   $('bar').addEventListener('submit',send);
   $('inp').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('bar').requestSubmit();}});
   $('inp').addEventListener('input',function(){
