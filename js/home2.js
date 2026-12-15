@@ -243,6 +243,10 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
     card.style.width=r.width+'px';
     card.style.height=r.height+'px';
     card.style.margin='0';
+    card.style.transition='none';card.style.transform='none';
+    /* .grid has perspective, so 'fixed' is relative to the grid, not the screen: measure and compensate */
+    var fr=card.getBoundingClientRect();
+    if(Math.abs(fr.left-r.left)>.5||Math.abs(fr.top-r.top)>.5){card.style.left=(2*r.left-fr.left)+'px';card.style.top=(2*r.top-fr.top)+'px';}
     card.style.zIndex='99999';
     card.style.opacity='1';
     card.style.transition='transform .34s cubic-bezier(.22,1,.36,1)';
@@ -257,7 +261,7 @@ var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
     });
     saveFly(card,r);
     setTimeout(function(){window.location.href=card.href;},380);
-  });
+  },true); /* capture: must run before the generic page exit of js/fx.js, whatever order the files loaded in */
   /* v3.1.0: hand the card over to the next page (js/cardfly.js draws it in the centre until the page has loaded) */
   function saveFly(card,r){
     try{
