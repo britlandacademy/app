@@ -1,4 +1,4 @@
-/* Britland: visual "passaporte" (em teste) — tela inicial. Carregado por js/gate.js só quando o visual está ligado neste aparelho.
+/* Britland: visual "passaporte", tela inicial. Carregado por js/gate.js (BLSkin) só quando o visual está ligado neste aparelho.
    Ligar: abrir qualquer página com ?passaporte=1 · Ou pelo menu do perfil (conta do professor). Desligar: ?passaporte=0, o menu ou o botão no fim da tela inicial.
    Usa só dados que a página já tem (window.BL_CTX) ou já pede (my_streak, lessons, level_tests, certificates). */
 (function(){
@@ -7,9 +7,9 @@ var H=document.documentElement,ES=/\/espanol(\/|$)/.test(location.pathname),B=wi
 var hi=document.getElementById('hi'),main=document.getElementById('main');
 if(!hi||!main||!document.getElementById('streak'))return;
 var TX={
- en:{stage:'Stage',lesson:'Lesson',streak:'Streak',d1:'{n} day',dn:'{n} days',next:'Next class',none:'Not booked',stamps:'Your stamps',passed:'Passed',fin:'Finished',skip:'Skipped',of:'{a} of {b}',start:'Start {x}',all:'Read the lessons',up:'Next',test:'You are testing the passport look.',off:'Back to the current look'},
- pt:{stage:'Stage',lesson:'Lição',streak:'Ofensiva',d1:'{n} dia',dn:'{n} dias',next:'Próxima aula',none:'Não marcada',stamps:'Seus carimbos',passed:'Aprovado',fin:'Concluído',skip:'Pulado',of:'{a} de {b}',start:'Começar {x}',all:'Ler as lições',up:'Próximo',test:'Você está testando o visual passaporte.',off:'Voltar ao visual atual'},
- es:{stage:'Etapa',lesson:'Lección',streak:'Racha',d1:'{n} día',dn:'{n} días',next:'Próxima clase',none:'Sin reservar',stamps:'Tus sellos',passed:'Aprobado',fin:'Terminado',skip:'Saltado',of:'{a} de {b}',start:'Empezar {x}',all:'Leer las lecciones',up:'Siguiente',test:'Estás probando el diseño de pasaporte.',off:'Volver al diseño actual'}};
+ en:{stage:'Stage',lesson:'Lesson',streak:'Streak',d1:'{n} day',dn:'{n} days',next:'Next class',none:'Not booked',stamps:'Your stamps',passed:'Passed',fin:'Finished',skip:'Skipped',of:'{a} of {b}',start:'Start {x}',all:'Read the lessons',up:'Next',test:'You are using the passport look.',off:'Back to the current look'},
+ pt:{stage:'Stage',lesson:'Lição',streak:'Ofensiva',d1:'{n} dia',dn:'{n} dias',next:'Próxima aula',none:'Não marcada',stamps:'Seus carimbos',passed:'Aprovado',fin:'Concluído',skip:'Pulado',of:'{a} de {b}',start:'Começar {x}',all:'Ler as lições',up:'Próximo',test:'Você está usando o visual passaporte.',off:'Voltar ao visual atual'},
+ es:{stage:'Etapa',lesson:'Lección',streak:'Racha',d1:'{n} día',dn:'{n} días',next:'Próxima clase',none:'Sin reservar',stamps:'Tus sellos',passed:'Aprobado',fin:'Terminado',skip:'Saltado',of:'{a} de {b}',start:'Empezar {x}',all:'Leer las lecciones',up:'Siguiente',test:'Estás usando el diseño de pasaporte.',off:'Volver al diseño actual'}};
 function lang(){if(ES)return 'es';var l=(window.I18N&&I18N.lang)||'en';return TX[l]?l:'en';}
 function t(k,o){var s=TX[lang()][k];for(var x in (o||{}))s=s.replace('{'+x+'}',o[x]);return s;}
 function loc(){return {en:'en-GB',pt:'pt-BR',es:'es'}[lang()];}
@@ -90,7 +90,7 @@ function drawRows(){
   Array.prototype.forEach.call(main.querySelectorAll('.grid a.card[data-art]'),function(a){var k=a.getAttribute('data-art'),n=a.querySelector('.pp-n');
     if(!R[k]){if(n)n.remove();return;}if(!n){n=el('i','pp-n');n.setAttribute('data-noi18n','1');a.querySelector('.tt').append(n);}n.textContent=R[k];});
 }
-function drawOff(){off.textContent='';var b=el('button','',t('off'));b.type='button';b.addEventListener('click',function(){try{localStorage.removeItem('bl-skin');}catch(e){}location.href=location.pathname;});off.append(el('span','',t('test')),b);}
+function drawOff(){off.textContent='';var b=el('button','',t('off'));b.type='button';b.addEventListener('click',function(){BLSkin.set(false);location.href=location.pathname;});off.append(el('span','',t('test')),b);}
 function draw(){if(!C)return;drawId();drawStamps();drawRows();drawOff();}
 function ready(){if(D.ready)return;D.ready=true;drawStamps();}
 
@@ -114,9 +114,9 @@ function data(){
   try{sb.from('plan_progress').select('lesson,data').eq('user_id',uid).maybeSingle().then(ok(function(d){D.plan=d;}),no);}catch(e){}
   var n=0;(function go(){if(window.Profile&&Profile.ready)Profile.ready().then(function(){Profile.paint(ph,(C.profile&&C.profile.avatar)||'',uid);});else if(n++<40)setTimeout(go,150);})();
 }
-function start(){if(C||!window.BL_CTX)return;C=window.BL_CTX;if(H.classList.contains('bl-mg')||document.body.classList.contains('bl-mg'))return;place();draw();data();}
+function start(){if(C||!window.BL_CTX||!H.classList.contains('pp'))return;C=window.BL_CTX;if(H.classList.contains('bl-mg')||document.body.classList.contains('bl-mg'))return;place();draw();data();}
 /* o voo animado do cartão até a página seguinte não combina com linhas: navegação direta */
-window.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('.grid a.card'))e.stopImmediatePropagation();},true);
+window.addEventListener('click',function(e){if(H.classList.contains('pp')&&e.target&&e.target.closest&&e.target.closest('.grid a.card'))e.stopImmediatePropagation();},true);
 window.addEventListener('langchange',draw);window.addEventListener('uilang',draw);
 if(window.BL_CTX)start();else window.addEventListener('bl:ctx',start);
 })();

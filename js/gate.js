@@ -10,18 +10,36 @@
   function off(){clearTimeout(tm);D.documentElement.classList.remove('bl-pre');}
   W.BLPre={off:off,later:function(ms){clearTimeout(tm);tm=setTimeout(off,ms);}};
 }catch(e){}})();
-/* Visual "passaporte" (em teste): só neste aparelho, só depois de abrir uma página com ?passaporte=1 (desliga com ?passaporte=0).
+/* Visual "passaporte": o professor liga no próprio menu e libera por aluno no painel (guia Alunos, profiles.passport).
+   Aluno liberado já abre com ele e pode desligar no menu. Escolha neste aparelho: bl-skin = 'passaporte' | 'off' | vazio (= padrão da conta).
    Não entra no exame, no painel do professor nem no Modo Jogo. Desligado, nenhum arquivo extra é baixado. */
-(function(){try{
-  var D=document,H=D.documentElement,ls=localStorage,q=/[?&]passaporte=([01])/.exec(location.search),b=location.pathname.split('/').pop();
-  if(q){if(q[1]==='1')ls.setItem('bl-skin','passaporte');else ls.removeItem('bl-skin');}
-  if(ls.getItem('bl-skin')!=='passaporte'||ls.getItem('bl-game')==='1'||/^(exam|mock|admin|payments|pagamentos|placement|class|verify)/i.test(b))return;
-  var es=/\/espanol(\/|$)/.test(location.pathname),B=window.BL_BASE||'',v='?v='+(window.BL_VERSION||'1'),l=D.createElement('link');
-  H.classList.add('pp');if(es)H.classList.add('pp-es');
-  l.rel='stylesheet';l.href=B+'js/passport.css'+v;D.head.appendChild(l);
-  if(b===''||/^index(\.html)?$/.test(b)||/^(app|espanol)$/.test(b)){var s=D.createElement('script');s.src=B+'js/passport.js'+v;s.charset='utf-8';
-    if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',function(){D.head.appendChild(s);});else D.head.appendChild(s);}
-}catch(e){}})();
+window.BLSkin=(function(){
+  var D=document,H=D.documentElement,b=location.pathname.split('/').pop(),lk=null;
+  var no=/^(exam|mock|admin|payments|pagamentos|placement|class|verify)/i.test(b),home=b===''||/^index(\.html)?$/.test(b)||/^(app|espanol)$/.test(b);
+  function get(){try{return localStorage.getItem('bl-skin')||'';}catch(e){return '';}}
+  function set(on){try{localStorage.setItem('bl-skin',on?'passaporte':'off');}catch(e){}}
+  function game(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}}
+  function put(){
+    if(lk||no||game())return;
+    var B=window.BL_BASE||'',v='?v='+(window.BL_VERSION||'1');
+    H.classList.add('pp');if(/\/espanol(\/|$)/.test(location.pathname))H.classList.add('pp-es');
+    lk=D.createElement('link');lk.rel='stylesheet';lk.href=B+'js/passport.css'+v;D.head.appendChild(lk);
+    if(!home)return;
+    var s=D.createElement('script');s.src=B+'js/passport.js'+v;s.charset='utf-8';
+    if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',function(){D.head.appendChild(s);});else D.head.appendChild(s);
+  }
+  function drop(){H.classList.remove('pp','pp-es');if(lk){lk.remove();lk=null;}}
+  function can(p){return !!(p&&(p.is_admin||p.passport));}
+  /* com o perfil em mãos: quem não tem liberação nunca vê, mesmo com o endereço ?passaporte=1 */
+  function sync(p){
+    if(!can(p)){drop();try{localStorage.removeItem('bl-skin');}catch(e){}return;}
+    if(!p.is_admin&&!get())set(true);   /* liberado agora: abre já com o passaporte */
+    if(get()==='passaporte')put();else drop();
+  }
+  function on(p){return can(p)&&(get()==='passaporte'||(!p.is_admin&&get()!=='off'));}
+  try{var q=/[?&]passaporte=([01])/.exec(location.search);if(q)set(q[1]==='1');if(get()==='passaporte')put();}catch(e){}
+  return {can:can,on:on,set:set,sync:sync};
+})();
 window.BLLow=window.BLLow||function(){try{if(localStorage.getItem('bl-low')==='1')return true;if(localStorage.getItem('bl-low')==='0')return false;}catch(e){}var n=navigator,c=n.connection||{};return !!(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4));};try{if(window.BLLow())document.documentElement.classList.add('gx-lite');}catch(e){}
 /* Callan site: sign-in gate (Supabase). Each page calls Gate.start(options, callback).
    The callback runs only after the student is signed in and approved, and after the content
@@ -714,10 +732,10 @@ function addBar(){
   if(prof.is_admin)(function(){var es=COURSE.id==='es',sw=el('button',{type:'button',class:'g-sw'+(es?' on':''),role:'switch','aria-checked':String(es),'aria-label':'Spanish app'},el('u'));
     sw.addEventListener('click',function(){var to=!sw.classList.contains('on');sw.classList.toggle('on',to);sw.setAttribute('aria-checked',String(to));setTimeout(function(){location.href=to?(es?'index.html?aluno=1':'espanol/index.html?aluno=1'):(es?'../index.html?aluno=1':'index.html?aluno=1');},220);});
     mn.append(el('div',{class:'g-mr'},ico('globe'),el('span',{},'Spanish app'),sw));})();
-  /* visual passaporte (em teste): só na conta do professor; aparece também onde já estiver ligado, para poder desligar */
-  (function(){var on=false;try{on=localStorage.getItem('bl-skin')==='passaporte';}catch(e){}if(!prof.is_admin&&!on)return;
+  /* visual passaporte: conta do professor (grupo Admin) e alunos liberados no painel (Preferências) */
+  (function(){if(!BLSkin.can(prof))return;var on=BLSkin.on(prof);
     var nm=['Passport look','Visual passaporte','Diseño pasaporte'][mgl],sw=el('button',{type:'button',class:'g-sw'+(on?' on':''),role:'switch','aria-checked':String(on),'aria-label':nm},el('u'));
-    sw.addEventListener('click',function(){on=!on;try{if(on){localStorage.setItem('bl-skin','passaporte');localStorage.setItem('bl-game','0');}else localStorage.removeItem('bl-skin');}catch(e){}
+    sw.addEventListener('click',function(){on=!on;BLSkin.set(on);if(on)try{localStorage.setItem('bl-game','0');}catch(e){}
       sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));
       setTimeout(function(){if(on&&OPTS.admin){location.href='index.html?aluno=1';return;}
         var u=new URL(location.href);u.searchParams.delete('passaporte');if(u.href===location.href)location.reload();else location.replace(u.href);},220);});
@@ -1274,6 +1292,7 @@ function enter(){
       message('No lessons yet',['Your access is approved, but no lesson has been released to you yet. Talk to your teacher.'],[btn('Check again',route),btn('Sign out',signOut,true)]);return;
     }
     try{sb.from('app_settings').select('value').eq('key','loading_fx').maybeSingle().then(function(r){if(r&&!r.error&&r.data&&r.data.value){try{localStorage.setItem('bl-fxcfg',JSON.stringify(r.data.value));}catch(e){}if(window.BLLoad)BLLoad.cfg=r.data.value;}},function(){});}catch(e){}
+    BLSkin.sync(prof);
     return loadGates().then(function(){ldProg(.68);return loadContent(OPTS.kinds);}).then(function(){ldProg(.82);
       return OPTS.attempts?(Array.isArray(OPTS.attempts)?Promise.all(OPTS.attempts.map(fetchAttempts)).then(function(x){return [].concat.apply([],x);}):fetchAttempts(OPTS.attempts)):[];
     }).then(function(att){

@@ -1,4 +1,4 @@
-/* Britland: visual "passaporte" (em teste). Só vale com a classe .pp no <html>, que js/gate.js põe quando o visual está ligado neste aparelho.
+/* Britland: visual "passaporte". Só vale com a classe .pp no <html>, que js/gate.js põe quando o visual está ligado neste aparelho.
    Sem a classe, nada deste arquivo é carregado. EN e ES: cores de capa por curso (.pp-es). */
 html.pp:root:root:root:root:root{--pp-cover:#0e1f4a;--pp-on:#fff;--pp-gold:#e4c06a;--pp-seam:#b9b19c;--pp-ink:#0e1f4a;--pp-photo:#dde4f1;--pp-s1:#b3202a;--pp-s2:#1b5e3a;--pp-s3:#1f4a9b;--pp-s4:#6b2f7d;--pp-ok:#1b5e3a}
 html.pp[data-theme="light"]:root:root:root:root:root{--line:#d9d3c3}
