@@ -79,9 +79,19 @@ function cancel(){pickLesson(function(x,backL){
 function makeup(){slots('makeup','',function(s,backT){
   confirm('Marcar a reposição para '+full(s)+'?',tx('confirm'),function(){send({action:'request',kind:'makeup',start:s},function(){return 'Pronto! Reposição marcada para '+full(s)+'.';},makeup);},backT);});}
 var RUN={reschedule:reschedule,cancel:cancel,makeup:makeup};
+/* "how / where do I reschedule?": answered here with the button that does it, instead of sending the student to the Agenda */
+var HOW={reschedule:'Posso remarcar com você aqui mesmo. É preciso faltar mais de 2 horas para a aula.',cancel:'Posso cancelar com você aqui mesmo. Com mais de 2 horas de antecedência, você ganha uma aula a repor; em cima da hora, ela conta como dada.',makeup:'Posso marcar a sua reposição aqui mesmo.'};
+var BT={reschedule:'resc',cancel:'canc',makeup:'make'};
+function how(k){active=true;ask(HOW[k],[[tx(BT[k]),RUN[k],'gold'],[tx('quit'),function(){stop(P.quit);},'ghost']],'col');api.pose('c-thumb');}
+function howIntent(s){
+  var m=s.match(/^(como|onde|how|where|donde)\b[^?]{0,20}?(?:posso|faco|se faz|do i|can i|to|puedo|puede|hago)?\s*(?:para |pra )?(remarc\w*|reagend\w*|reschedul\w*|reprogram\w*|desmarc\w*|cancel\w*|(?:marc|agend|book|reserv|schedul)\w*(?=.*(?:reposic|make[- ]?up|recuperac)))/);
+  if(!m||/matricul|plano|\bplan\b|assinatura|subscri|pagamento|payment|mensalidade/.test(s))return null;
+  return /^(remarc|reagend|reschedul|reprogram)/.test(m[2])?'reschedule':/^(desmarc|cancel)/.test(m[2])?'cancel':'makeup';}
 /* a typed request for an action; questions about the rules still go to the AI */
 function intent(t){var s=String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
-  if(s.length>90||/^(como|how|o que|qual|quando|quanto|por ?que|why|what|when|que pasa|cuando|se eu|if i|si )/.test(s))return null;
+  if(s.length>90)return null;
+  var h=howIntent(s);if(h)return 'how:'+h;
+  if(/^(como|how|o que|qual|quando|quanto|por ?que|why|what|when|que pasa|cuando|se eu|if i|si )/.test(s))return null;
   if(/matricul|plano|\bplan\b|assinatura|subscri|pagamento|payment|mensalidade/.test(s))return null;
   var les=/(aula|lesson|class\b|clase|horario)/.test(s);
   if(/(remarcar|reagendar|reschedule|reprogramar|(mudar|trocar|change|cambiar|move)\b)/.test(s)&&les)return 'reschedule';
@@ -92,7 +102,7 @@ W.LeoActs={
   init:function(a){api=a;},
   chips:function(){return [['resc','reschedule'],['canc','cancel'],['make','makeup']].map(function(c){return {label:tx(c[0]),run:function(){api.add('me',tx(c[0]));end();active=true;RUN[c[1]]();}};});},
   intent:intent,
-  start:function(k){end();active=true;RUN[k]();},
+  start:function(k){end();active=true;if(k.indexOf('how:')===0)how(k.slice(4));else RUN[k]();},
   active:function(){return active;},
   end:end
 };
