@@ -228,3 +228,12 @@ html:not([data-theme="light"]) .lback{background:var(--chip);border-color:var(--
 @media(min-width:761px){
   .modes-bar{flex-wrap:wrap;overflow-x:visible;gap:6px 7px;padding:10px 12px}
 }
+
+/* actions Leo does for the student: pill buttons under his message */
+.lacts{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;white-space:normal}
+.lacts.col{flex-direction:column}
+.lact{min-height:38px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--ink);font:700 .84rem/1.2 'FreeSet',Arial,sans-serif;cursor:pointer}
+.lact:hover{background:rgba(245,197,66,.14)}
+.lact.gold{background:#C59B38;border-color:#C59B38;color:#fff}
+.lact.ghost{border-color:var(--line);color:var(--muted)}
+.qchip.qact{border-color:var(--accent)}
