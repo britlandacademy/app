@@ -109,7 +109,7 @@ function buzz(){tone(233,0,.2,'triangle',.12);tone(175,.1,.25,'triangle',.11);}
 
 /* ---------- css ---------- */
 var CSS=
-'body.bl-mg main>:not(#bl-metro){display:none!important}body.bl-mg main{padding-bottom:96px}:root:root body.bl-mg,:root[data-theme="light"]:root body.bl-mg{background:var(--bg)!important}'+
+'body.bl-mg main>:not(#bl-metro){display:none!important}body.bl-mg main{padding-bottom:var(--mg-pb,96px)}:root:root body.bl-mg,:root[data-theme="light"]:root body.bl-mg{background:var(--bg)!important}'+
 '#bl-metro{--ink:#f4f1e8;--card:#12214a;--line:#2b4070;--muted:#9fb0d0;--chip:#1b2f63;--surface:#12214a;--lc:#dc241f;--n0:#0b1733;--n1:#12214a;--n2:#2b4070;--cr:#f4f1e8;--mu:#9fb0d0;--go:#e8b923;max-width:440px;margin:0 auto;color:var(--cr);font-family:var(--font-body,system-ui,Arial,sans-serif);position:relative;background:#0b1733;border-radius:24px;padding:10px 12px 22px;box-shadow:0 0 0 2px #2b4070}'+
 '#bl-metro *{box-sizing:border-box}'+
 '#bl-metro .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}'+
@@ -555,7 +555,11 @@ function mount(c,o){
   function fitMap(){
     if(!scEl||!scEl.isConnected)return;
     var vh=(W.visualViewport&&W.visualViewport.height)||W.innerHeight||700,top=scEl.getBoundingClientRect().top+(W.pageYOffset||0);
-    scEl.style.height=Math.max(220,Math.min(Math.floor(vh-top-100),760))+'px';
+    /* measure the real free space: down to the bottom tab bar (or the screen edge), minus what sits under the map inside the card */
+    var bar=D.querySelector('nav.tabbar'),br=bar&&bar.offsetHeight?bar.getBoundingClientRect():null,stop=br&&br.top>vh*.5?br.top+(W.pageYOffset||0):vh;
+    var card=scEl.closest('#bl-metro'),below=card?Math.max(0,card.getBoundingClientRect().bottom-scEl.getBoundingClientRect().bottom):22;
+    var mn=D.querySelector('main');if(mn){var bpb=parseFloat(getComputedStyle(D.body).paddingBottom)||0;mn.style.setProperty('--mg-pb',Math.max(0,Math.ceil(vh-stop+10-bpb))+'px');}
+    scEl.style.height=Math.max(220,Math.floor(stop-10-top-below))+'px';
     var ex=(D.documentElement.scrollHeight||0)-(W.innerHeight||vh);if(ex>0&&ex<400)scEl.style.height=Math.max(150,scEl.clientHeight-ex)+'px'; /* trim whatever still makes the page scroll */
   }
   var _rsT=0;W.addEventListener('resize',function(){clearTimeout(_rsT);_rsT=setTimeout(fitMap,120);});W.addEventListener('orientationchange',function(){setTimeout(fitMap,200);});
