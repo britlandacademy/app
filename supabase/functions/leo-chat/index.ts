@@ -3,6 +3,7 @@
 // O limite diario e a elegibilidade sao checados no banco (rpc leo_take); o aluno nao consegue passar por fora.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { gemini, parseJson } from "./gem.ts";
+import { responder, aceitaFaq, detLang, norm, ACAO } from "./local.ts";
 type OutFn = (o: unknown, s?: number) => Response;
 const ALLOWED_ORIGINS = new Set([
   "https://www.britlandacademy.co.uk",
@@ -481,9 +482,9 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
   const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const test = !db;
   const take = test ? { ok: true, used: 0, limit: 0, left: 0 } : (await db.rpc("faq_take")).data;
-  if (!take?.ok) return out(take || { ok: false, reason: "limit" }, 429);
-  const refund = async () => { if (!test) await db.rpc("faq_refund"); };
-  if (!Deno.env.get("GEMINI_API_KEY")) { await refund(); return out({ ok: false, reason: "config" }, 503); }
+  // o limite diario so vale para respostas com IA: as respostas sem IA (regras e FAQ) sao livres
+  const took = !!take?.ok;
+  const refund = async () => { if (!test && took) await db.rpc("faq_refund"); };
 
   const { data: me } = await adm.from("profiles").select("name,display_name,course,lang,tz,country,classes_per_week,lessons_upto,status").eq("id", uid).maybeSingle();
   const curso = String(me?.course || "").toLowerCase().startsWith("es") ? "es" : "en";
@@ -491,7 +492,7 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
   const today = new Date().toISOString().slice(0, 10);
   const nowIso = new Date().toISOString();
   const [faqR, subR, credR, promoR, unitsR, progR, examR, nextR] = await Promise.all([
-    adm.from("faq").select("id,cat,q,a").eq("status", "ativo").in("course", ["all", curso]).order("id"),
+    adm.from("faq").select("id,cat,q,a,q_en,a_en,q_es,a_es,go").eq("status", "ativo").in("course", ["all", curso]).order("id"),
     adm.from("subs").select("id,plan,currency,amount,due_day,pay_method,active").eq("user_id", uid).eq("active", true).order("created_at", { ascending: false }).limit(1),
     adm.from("class_credits").select("title,class_at,use_until").eq("user_id", uid).is("made_up_at", null).is("used_event", null),
     adm.from("promo_credits").select("currency,amount,expires_at").eq("user_id", uid).eq("used", false),
@@ -530,6 +531,31 @@ async function escola(db: any, uid: string, text: string, out: OutFn) {
     ? `Prova oficial LIBERADA agora pelo professor: Stage ${examRows.map((x: any) => x.stage).join(", ")}`
     : "Nenhuma prova oficial liberada no momento (o aluno pode treinar nos Simulados livres do app)";
 
+  // ---- 1) Sem IA: perguntas pessoais por regras, depois FAQ por similaridade ----
+  const semIA = async (r: { kind: string; answer: string; go: string | null; mock: boolean; faqId: number | null; via: string; qlang: string }) => {
+    await refund();
+    const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: r.answer, kind: r.kind, faq_id: r.faqId, lang: me?.lang || null, q_lang: r.qlang, sector: null, status: "ok", via: r.via }).select("id").single();
+    const d = took && !test ? 1 : 0;
+    const used = Math.max(0, (take?.used || 0) - d), left = (take?.left || 0) + d;
+    return out({ ok: true, reply: r.answer, kind: r.kind, sector: null, go: r.go, mock: r.mock, unit: null, unitTitle: null, tab: null, lesson: null, course: curso, id: row?.id ?? null, via: r.via, used, limit: take?.limit ?? 0, left });
+  };
+  const loc = responder(text, { tz, today, nextRows, creds, sub: sub || null, charges, examStages: examRows.map((x: any) => x.stage) });
+  if (loc) return semIA({ kind: "pessoal", answer: loc.answer, go: loc.go, mock: loc.mock ?? false, faqId: null, via: "regra:" + loc.intent, qlang: detLang(text) });
+  let fm: any = null;
+  try { const { data: mm } = await adm.rpc("faq_match", { p_text: text, p_course: curso }); fm = Array.isArray(mm) ? mm[0] : null; } catch (_e) { fm = null; }
+  if (aceitaFaq(text, fm)) {
+    const f: any = (faqR.data || []).find((x: any) => x.id === Number(fm.faq_id));
+    if (f) {
+      const lg = fm.lang === "en" || fm.lang === "es" ? fm.lang : "pt";
+      const ans = String((lg === "en" ? f.a_en : lg === "es" ? f.a_es : f.a) || f.a).trim();
+      await adm.from("faq").update({ hits: ((await adm.from("faq").select("hits").eq("id", f.id).maybeSingle()).data?.hits || 0) + 1 }).eq("id", f.id);
+      const fgo = typeof f.go === "string" && APP_GO.has(f.go) ? f.go : null;
+      return semIA({ kind: "faq", answer: ans, go: fgo, mock: false, faqId: f.id, via: (fm.src === "alias" ? "alias:" : "faq:") + Number(fm.score).toFixed(2), qlang: lg });
+    }
+  }
+  // ---- 2) IA ----
+  if (!took) return out(take || { ok: false, reason: "limit" }, 429);
+  if (!Deno.env.get("GEMINI_API_KEY")) { await refund(); return out({ ok: false, reason: "config" }, 503); }
   const memEsc = await loadPedagogicalMemory(adm, uid, curso === "es" ? "espanhol" : "ingles", me?.lessons_upto, pp);
 
   const pessoal = [
@@ -555,11 +581,11 @@ Dados deste aluno (use so para perguntas sobre ele mesmo; nunca revele dados de 
 ${pessoal}
 ${unitsTxt ? "Unidades de gramatica do app (cada unidade tem teoria e exercicios): " + unitsTxt : ""}
 Classifique a pergunta e responda APENAS com JSON, sem texto fora dele:
-{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account|check|dele|ambassador|tips","mock":false,"unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","cat":""}
+{"lang":"idioma da pergunta do aluno: pt, en ou es","kind":"faq|novo|pessoal|professor","setor":"so quando kind=professor: financeiro|pedagogico|secretaria|suporte|comercial|marketing|ouvidoria","faq_id":numero ou null,"go":"tela do app ou null: payments|home|class|lessons|audio|exercises|grammar|workbook|exam|account|check|dele|ambassador|tips","mock":false,"unit":numero da unidade de gramatica ou null,"tab":"ex ou th ou null","lesson":numero da licao ou null,"answer":"resposta ao aluno, escrita no idioma de lang","new_q":"","new_a":"","new_q_en":"","new_a_en":"","new_q_es":"","new_a_es":"","cat":""}
 - "faq": a resposta esta no FAQ. Informe o faq_id usado.
 - "pessoal": depende dos dados do aluno (onde parou, proximas aulas, status da prova, erros recentes, unidades em reforco, feedback semanal, datas, valores, mensalidades, creditos, plano dele). Responda com os dados acima. Se o dado nao estiver acima, use "professor".
 - Se perguntar o que deve revisar, onde esta errando ou quais sao seus pontos fracos ("o que devo revisar?", "onde estou errando?", "what should I review?", "what are my mistakes?", "que debo repasar?"): responda SEMPRE com kind "pessoal" e faq_id null, resumindo de 1 a 3 pontos reais e concretos da memoria pedagogica acima no idioma da pergunta (sem inventar erros). Se houver unidades de gramatica para reforco ou exercicios/checks abaixo de 100%, aponte go para a pratica exata ("grammar" com unit e tab "ex", ou "check"/"workbook"/"exercises" com lesson). Se nao houver erros ativos registrados, parabenize o aluno e sugira revisar a licao atual ou o proximo simulado.
-- "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), e cat (pagamentos, aulas, app, metodo ou outros).
+- "novo": pergunta geral sobre a escola ou o app cuja resposta sai com seguranca do FAQ e dos recessos acima, mas que o FAQ nao traz pronta. Preencha new_q (pergunta geral, em portugues, sem dados pessoais nem valores) e new_a (resposta geral em portugues), as mesmas traducoes em new_q_en/new_a_en (ingles) e new_q_es/new_a_es (espanhol), e cat (pagamentos, aulas, app, metodo ou outros).
 - "professor": voce nao tem certeza, a resposta nao esta acima, ou o aluno pede algo que so o professor decide ou faz (trocar plano, cancelar matricula, reembolso, negociar, reclamar, mudar horario fixo, problema tecnico grave). Escolha o setor: financeiro (reembolso, cobranca, negociacao, desconto especial, nota fiscal), pedagogico (nivel, Stage, prova, material, metodo), secretaria (horario fixo, contrato, cadastro, cancelamento de matricula), suporte (erro no app, login, entrar na aula, notificacoes), comercial (troca de plano, matricula de amigo ou familiar, aulas para empresa), marketing (parcerias, divulgacao, depoimentos, redes sociais), ouvidoria (reclamacoes e elogios). A answer pode ficar vazia: o sistema escreve o aviso de encaminhamento.
 - Pedidos para achar exercicios, pratica ou teoria no app sobre um tema de gramatica (ex: can e can't, passado, preposicoes) ou numero de licao: SEMPRE ajude neste modo (aberto a todos os alunos), com kind "faq" e faq_id null. Se bater com uma unidade de gramatica listada acima, use go "grammar", preencha "unit" com o numero exato da unidade e "tab" com "ex" (exercicios/pratica) ou "th" (explicacao/teoria). Se citar numero de licao ou pedir para treinar a "licao atual" / "ultima licao" / "onde parei", use go "exercises" (ou "check"/"lessons"/"workbook") e preencha "lesson" com o numero citado ou com a licao atual do aluno nos dados acima.
 - Se perguntar sobre prova / exame: verifique "Status da prova" acima. Se houver prova liberada, informe e use go "exam" com "mock": false. Se NAO houver prova liberada ou pedir simulado, diga claramente e use go "exam" com "mock": true para abrir os simulados.
@@ -591,7 +617,8 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     if (dup?.length) faqId = dup[0].id;
     else {
       const cat = ["pagamentos", "aulas", "app", "metodo", "outros"].includes(res.cat) ? res.cat : "outros";
-      const { data: ins } = await adm.from("faq").insert({ cat, q: nq, a: na, course: "all", source: "ia" }).select("id").single();
+      const tr = (v: any, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+      const { data: ins } = await adm.from("faq").insert({ cat, q: nq, a: na, q_en: tr(res.new_q_en, 300), a_en: tr(res.new_a_en, 1500), q_es: tr(res.new_q_es, 300), a_es: tr(res.new_a_es, 1500), go: typeof res.go === "string" && APP_GO.has(res.go) ? res.go : null, course: "all", source: "ia" }).select("id").single();
       faqId = ins?.id ?? null;
     }
   }
@@ -610,7 +637,11 @@ IMPORTANTE: o FAQ esta em portugues, mas a answer tem de estar no idioma da perg
     lesson = cap > 0 ? Math.min(progLesson, cap) : progLesson;
   }
   const answer = kind === "professor" ? encaminhada(qlang, setor!) : String(res.answer).trim();
-  const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: answer, kind, faq_id: kind === "pessoal" || kind === "professor" ? null : faqId, lang: me?.lang || null, q_lang: qlang, sector: setor, status: kind === "professor" ? "aberta" : "ok" }).select("id").single();
+  const { data: row } = await adm.from("faq_questions").insert({ user_id: uid, q: text, a: answer, kind, faq_id: kind === "pessoal" || kind === "professor" ? null : faqId, lang: me?.lang || null, q_lang: qlang, sector: setor, status: kind === "professor" ? "aberta" : "ok", via: "ia" }).select("id").single();
+  // aprende: a pergunta que a IA ligou a um item do FAQ vira apelido dele, e da proxima vez sai sem IA
+  if (kind === "faq" && faqId && text.length <= 150 && !ACAO.test(norm(text)) && norm(text).trim().split(" ").length >= 2) {
+    try { await adm.from("faq_alias").upsert({ faq_id: faqId, q: text.trim(), lang: qlang, source: "auto" }, { onConflict: "faq_id,q", ignoreDuplicates: true }); } catch (_e) { /* sem alias */ }
+  }
   if (kind === "professor") {
     const { data: a1 } = await adm.from("profiles").select("id").eq("is_admin", true).limit(1).maybeSingle();
     const nome = String(me?.display_name || me?.name || "Aluno").split(" ")[0];
@@ -656,20 +687,23 @@ async function mailAnswer(adm: any, id: number, raw: string, out: OutFn) {
   if (m) { force = m[1].toUpperCase(); txt = txt.slice(m[0].length).trim(); }
   const lang = q.q_lang || "pt";
   // traduz para o idioma da pergunta e decide se e geral
-  let reply = txt, geral = false, nq = "", na = "", cat = "outros";
+  let reply = txt, geral = false, nq = "", na = "", cat = "outros", trd: any = {};
   try {
     const r = parseJson(await gemini({
-      contents: [{ role: "user", parts: [{ text: `Pergunta de um aluno: """${q.q}"""\nResposta do professor (em portugues): """${txt}"""\nDevolva JSON: {"reply":"a resposta do professor no idioma ${lang === "en" ? "ingles" : lang === "es" ? "espanhol" : "portugues"}, fiel ao que ele disse, sem acrescentar nada","geral":true se a resposta vale para qualquer aluno (regra, prazo, como usar o app) e false se depende de dados ou da situacao deste aluno,"q":"pergunta geral em portugues, sem nomes, valores nem datas pessoais","a":"resposta geral em portugues, sem nomes, valores nem datas pessoais","cat":"pagamentos|aulas|app|metodo|outros"}` }] }],
+      contents: [{ role: "user", parts: [{ text: `Pergunta de um aluno: """${q.q}"""\nResposta do professor (em portugues): """${txt}"""\nDevolva JSON: {"reply":"a resposta do professor no idioma ${lang === "en" ? "ingles" : lang === "es" ? "espanhol" : "portugues"}, fiel ao que ele disse, sem acrescentar nada","geral":true se a resposta vale para qualquer aluno (regra, prazo, como usar o app) e false se depende de dados ou da situacao deste aluno,"q":"pergunta geral em portugues, sem nomes, valores nem datas pessoais","a":"resposta geral em portugues, sem nomes, valores nem datas pessoais","q_en":"a mesma pergunta geral em ingles","a_en":"a mesma resposta geral em ingles","q_es":"a mesma pergunta geral em espanhol","a_es":"a mesma resposta geral em espanhol","cat":"pagamentos|aulas|app|metodo|outros"}` }] }],
       generationConfig: { temperature: 0.1, maxOutputTokens: 1200, responseMimeType: "application/json" },
     }, { fn: "leo-chat", timeoutMs: 25000, fast: true }));
     if (r?.reply) reply = String(r.reply).trim();
     geral = !!r?.geral; nq = String(r?.q || "").trim(); na = String(r?.a || "").trim();
     if (["pagamentos", "aulas", "app", "metodo", "outros"].includes(r?.cat)) cat = r.cat;
+    for (const k of ["q_en", "a_en", "q_es", "a_es"]) if (typeof r?.[k] === "string" && r[k].trim()) trd[k] = r[k].trim().slice(0, k.startsWith("q") ? 300 : 1500);
   } catch (_e) { /* sem IA: entrega o texto original e nao mexe no FAQ */ }
   let faqId: number | null = null;
   if (force !== "PESSOAL" && (force === "FAQ" || geral) && nq && na) {
-    const { data: ins } = await adm.from("faq").insert({ cat, q: nq.slice(0, 300), a: na.slice(0, 1500), course: "all", source: "professor" }).select("id").single();
+    const { data: ins } = await adm.from("faq").insert({ cat, q: nq.slice(0, 300), a: na.slice(0, 1500), ...trd, course: "all", source: "professor" }).select("id").single();
     faqId = ins?.id ?? null;
+    // a pergunta original do aluno vira apelido do novo item, para sair sem IA da proxima vez
+    if (faqId && String(q.q || "").length <= 150) { try { await adm.from("faq_alias").upsert({ faq_id: faqId, q: String(q.q).trim(), lang: lang, source: "professor" }, { onConflict: "faq_id,q", ignoreDuplicates: true }); } catch (_e) { /* sem alias */ } }
   }
   await adm.from("faq_questions").update({ status: "respondida", teacher_answer: reply, answered_at: new Date().toISOString(), faq_id: faqId }).eq("id", id);
   // aviso no app e push (respostas a uma pergunta do aluno nao esperam o horario dos avisos agendados)

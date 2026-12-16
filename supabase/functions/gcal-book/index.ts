@@ -1,5 +1,6 @@
 // gcal-book: horarios livres, pedidos de remarcacao/aula nova, cancelamento e decisao do professor.
 // Deploy com "Verify JWT" LIGADO. Acoes (POST {action,...}): slots, request (aula avulsa confirma na hora; weekly:true pede aprovacao), withdraw, cancel, decide, end_series.
+// v3.3.0: reposicao na aula de um colega do mesmo nivel (mesmo Stage, ate JOIN_PAR paragrafos de diferenca): slots devolve "join", request kind "join" fica pendente e o professor aprova.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -24,6 +25,9 @@ const MAX_PENDING_NEW = 3; // pedidos de aula nova pendentes por aluno
 const MAX_FUTURE_SINGLE = 8; // aulas avulsas futuras marcadas por aluno (a confirmacao e automatica)
 const TZ_OFFSET = "-03:00"; // horario do professor (Brasilia, sem horario de verao)
 const ZOOM = "https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09"; // sala fixa do professor: toda aula marcada usa o Zoom
+const JOIN_PAR = 5;        // reposicao na aula de colega: no maximo 5 paragrafos de diferenca no livro (mesmo Stage)
+const JOIN_CAP_SINGLE = 2; // aula individual recebe no maximo 1 aluno de reposicao
+const JOIN_CAP_GROUP = 4;  // turma: no maximo 4 alunos na aula
 
 // ---- titulo, descricao e lembrete dos eventos (bandeira + nome + Stg) ----
 const PANEL = "https://www.britlandacademy.co.uk/app/admin.html";
@@ -189,6 +193,92 @@ async function takePartners(uid: string, title: string, day: string) {
   for (const c of data || []) if (!out.some((o) => o.user_id === c.user_id) && await lockCredit(c.id)) out.push(c);
   return out;
 }
+// ---- reposicao na aula de um colega do mesmo nivel ----
+type Pos = { stage: number; par: number | null; course: string };
+async function positions(ids: string[]): Promise<Map<string, Pos>> {
+  const out = new Map<string, Pos>();
+  if (!ids.length) return out;
+  const { data: ps } = await db.from("profiles").select("id,course,lessons_upto,lessons_auto,auto_release,status").in("id", ids);
+  const en = (ps || []).filter((p: any) => p.course !== "es").map((p: any) => p.id), es = (ps || []).filter((p: any) => p.course === "es").map((p: any) => p.id);
+  const pp: any[] = [];
+  if (en.length) pp.push(...(((await db.from("plan_progress").select("user_id,stage,data").in("user_id", en)).data) || []));
+  if (es.length) pp.push(...(((await db.schema("es").from("plan_progress").select("user_id,stage,data").in("user_id", es)).data) || []));
+  for (const p of ps || []) {
+    if (p.status !== "approved") continue;
+    const g = pp.find((x) => x.user_id === p.id);
+    const par = Number(g?.data?.currentPosition?.paragraph);
+    out.set(p.id, { stage: Number(g?.stage) || stageOf(p), par: Number.isFinite(par) && par > 0 ? par : null, course: p.course === "es" ? "es" : "en" });
+  }
+  return out;
+}
+const firstName = (n: string) => String(n || "").trim().split(/\s+/)[0] || "Aluno";
+// aulas futuras de colegas no mesmo Stage e ate JOIN_PAR paragrafos de distancia, com vaga, nos dias em que o aluno tem credito
+async function joinOffers(uid: string, cc: Cred[]) {
+  const mine = (await positions([uid])).get(uid);
+  if (!mine || mine.par == null) return [];
+  const now = Date.now(), until = now + horizonFor(cc) * 86400e3;
+  const { data: ls } = await db.from("lessons").select("id,user_id,start_at,end_at,is_group").not("user_id", "is", null)
+    .gt("start_at", new Date(now + Math.max(NOTICE_MIN, CHANGE_MIN) * MIN).toISOString()).lt("start_at", new Date(until).toISOString()).limit(1000);
+  const ev = new Map<string, any[]>();
+  for (const l of ls || []) { const k = eventOf(l.id); if (!ev.has(k)) ev.set(k, []); ev.get(k)!.push(l); }
+  const ids = [...new Set((ls || []).map((l: any) => l.user_id))].filter((x) => x !== uid);
+  const pos = await positions(ids);
+  const { data: names } = ids.length ? await db.from("profiles").select("id,name,display_name").in("id", ids) : { data: [] };
+  const { data: pj } = await db.from("lesson_requests").select("lesson_id").eq("kind", "join").eq("status", "pending").gte("created_at", new Date(now - HOLD_HOURS * 3600e3).toISOString());
+  const pend = new Map<string, number>();
+  for (const q of pj || []) { const k = eventOf(String(q.lesson_id || "")); pend.set(k, (pend.get(k) || 0) + 1); }
+  const out: any[] = [];
+  for (const [k, rows] of ev) {
+    const users = [...new Set(rows.map((r: any) => r.user_id))];
+    if (users.includes(uid)) continue;
+    const day = dayStr(Date.parse(rows[0].start_at));
+    if (RECESS.some(([a, b]) => day >= a && day <= b) || !creditsFor(cc, day).length) continue;
+    let diff = 0, ok = true;
+    for (const u of users) { const p = pos.get(u); if (!p || p.course !== mine.course || p.stage !== mine.stage || p.par == null || Math.abs(p.par - mine.par) > JOIN_PAR) { ok = false; break; } diff = Math.max(diff, Math.abs(p.par - mine.par)); }
+    if (!ok) continue;
+    const cap = rows.some((r: any) => r.is_group) || users.length > 1 ? JOIN_CAP_GROUP : JOIN_CAP_SINGLE;
+    if (users.length + (pend.get(k) || 0) >= cap) continue;
+    out.push({ lesson_id: rows[0].id, start: rows[0].start_at, end: rows[0].end_at, diff, stage: mine.stage, group: users.length > 1,
+      mates: users.map((u) => { const n = (names || []).find((x: any) => x.id === u); return n?.display_name || firstName(n?.name); }) });
+  }
+  return out.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+// professor aprovou: o aluno entra na aula do colega (evento do Google Agenda, lesson_assign e lessons), usando 1 credito
+async function applyJoin(r: any, link: any): Promise<{ ok: boolean; error?: string; mates?: string[] }> {
+  const evId = eventOf(String(r.lesson_id || ""));
+  const { data: rows } = await db.from("lessons").select("id,user_id,title,start_at,end_at,is_group").like("id", evId + ":%").not("user_id", "is", null);
+  if (!rows?.length || Date.parse(rows[0].start_at) <= Date.now()) return { ok: false, error: "gone" };
+  const users = [...new Set(rows.map((x: any) => x.user_id))].filter((u) => u !== r.user_id);
+  const cap = rows.some((x: any) => x.is_group) || users.length > 1 ? JOIN_CAP_GROUP : JOIN_CAP_SINGLE;
+  if (users.length + 1 > cap) return { ok: false, error: "full" };
+  const day = dayStr(Date.parse(rows[0].start_at));
+  const credit = await takeCredit(r.user_id, day);
+  if (!credit) return { ok: false, error: "no_credit" };
+  let done = false;
+  try {
+    const { data: st } = await db.from("profiles").select("name,email").eq("id", r.user_id).maybeSingle();
+    const tok = await accessToken(link);
+    const H = { Authorization: "Bearer " + tok, "Content-Type": "application/json" };
+    const gr = await fetch(calUrl(link, "/" + encodeURIComponent(evId)), { headers: H });
+    if (!gr.ok) return { ok: false, error: "gone" };
+    const g = await gr.json();
+    const att = (g.attendees || []).map((a: any) => ({ email: a.email }));
+    if (st?.email && !att.some((a: any) => String(a.email).toLowerCase() === String(st.email).toLowerCase())) att.push({ email: st.email });
+    const summary = String(g.summary || rows[0].title || "Aula") + " + " + firstName(st?.name) + " (reposição)";
+    const desc = String(g.description || "") + "\nReposição de " + firstName(st?.name) + " nesta aula";
+    const pr = await fetch(calUrl(link, "/" + encodeURIComponent(evId)) + "?sendUpdates=none", { method: "PATCH", headers: H, body: JSON.stringify({ attendees: att, summary, description: desc }) });
+    if (!pr.ok) throw new Error("agenda: " + pr.status);
+    // lesson_assign tem prioridade no gcal-sync: mantem os alunos da aula (turma achada pelo titulo) e o aluno da reposicao
+    await db.from("lesson_assign").upsert({ event_id: evId, user_ids: [...users, r.user_id], updated_at: new Date().toISOString() });
+    const now = new Date().toISOString();
+    for (const u of [...users, r.user_id]) await db.from("lessons").upsert({ id: evId + ":" + u, user_id: u, title: summary, start_at: rows[0].start_at, end_at: rows[0].end_at, meet_url: ZOOM, is_group: true, updated_at: now });
+    await db.from("class_credits").update({ used_event: evId }).eq("id", credit.id);
+    done = true;
+    const { data: nm } = await db.from("profiles").select("id,name,display_name").in("id", users);
+    return { ok: true, mates: (nm || []).map((x: any) => x.display_name || firstName(x.name)) };
+  } finally { if (!done) await db.from("class_credits").update({ made_up_at: null }).eq("id", credit.id); }
+}
+
 async function applyRequest(r: any, link: any, reqId?: string, needCredit = false): Promise<{ ok: boolean; error?: string; event?: string; partners?: string[] }> {
   if (r.kind !== "makeup") return await doApply(r, link, reqId);
   const day = dayStr(Date.parse(r.new_start));
@@ -275,8 +365,25 @@ Deno.serve(async (req) => {
       if (body.kind === "makeup") {
         const cc = await freeCredits(uid);
         slots = (await freeSlots(undefined, horizonFor(cc))).filter((s) => me?.is_admin || creditsFor(cc, dayStr(Date.parse(s))).length);
+        let join: any[] = [];
+        try { join = await joinOffers(uid, cc); } catch (_) { join = []; }
+        return json({ ok: true, slots, join, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
       } else slots = await freeSlots();
       return json({ ok: true, slots, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
+    }
+
+    if (action === "request" && body.kind === "join") { // reposicao na aula de um colega: fica pendente ate o professor aprovar
+      const cc = await freeCredits(uid);
+      const offer = (await joinOffers(uid, cc)).find((o) => eventOf(o.lesson_id) === eventOf(String(body.lesson_id || "")));
+      if (!offer) return json({ ok: false, error: "slot_taken" });
+      const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").in("kind", ["makeup", "join"]).eq("user_id", uid);
+      if (creditsFor(cc, dayStr(Date.parse(offer.start))).length <= (pn || 0)) return json({ ok: false, error: "no_credit" });
+      const { count: pt } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").neq("kind", "reschedule").eq("user_id", uid);
+      if ((pt || 0) >= MAX_PENDING_NEW) return json({ ok: false, error: "too_many" });
+      const { data: ins, error } = await db.from("lesson_requests").insert({ user_id: uid, kind: "join", lesson_id: offer.lesson_id, new_start: offer.start, new_end: offer.end }).select("id").single();
+      if (error) throw new Error("banco: " + error.message);
+      await tNote(uid, " pediu reposição na aula de " + offer.mates.join(", ") + " (" + fmtP(offer.start) + ", " + offer.diff + " parágrafo(s) de diferença)");
+      return json({ ok: true, id: ins.id, auto: false, join: true });
     }
 
     if (action === "request") {
@@ -316,7 +423,7 @@ Deno.serve(async (req) => {
           if (await weekCount(uid, start) >= wk.limit) return json({ ok: false, error: "week_full", limit: wk.limit });
         }
         if (kind === "makeup") { // reposicao: precisa de credito livre (aulas a repor)
-          const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").eq("kind", "makeup").eq("user_id", uid);
+          const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").in("kind", ["makeup", "join"]).eq("user_id", uid);
           if (creditsFor(cc, dayStr(start)).length <= (pn || 0) && !me?.is_admin) return json({ ok: false, error: "no_credit" });
         }
       }
@@ -373,6 +480,16 @@ Deno.serve(async (req) => {
       if (!r || r.status !== "pending") return json({ ok: false, error: "not_pending" });
       const now = new Date().toISOString();
       if (!body.approve) { await db.from("lesson_requests").update({ status: "rejected", decided_at: now }).eq("id", r.id); await sNote(r.user_id, "Seu pedido não pôde ser aprovado. Escolha outro horário."); return json({ ok: true }); }
+      if (r.kind === "join") {
+        const aj = await applyJoin(r, link);
+        if (!aj.ok) return json({ ok: false, error: aj.error });
+        await db.from("lesson_requests").update({ status: "approved", decided_at: now }).eq("id", r.id);
+        await sNote(r.user_id, "Sua reposição foi aprovada ✅ " + fmtP(r.new_start) + ", na aula de " + (aj.mates || []).join(", ") + ".");
+        const { data: me2 } = await db.from("profiles").select("name,display_name").eq("id", r.user_id).maybeSingle();
+        const { data: hs } = await db.from("lessons").select("user_id").like("id", eventOf(r.lesson_id) + ":%").neq("user_id", r.user_id);
+        for (const h of [...new Set((hs || []).map((x: any) => x.user_id))]) await sNote(h as string, (me2?.display_name || firstName(me2?.name)) + " vai fazer a aula de " + fmtP(r.new_start) + " com você, como reposição.");
+        return json({ ok: true });
+      }
       const ar = await applyRequest(r, link, r.id);
       if (!ar.ok) return json({ ok: false, error: ar.error });
       await db.from("lesson_requests").update({ status: "approved", decided_at: now }).eq("id", r.id);
