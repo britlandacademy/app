@@ -1,10 +1,10 @@
-/* Britland Academy — Planos de Aula -> Supabase.
-   Script do Google Sheets (Extensões > Apps Script). Propriedades do script (Configurações do projeto):
+/* Britland Academy - Planos de Aula -> Supabase.
+   Script do Google Sheets (Extensoes > Apps Script). Propriedades do script (Configuracoes do projeto):
    PLAN_KEY = chave secreta (a mesma de PLAN_SECRET no Supabase), SB_URL = https://<projeto>.supabase.co,
-   SB_ANON = chave anon do projeto.  Lê UMA aba por vez, nunca a planilha inteira. */
+   SB_ANON = chave anon do projeto.  Le UMA aba por vez, nunca a planilha inteira. */
 var P_ = PropertiesService.getScriptProperties();
 
-/* Web App de leitura desativado: a chave ia no endereço. A sincronização usa só syncAll(). */
+/* Web App de leitura desativado: a chave ia no endereco. A sincronizacao usa so syncAll(). */
 function doGet() { return json_({ ok: false, error: 'disabled' }); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function readTab_(name) {
@@ -31,7 +31,7 @@ function tabsInfo_() {
         for (var i = 0; i < v.length; i++) {
           var d = -1, s = -1;
           v[i].forEach(function (c, k) { c = String(c).trim(); if (/^(done|hecho)$/i.test(c)) d = k; if (/^(status|estado)$/i.test(c)) s = k; });
-          if (d >= 0 && s > d) { for (var j = d + 1; j < s; j++) { var n = String(v[i][j]).trim(); if (n && !/^[—–-]+$/.test(n)) students.push(n); } break; }
+          if (d >= 0 && s > d) { for (var j = d + 1; j < s; j++) { var n = String(v[i][j]).trim(); if (n && !/^[\u2014\u2013-]+$/.test(n)) students.push(n); } break; }
         }
       }
     } catch (e) {}
@@ -44,7 +44,7 @@ function syncAll() {
   var resp = call_({ action: 'links' });
   if (resp.error) Logger.log('Erro links: ' + resp.error);
   var links = resp.links || [], ok = 0, bad = [];
-  /* Fim de cada lição (por etapa), colhido de todas as abas: serve para abas sem "LC n" preenchido. */
+  /* Fim de cada licao (por etapa), colhido de todas as abas: serve para abas sem "LC n" preenchido. */
   var SB = {};
   SpreadsheetApp.getActive().getSheets().forEach(function (sh) {
     try {
@@ -83,10 +83,10 @@ function syncAll() {
   });
   Logger.log('Sincronizadas: ' + ok + (bad.length ? ' | Ignoradas: ' + bad.join('; ') : ''));
 }
-/* Primeiro parágrafo de cada lição (Teacher's Book Callan, numeração contínua) e primeira lição de cada etapa. */
+/* Primeiro paragrafo de cada licao (Teacher's Book Callan, numeracao continua) e primeira licao de cada etapa. */
 var LESSON_PAR_ = [1,11,18,25,31,37,44,50,56,62,69,78,83,89,96,101,106,112,117,123,129,135,141,147,153,160,166,172,178,184,190,196,201,207,213,219,225,230,236,242,248,254,260,266,271,277,283,288,294,301,307,313,320,326,333,340,346,353,360,366,372,379,386,392,399,405,410,416,423,430,436,441,447,453,459,465,471,476,483,489,496,503,509,515,522,528,535,541,547,553,559,566,571,577,583,589,595,602,608,614,620,626,633,640,645,651,656,662,669,675,681,687,694,700,707,714,720,726,733,740,748,754,762,769,775,782,789,795,802,809,815,821,827,834,841,847,854,861,868,875,882,889,896,902,908,915,922,928,934,942,948,955,962,970,977,985,992,998,1006,1013,1020,1026,1033,1040,1047,1053,1059,1066,1073,1079,1085,1092,1099,1105,1112,1118,1129,1136,1144,1152,1161,1170,1179,1186,1196,1205,1214,1221,1230,1240,1248,1255,1264,1274,1283,1291,1300,1307,1316,1326,1334,1345,1354,1363,1371,1380];
 var STAGE_LESSON_ = [1,13,28,45,64,83,102,121,139,157,175,191];
-/* Lição pelo número do parágrafo; só vale se cair dentro da etapa da aba. */
+/* Licao pelo numero do paragrafo; so vale se cair dentro da etapa da aba. */
 function lessonByPar_(par, stage) {
   if (par == null || !stage || stage < 1 || stage > 12) return null;
   var k = 0;
@@ -95,14 +95,14 @@ function lessonByPar_(par, stage) {
   var a = STAGE_LESSON_[stage - 1], b = stage < 12 ? STAGE_LESSON_[stage] - 1 : 206;
   return (k >= a && k <= b) ? k : null;
 }
-/* Espanhol: lição pelo número do parágrafo, dentro da etapa da aba. */
+/* Espanhol: licao pelo numero do paragrafo, dentro da etapa da aba. */
 function lessonByParEs_(par, stage) {
   if (par == null || !stage || stage < 1 || stage > ES_STAGES_.length) return null;
   var k = 0;
   for (var i = 0; i < ES_LESSON_PAR_.length; i++) if (ES_LESSON_PAR_[i] <= par) k = i + 1;
   return (k >= ES_STAGES_[stage - 1][0] && k <= ES_STAGES_[stage - 1][1]) ? k : null;
 }
-/* Descobre a lição pela última palavra nova, usando o fim de cada lição conhecido na etapa. */
+/* Descobre a licao pela ultima palavra nova, usando o fim de cada licao conhecido na etapa. */
 function fillLesson_(pos, map) {
   if (!map || pos.lastNewWord == null) return;
   var ls = Object.keys(map).map(Number).sort(function (a, b) { return a - b; });
@@ -110,21 +110,21 @@ function fillLesson_(pos, map) {
   for (var k = 0; k < ls.length; k++) if (map[ls[k]] >= pos.lastNewWord) { pos.lesson = ls[k]; pos.lessonFinished = map[ls[k]] === pos.lastNewWord; return; }
   pos.lesson = ls[ls.length - 1] + 1; pos.lessonFinished = false;
 }
-/* Rode UMA vez: agenda a sincronização a cada 30 min. */
+/* Rode UMA vez: agenda a sincronizacao a cada 30 min. */
 function installTrigger() {
   ScriptApp.newTrigger('syncAll').timeBased().everyMinutes(30).create();
 }
 
 /* Britland: reads ONE tab of the "Planos de Aula" sheet and returns the pedagogical position of the student.
    Pure function of the tab's values (2D array) + the tab name, so it can be tested without Google. */
-/* Callan Español: first paragraph of each lesson (1-112) and lessons of each Etapa. */
+/* Callan Espanol: first paragraph of each lesson (1-112) and lessons of each Etapa. */
 var ES_LESSON_PAR_ = [1,8,15,23,31,38,45,52,58,65,70,75,80,85,90,95,101,107,113,118,123,129,134,139,145,150,155,160,165,170,175,180,185,190,196,202,208,213,219,225,231,237,243,249,255,261,267,272,278,284,290,296,302,308,316,322,328,334,340,346,353,359,365,371,377,382,388,393,398,404,411,416,422,427,434,441,446,451,456,461,467,472,477,483,489,494,501,506,513,519,524,530,537,542,547,553,561,568,572,576,582,587,592,598,602,607,613,618,625,630,635,641];
 var ES_STAGES_ = [[1, 16], [17, 32], [33, 52], [53, 72], [73, 92], [93, 112]];
 function esLessonEnd_(L) { return L < ES_LESSON_PAR_.length ? ES_LESSON_PAR_[L] - 1 : 646; }
 function parsePlanTab(values, sheetName) {
   var norm = function (v) { return String(v == null ? '' : v).trim(); };
   var num = function (v) { var m = norm(v).match(/^\d+$/); return m ? parseInt(m[0], 10) : null; };
-  var dash = /^[—–-]?$/;
+  var dash = /^[\u2014\u2013-]?$/;
 
   /* 1. Header row: the row that has a "Contents" cell (it moves between tabs, row 7 or 8). */
   var h = -1, i, j;
@@ -137,8 +137,8 @@ function parsePlanTab(values, sheetName) {
     c = norm(c);
     if (/^(date|fecha)$/i.test(c)) { col.date = k; col.cls = k - 1; }
     else if (/^(contents|contenido(\s*\/\s*materia)?)$/i.test(c)) col.contents = k;
-    else if (/^(paragraph|p[aá]rrafo)$/i.test(c)) col.par = k;
-    else if (/^(last word|[uú]ltima palabra)/i.test(c)) col.word = k;
+    else if (/^(paragraph|p[a\u00e1]rrafo)$/i.test(c)) col.par = k;
+    else if (/^(last word|[u\u00fa]ltima palabra)/i.test(c)) col.word = k;
     else if (/^(read|lect)/i.test(c)) col.read = k;
     else if (/^dict/i.test(c)) col.dict = k;
     else if (/^(lc|er)$/i.test(c)) col.lc = k;
@@ -148,7 +148,7 @@ function parsePlanTab(values, sheetName) {
   if (col.contents == null || col.status == null) return { ok: false, error: 'columns-not-found', sheetName: sheetName };
   /* Student columns: between "Done" and "Status" (a checked box = the student came to that class). */
   var scols = [];
-  if (col.done != null) for (j = col.done + 1; j < col.status; j++) { var nm = norm(values[h][j]); if (nm && !/^[—–-]+$/.test(nm)) scols.push({ name: nm, k: j }); }
+  if (col.done != null) for (j = col.done + 1; j < col.status; j++) { var nm = norm(values[h][j]); if (nm && !/^[\u2014\u2013-]+$/.test(nm)) scols.push({ name: nm, k: j }); }
 
   /* 2. Stage: from the tab name (Stage 1 / STG 2 / Etapa 3 / ETP 3), then from the "STAGE N PROGRESS" label. */
   var stage = null, m = String(sheetName).match(/(?:stage|stg|etapa|etp)\s*(\d+)/i);
@@ -161,7 +161,7 @@ function parsePlanTab(values, sheetName) {
   for (i = h + 1; i < values.length; i++) {
     var r = values[i], status = norm(r[col.status]), contents = norm(r[col.contents]);
     if (!contents) { if (rows.length) break; else continue; }
-    if (/^(lançamento|nota|pontua|b[oô]nus|resultado|bonificaci|conversaci[oó]n con)/i.test(contents)) break;
+    if (/^(lan\u00e7amento|nota|pontua|b[o\u00f4]nus|resultado|bonificaci|conversaci[o\u00f3]n con)/i.test(contents)) break;
     if (col.cls != null && /^(stage|etapa|stg|etp|conversa|extra|presen|total|status)\b/i.test(norm(r[col.cls]))) break;
     var word = col.word != null ? norm(r[col.word]) : '', par = col.par != null ? norm(r[col.par]) : '';
     var noShow = /no.?show/i.test(word) || /^ns$/i.test(par) || /^falta$/i.test(status);
@@ -171,7 +171,7 @@ function parsePlanTab(values, sheetName) {
     rows.push({
       row: i + 1, cls: col.cls != null ? num(r[col.cls]) : null, contents: contents,
       att: att,
-      conv: /^e$/i.test(par) || /conversation|conversaci[oó]n/i.test(contents),
+      conv: /^e$/i.test(par) || /conversation|conversaci[o\u00f3]n/i.test(contents),
       dchk: dchk,
       status: status, noShow: noShow, done: /^(completed|realizada|completada)$/i.test(status) && !noShow && hasWork,
       paragraph: num(par), word: noShow ? '' : word,
@@ -182,20 +182,20 @@ function parsePlanTab(values, sheetName) {
 
   /* 4. Contents: "REV 1 hello - 9 number / NW 10 on - 12 where" */
   var rng = function (txt, tag) {
-    var rx = new RegExp('(?:' + tag + ')\\s+(\\d+)(?:\\s+([^/]+?))?\\s+[-–]\\s+(\\d+)(?:\\s+([^/]+?))?\\s*(?:/|$)', 'i'), q = txt.match(rx);
+    var rx = new RegExp('(?:' + tag + ')\\s+(\\d+)(?:\\s+([^/]+?))?\\s+[-\u2013]\\s+(\\d+)(?:\\s+([^/]+?))?\\s*(?:/|$)', 'i'), q = txt.match(rx);
     return q ? { from: parseInt(q[1], 10), fromWord: q[2] || '', to: parseInt(q[3], 10), toWord: q[4] || '' } : null;
   };
-  /* Spanish: "REP 1 bolígrafo - 4 mesa / NP 5 silla - 9 largo"; whole-review class: "REPASO EXCLUSIVO 1 • Párrafos 1 a 50 (...)" */
+  /* Spanish: "REP 1 boligrafo - 4 mesa / NP 5 silla - 9 largo"; whole-review class: "REPASO EXCLUSIVO 1  Parrafos 1 a 50 (...)" */
   /* formato novo das abas: "REV 1-5 / NW large - Mrs [6-10]" (paragrafos; palavras sem numero; NW traz [de-ate]) */
   var rng2 = function (txt, tag) {
     var m;
-    if (/^REV|REP/.test(tag)) { m = txt.match(/(?:REV|REP)\s+(\d+)\s*[-–]\s*(\d+)\s*(?:\/|$)/i); return m ? { from: parseInt(m[1], 10), fromWord: '', to: parseInt(m[2], 10), toWord: '' } : null; }
-    m = txt.match(/(?:NW|NP)\s+(.+?)\s+[-–]\s+(.+?)\s*\[\s*(\d+)\s*[-–]\s*(\d+)\s*\]/i);
+    if (/^REV|REP/.test(tag)) { m = txt.match(/(?:REV|REP)\s+(\d+)\s*[-\u2013]\s*(\d+)\s*(?:\/|$)/i); return m ? { from: parseInt(m[1], 10), fromWord: '', to: parseInt(m[2], 10), toWord: '' } : null; }
+    m = txt.match(/(?:NW|NP)\s+(.+?)\s+[-\u2013]\s+(.+?)\s*\[\s*(\d+)\s*[-\u2013]\s*(\d+)\s*\]/i);
     return m ? { from: parseInt(m[3], 10), fromWord: m[1].trim(), to: parseInt(m[4], 10), toWord: m[2].trim() } : null;
   };
   rows.forEach(function (x) {
     x.rev = rng(x.contents, 'REV|REP') || rng2(x.contents, 'REV'); x.nw = rng(x.contents, 'NW|NP') || rng2(x.contents, 'NW');
-    if (!x.rev && !x.nw) { var q = x.contents.match(/p[aá]rrafos\s+(\d+)\s+a\s+(\d+)/i); if (q) x.rev = { from: parseInt(q[1], 10), fromWord: '', to: parseInt(q[2], 10), toWord: '' }; }
+    if (!x.rev && !x.nw) { var q = x.contents.match(/p[a\u00e1]rrafos\s+(\d+)\s+a\s+(\d+)/i); if (q) x.rev = { from: parseInt(q[1], 10), fromWord: '', to: parseInt(q[2], 10), toWord: '' }; }
   });
 
   /* 5. Where the student stopped = last taught class; next = first class after it that is not done. */
@@ -231,7 +231,7 @@ function parsePlanTab(values, sheetName) {
       if (!x.done) return;
       var a = x.att.filter(function (y) { return y.name === sc.name; })[0];
       if (!a) return;
-      if (a.here) { if (!x.conv && x.word && !/^[—–-]+$/.test(x.word)) me.lastWord = x.word; if (x.nw) me.lastNewWord = x.nw.to; }
+      if (a.here) { if (!x.conv && x.word && !/^[\u2014\u2013-]+$/.test(x.word)) me.lastWord = x.word; if (x.nw) me.lastNewWord = x.nw.to; }
       else me.missed.push({ classNumber: x.cls, lesson: lessonOf(x), conversation: !!x.conv, review: x.rev, newWords: x.nw });
     });
     me.missed = me.missed.slice(-3);
@@ -239,7 +239,7 @@ function parsePlanTab(values, sheetName) {
   });
   var wordRow = null;
   var parRow = null;
-  rows.forEach(function (x) { if (x.done && !x.conv && x.word && !/^[—–-]+$/.test(x.word)) wordRow = x; if (x.done && x.paragraph != null) parRow = x; });
+  rows.forEach(function (x) { if (x.done && !x.conv && x.word && !/^[\u2014\u2013-]+$/.test(x.word)) wordRow = x; if (x.done && x.paragraph != null) parRow = x; });
   var effPar = parRow ? parRow.paragraph : null;
   if (wordRow && wordRow.paragraph == null && (!parRow || wordRow.row > parRow.row) && wordRow.nw) {
     var wl = wordRow.word.toLowerCase();
