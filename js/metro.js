@@ -980,6 +980,12 @@ function mount(c,o){
   endWel();
 }
 var fxExit=null;
+  /* no page zoom in Game Mode (questions and metro map); Leo handles his own pinch */
+(function(){if(W.__blNoZoom)return;W.__blNoZoom=1;var d=document,st=d.createElement('style');
+    st.textContent='html:has(#bl-metro),html:has(#bl-duo.game),html:has(#bl-metro) body,#bl-duo.game{touch-action:pan-x pan-y}';d.head.appendChild(st);
+    function on(){return d.querySelector('#bl-metro,#bl-duo.game');}
+    ['gesturestart','gesturechange'].forEach(function(n){d.addEventListener(n,function(e){if(on())e.preventDefault();},{passive:false});});
+    d.addEventListener('wheel',function(e){if(e.ctrlKey&&on())e.preventDefault();},{passive:false});})();
 W.Metro={mount:mount,exitFx:function(cb){if(fxExit)fxExit(cb);else cb();},gameOn:function(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}},
   /* station, line and flag of a lesson in a city's metro (matches map stn(sq.l-1) indexing, ignoring Review nodes) */
   info:function(city,l){var ci=cityIdx(city);if(ci<0)return null;var c=CITIES[ci],found=Math.max(0,(parseInt(l,10)||1)-1);

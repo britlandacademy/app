@@ -73,6 +73,13 @@
   function svgIco(path,sz){var s=D.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('width',String(sz||20));s.setAttribute('height',String(sz||20));s.style.cssText='fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block';s.innerHTML=path;return s;}
   function el(tag,cls,txt){var e=D.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 
+  /* no page zoom in Game Mode (questions and metro map); Leo handles his own pinch */
+  (function(){if(W.__blNoZoom)return;W.__blNoZoom=1;var d=document,st=d.createElement('style');
+    st.textContent='html:has(#bl-metro),html:has(#bl-duo.game),html:has(#bl-metro) body,#bl-duo.game{touch-action:pan-x pan-y}';d.head.appendChild(st);
+    function on(){return d.querySelector('#bl-metro,#bl-duo.game');}
+    ['gesturestart','gesturechange'].forEach(function(n){d.addEventListener(n,function(e){if(on())e.preventDefault();},{passive:false});});
+    d.addEventListener('wheel',function(e){if(e.ctrlKey&&on())e.preventDefault();},{passive:false});})();
+
   /* ---- Leo, the lion mascot (Game Mode only; appears now and then with an encouragement; overlay only, never changes the exercise layout).
      Built in layers (head, body, scarf, arms, tail) moved with transform/opacity only; weak phones, reduced motion and fx-off get static poses. ---- */
   var LEO=(function(){
@@ -207,14 +214,35 @@
     var DUR={wave:2400,jump:1400,err:1900};
     function clear(root){tm.forEach(clearTimeout);tm=[];if(!root)return;var l=root.querySelectorAll('.leo-ov.tmp');for(var i=0;i<l.length;i++)if(l[i].parentNode)l[i].parentNode.removeChild(l[i]);}
     function foot(root){var f=root.querySelector('.dz-foot');return f&&f.offsetParent!==null?f.offsetHeight:0;}
+    /* student's own Leo size: pinch with two fingers on him (phone), Ctrl + wheel over him (computer), double click = default. The page itself does not zoom. */
+    var KEY='bl-leo-k',KMIN=.8,KMAX=1.35,holdUntil=0;
+    function getK(){var k=0;try{k=parseFloat(localStorage.getItem(KEY));}catch(e){}return k>=KMIN&&k<=KMAX?k:1;}
+    /* default size in the question corner: 200px tall on phones, 240px on computers (the 160px art times this) */
+    function base1(){return W.matchMedia&&W.matchMedia('(min-width:761px)').matches?1.5:1.25;}
+    function sizable(t,apply){
+      var k=getK(),d0=0,k0=1;
+      function set(v){k=Math.min(KMAX,Math.max(KMIN,v));apply(k);try{localStorage.setItem(KEY,String(k));}catch(e){}}
+      function dist(e){var a=e.targetTouches[0],b=e.targetTouches[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
+      function hold(ms){holdUntil=Date.now()+ms;}
+      t.style.setProperty('pointer-events','auto','important');t.style.touchAction='none';t.setAttribute('data-leo-size','1');
+      t.addEventListener('touchstart',function(e){hold(2500);if(e.targetTouches.length===2){d0=dist(e);k0=k;}},{passive:true});
+      t.addEventListener('touchmove',function(e){if(e.targetTouches.length!==2||!d0)return;e.preventDefault();hold(2500);set(k0*dist(e)/d0);},{passive:false});
+      t.addEventListener('touchend',function(e){if(e.targetTouches.length<2)d0=0;hold(1500);},{passive:true});
+      t.addEventListener('wheel',function(e){if(!e.ctrlKey)return;e.preventDefault();hold(2500);set(k*Math.exp(-e.deltaY/300));},{passive:false});
+      t.addEventListener('dblclick',function(){hold(1500);set(1);});
+      apply(k);}
+    function sizeCard(card,ov,h){return function(k){card.style.height=Math.round(h*k)+'px';ov.style.height=Math.round(h*k+(ov.classList.contains('map')?30:32))+'px';};}
+    function sizeRig(w,ov,s){return function(k){w.style.width=Math.round(279*s*k)+'px';w.style.height=Math.round(383*s*k)+'px';w.querySelector('.lr-s').style.transform='scale('+(s*k)+')';ov.style.height=Math.round(383*s*k+32)+'px';};}
     function corner(root,txt,ms,opt){
       opt=opt||{};clear(root);css();preload();
       var ov=D.createElement('div');ov.className='leo-ov a tmp in'+(lite()?' static':'');ov.setAttribute('data-noi18n','');ov.setAttribute('aria-hidden','true');
       ov.style.bottom=(foot(root)+(opt.gap||0))+'px';
       var b=D.createElement('div');b.className='leo-bub';b.textContent=txt;ov.appendChild(b);
       var r;if(opt.card){r=D.createElement('img');r.className='lr-card'+(opt.card==='sleep'?' sl':'');r.src=base+nm('c-'+opt.card)+'.webp';r.alt='';r.draggable=false;}else{r=rig(.42,opt.pose||'',{bk:opt.bk});dress(r,opt.dress);}if(opt.cls)ov.className+=' '+opt.cls;ov.appendChild(r);root.appendChild(ov);
+      var B1=base1();if(opt.card)sizable(r,sizeCard(r,ov,(opt.card==='sleep'?112:160)*B1));else sizable(r,sizeRig(r,ov,.42*B1));
       if(opt.act){later(function(){act(r,opt.act,DUR[opt.act]);},520);if(opt.twice)later(function(){act(r,opt.act,DUR[opt.act]);},520+DUR[opt.act]+120);}
-      if(ms)later(function(){if(!ov.parentNode)return;ov.classList.remove('in');ov.classList.add('out');later(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},350);},ms);
+      function bye(){if(!ov.parentNode)return;var w=holdUntil-Date.now();if(w>0){later(bye,w);return;}ov.classList.remove('in');ov.classList.add('out');later(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},350);}
+      if(ms)later(bye,ms);
       return ov;}
     function top(root,txt,ms){
       clear(root);css();preload();
@@ -225,8 +253,7 @@
       later(function(){act(r,'err',DUR.err);},260);
       later(function(){if(!ov.parentNode)return;ov.classList.remove('in');ov.classList.add('out');later(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},320);},ms||3000);}
     function helloDress(){
-      var t=new Date(),h=t.getHours(),m=t.getMonth(),dd=t.getDate();
-      if(h>=22||h<5)return {face:'yawn',p:['zzz']};
+      var t=new Date(),m=t.getMonth(),dd=t.getDate();
       if((m===11&&dd>=10)||(m===0&&dd<=6))return {p:['santa']};
       if(Math.random()<.3)return {p:['glasses']};
       return null;}
@@ -256,17 +283,22 @@
         if(!rec&&Math.random()<.25){lastAt=cnt;if(Math.random()<.5)return corner(root,pick('ok'),2800,{card:'thumb'});return corner(root,pick('ok'),2800,{act:'jump'});}
       }else if(!rec&&Math.random()<.3){lastAt=cnt;return top(root,pick('bad'),3000);}}
     function finish(root,o){
+      root.__leoEnd=true;
       later(function(){if(!root.parentNode)return;
         var k=o.over?'over':(o.passed?'done':'retry');
         var opt=o.over?{card:'sleep'}:(o.passed?(o.pct>=.9?{pose:'p-cheer',act:'jump',dress:{p:['medal','confetti']}}:{bk:1,act:'wave',dress:{face:'proud'}}):{card:'book'});
         opt.gap=8;corner(root,pick(k),0,opt);},o.delay||0);}
-    /* if the student stays on a question for a long time, Leo yawns in the corner and leaves at the next touch */
+    /* only after 2 minutes with no touch or typing on a question does Leo yawn in the corner; any activity starts the count again */
+    var idT=0;
     function idle(root){
-      later(function(){
-        if(!root.parentNode||root.querySelector('.dz-foot.ok,.dz-foot.bad,.leo-hello'))return;
+      function arm(){clearTimeout(idT);idT=later(function(){
+        if(!root.parentNode||root.__leoEnd||root.querySelector('.dz-foot.ok,.dz-foot.bad,.leo-hello'))return;
         var ov=corner(root,pick('idle'),0,{bk:0,dress:{face:'yawn',p:['zzz']},cls:'idle'});
-        function rm(){root.removeEventListener('pointerdown',rm,true);if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);}
-        root.addEventListener('pointerdown',rm,true);},25000);}
+        function rm(e){if(e.target.closest&&e.target.closest('[data-leo-size]'))return;root.removeEventListener('pointerdown',rm,true);if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);arm();}
+        root.addEventListener('pointerdown',rm,true);},120000);}
+      if(!root.__leoIdle){root.__leoIdle=arm;['pointerdown','keydown','input','touchmove','wheel'].forEach(function(n){root.addEventListener(n,function(e){if(!(e.target.closest&&e.target.closest('[data-leo-size]')))root.__leoIdle();},{capture:true,passive:true});});}
+      else root.__leoIdle=arm;
+      arm();}
     /* surprise on the metro map: bigger than the scenery so it reads as a mascot over the screen, not a giant on the map. a = corner thumbs-up, b = peeks from the bottom edge, c = crown + banner after a station */
     function mapClear(){var h=D.getElementById('bl-leomap');if(h&&h.parentNode)h.parentNode.removeChild(h);}
     function mapShow(k){
@@ -280,8 +312,10 @@
         if(k==='c'){ban=D.createElement('div');ban.className='leo-ban'+sc;ban.textContent=pick('stn');var sm=D.createElement('small');sm.textContent=pick('stns');ban.appendChild(sm);h.appendChild(ban);ov.appendChild(card);}
         else{b=bub(pick('ok'));ov.appendChild(b);ov.appendChild(card);}}
       h.appendChild(ov);D.body.appendChild(h);
+      if(k==='b'){var mw=card.parentNode;sizable(card,function(v){mw.style.transformOrigin='100% 100%';mw.style.transform='scale('+v+')';});}
+      else sizable(card,sizeCard(card,ov,240));
       if(b){card.style.setProperty('pointer-events','auto','important');card.addEventListener('click',function(){b.textContent=pick('ok');if(!lite()){card.style.animation='none';void card.offsetWidth;card.style.animation='lr-pop .7s ease-out both';}});}
-      setTimeout(function(){if(!h.parentNode)return;ov.classList.remove('in');ov.classList.add('out');if(ban){ban.classList.add('out');}setTimeout(mapClear,420);},ms);}
+      (function bye(t){setTimeout(function(){if(!h.parentNode)return;var w=holdUntil-Date.now();if(w>0){bye(w);return;}ov.classList.remove('in');ov.classList.add('out');if(ban){ban.classList.add('out');}setTimeout(mapClear,420);},t);})(ms);}
     /* kind 'c' (a station was just completed) or 'ab' (map opened/returned): rare on purpose, with a cooldown, never while a game screen is open */
     function leoMap(kind){
       try{if(W.Metro&&W.Metro.gameOn&&!W.Metro.gameOn())return;if(D.getElementById('bl-duo'))return;}catch(e){}
