@@ -562,7 +562,7 @@ function dueBlock(p){
 function waBlock(p){
   const ok=el('span',{class:'sv',style:'margin-left:8px'});
   const gm=GMEM.find(m=>m.user_id===p.id),g=gm&&GRPS.find(x=>x.id===gm.group_id);
-  const inp=el('input',{type:'text',value:(g?g.wa_group:p.wa_group)||'',placeholder:g?'Nome do grupo da turma':'Ex.: Maria VIP - Stg 1',maxlength:'80','aria-label':'Grupo do WhatsApp, '+p.name,title:g?'Este aluno está na turma "'+g.name+'": o grupo é o da turma e vale para todos os alunos dela.':'Nome exato do grupo do WhatsApp onde o convite da aula é enviado.',style:'width:210px;max-width:100%'});
+  const inp=el('input',{type:'text',value:(g?g.wa_group:p.wa_group)||'',placeholder:g?'Nome do grupo da turma':'Ex.: Maria VIP - Stg 1',maxlength:'80',class:'inp','aria-label':'Grupo do WhatsApp, '+p.name,title:g?'Este aluno está na turma "'+g.name+'": o grupo é o da turma e vale para todos os alunos dela.':'Nome exato do grupo do WhatsApp onde o convite da aula é enviado.',style:'width:340px;max-width:100%;display:inline-block;margin-left:6px'});
   const save=()=>{const v=inp.value.trim()||null;if(v===((g?g.wa_group:p.wa_group)||null))return;
     const q=g?sb.from('class_groups').update({wa_group:v}).eq('id',g.id):sb.from('profiles').update({wa_group:v}).eq('id',p.id);
     q.then(r=>{if(r.error){setMsg('xmsg','Erro ao salvar: '+r.error.message,'bad');return;}if(g)g.wa_group=v;else p.wa_group=v;okTag(ok);});};
@@ -1308,7 +1308,8 @@ function blBuildCardLayer(p,isUnder){
       el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Planilha de Aulas'),shOpen),shSel),
       el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Aluno')),colSel),
       el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Confirmação semanal')),el('div',{style:'display:flex;align-items:center;gap:8px;margin-top:4px'},el('label',{class:'sw-pill'},wChk,el('span',{})),wLab)),
-      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Liberação automática')),el('div',{style:'display:flex;align-items:center;gap:8px;margin-top:4px'},el('label',{class:'sw-pill'},aChk,el('span',{})),aLab))));
+      el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Liberação automática')),el('div',{style:'display:flex;align-items:center;gap:8px;margin-top:4px'},el('label',{class:'sw-pill'},aChk,el('span',{})),aLab))),
+    el('div',{class:'wa-row',style:'padding:10px 14px;border-top:1px solid #d7ccb4;background:rgba(255,253,247,.6)'},waBlock(p)));
 
   const stgGrid=el('div',{class:'stg-grid'});
   for(let i=1;i<=XST[crs].length;i++){

@@ -3,9 +3,26 @@
 var W=window,D=document,R=D.documentElement,B=W.BL_BASE||'',KEY='bl-fx';
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function on(){return lsGet(KEY)!=='0';}
-function reduced(){try{return W.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
-function apply(){R.classList.toggle('fx-off',!on()||reduced());}
+/* the app's own switch wins: '1' = the user turned effects on here, even if the system asks for less motion */
+function forced(){return lsGet(KEY)==='1';}
+function on(){var v=lsGet(KEY);return v==='1'||(v!=='0'&&!reduced());}
+var MM0=W.matchMedia?W.matchMedia.bind(W):null;
+function reduced(){try{return !!(MM0&&MM0('(prefers-reduced-motion: reduce)').matches);}catch(e){return false;}}
+var unlocked=false;
+function unlock(){
+  if(unlocked||!forced()||!reduced())return;unlocked=true;
+  /* scripts that ask the system directly get "no preference" */
+  try{W.matchMedia=function(q){var m=MM0(q);if(/prefers-reduced-motion\s*:\s*reduce/i.test(String(q))){var nop=function(){};return {matches:false,media:m.media,onchange:null,addListener:nop,removeListener:nop,addEventListener:nop,removeEventListener:nop,dispatchEvent:function(){return false;}};}return m;};}catch(e){}
+  /* stylesheet rules written for reduced motion are switched off, also in sheets added later */
+  function strip(list){try{for(var i=list.length-1;i>=0;i--){var r=list[i];if(r.media&&/prefers-reduced-motion\s*:\s*reduce/i.test(r.media.mediaText)){try{r.media.mediaText='not all';}catch(e){}}else if(r.cssRules)strip(r.cssRules);}}catch(e){}}
+  function all(){for(var i=0;i<D.styleSheets.length;i++){var sh=D.styleSheets[i];try{if(sh.cssRules)strip(sh.cssRules);}catch(e){}}}
+  all();
+  var pend=0;function later(){if(pend)return;pend=setTimeout(function(){pend=0;all();},60);}
+  try{var mo=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){var n=a[j];if(n.nodeName==='STYLE')later();else if(n.nodeName==='LINK'){n.addEventListener('load',later);later();}}}});
+    mo.observe(D.head||D.documentElement,{childList:true});if(D.body)mo.observe(D.body,{childList:true});else D.addEventListener('DOMContentLoaded',function(){mo.observe(D.body,{childList:true});});}catch(e){}
+  W.addEventListener('load',all);
+}
+function apply(){R.classList.toggle('fx-off',!on());unlock();}
 apply();
 try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.type==='back_forward')R.classList.add('fx-back');}catch(e){}
 var cache={};
@@ -67,7 +84,7 @@ D.addEventListener('click',function(e){
   setTimeout(function(){location.href=a.href;},200);
 },false);
 W.addEventListener('pageshow',function(e){if(e.persisted)R.classList.remove('fx-out');});
-try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',apply);}catch(e){}
+try{MM0('(prefers-reduced-motion: reduce)').addEventListener('change',apply);}catch(e){}
 W.BLFX={on:on,set:function(v){lsSet(KEY,v?'1':'0');apply();if(v)snd('ok',.3);},snd:snd,sparks:sparks,
   celebrate:function(frac){if(frac>=.6)setTimeout(fireworks,350);}};
 })();

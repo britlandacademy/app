@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.4.2',d:['16 de dezembro','16 de diciembre'],t:['Animações quando você quiser','Animaciones cuando quieras'],p:['Se o seu celular ou computador pede menos movimento, o app fica sem animações. Agora, se você ligar Animações e sons no menu, elas voltam mesmo assim.','Si tu móvil u ordenador pide menos movimiento, la app queda sin animaciones. Ahora, si activas Animaciones y sonidos en el menú, vuelven igualmente.']},
 {v:'3.4.0',d:['16 de dezembro','16 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.3.3',d:['16 de dezembro','16 de diciembre'],t:['Letras maiores no Leo e mapa maior no Game Mode','Letras más grandes en Leo y mapa más grande en Game Mode'],p:['As conversas e os balões do Leo têm letras maiores e seguem o tamanho de texto que você escolheu. No Game Mode, o mapa ocupa toda a tela do celular.','Las conversaciones y los globos de Leo tienen letras más grandes y siguen el tamaño de texto que elegiste. En Game Mode, el mapa ocupa toda la pantalla del móvil.']},
 {v:'3.3.2',d:['16 de dezembro','16 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
