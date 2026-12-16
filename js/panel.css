@@ -477,3 +477,38 @@
   }
   #stuP-list .stu-master .tw{display:none!important}
 }
+
+/* === v3.2.0: Ficha — timbre deitado oficial, foto 3x4, carimbo fixo, pilha com os próximos alunos, A1 === */
+#stuP-list .stu-detail.deck-stage{padding:0 0 74px;clip-path:inset(-400px -100vw -100vh 0)}
+#stuP-list .deck-stage::before{display:none}
+#stuP-list .bl-timbre{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 0 12px;margin:0 0 10px;border-bottom:3px double #d4c8ae;user-select:none}
+#stuP-list .bl-timbre img{height:62px;width:auto;flex:none;display:block}
+#stuP-list .bl-timbre .wmr{display:flex;flex-direction:column;line-height:0;width:172px}
+#stuP-list .bl-timbre .wmr .b{display:block;width:100%;color:var(--bl-navy)}
+#stuP-list .bl-timbre .wmr .a{display:block;width:74.617%;margin:5.593% 0 0 .602%;color:#b3202a}
+#stuP-list .bl-timbre.is-es .wmr .b{color:#7a1922}
+#stuP-list .bl-timbre.is-es .wmr .a{color:#b8891d}
+#stuP-list .bl-timbre svg{display:block;width:100%;height:auto;overflow:visible}
+#stuP-list .photo-frame{width:118px;height:140px}
+#stuP-list .photo-frame .stav{display:block;position:relative}
+#stuP-list .photo-frame .stav-i{display:grid;place-items:center;font-size:2.6rem;background-size:cover;background-position:center}
+#stuP-list .photo-frame img:not(.stav-c){width:100%;height:100%;object-fit:cover}
+#stuP-list .round-stamp{width:66px;height:66px;left:-26px;bottom:-20px;top:auto;right:auto}
+#stuP-list .under-sheet{
+  position:absolute;left:0;right:0;display:block;width:auto;padding:0;margin:0;font:inherit;text-align:left;cursor:pointer;
+  border:1.5px solid var(--bl-border);border-radius:4px;color:#1c1b18;
+  background:linear-gradient(180deg,#fbf6e8 0%,#f3ead4 100%);box-shadow:0 10px 24px rgba(11,23,51,.14);
+}
+#stuP-list .under-sheet.u1{top:30px;bottom:44px;z-index:1;transform:rotate(.45deg)}
+#stuP-list .under-sheet.u2{top:58px;bottom:16px;z-index:0;transform:rotate(-.6deg)}
+#stuP-list .under-sheet:hover{border-color:var(--bl-navy)}
+#stuP-list .under-sheet:focus-visible{outline:3px solid var(--bl-gold);outline-offset:2px}
+#stuP-list .under-sheet .under-peek-bar{position:absolute;left:0;right:0;bottom:0;margin:0;padding:4px 16px;min-height:28px}
+#stuP-list .under-sheet .up-who{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#stuP-list .under-sheet .up-av{flex:none;width:20px;height:20px;overflow:hidden;border-radius:3px;display:inline-block}
+#stuP-list .under-sheet .up-av .stav,#stuP-list .under-sheet .up-av .stav-i{width:20px;height:20px;margin:0;font-size:.62rem;border:0}
+#stuP-list .under-sheet .up-av .stav-c{display:none}
+#stuP-list .stu-card-layer:not(.prev-card){z-index:2}
+#stuP-list .stu-card-layer.prev-card{z-index:4}
+html.gx-lite #stuP-list .card-face-front,html.gx-lite #stuP-list .card-face-back{box-shadow:0 4px 10px rgba(11,23,51,.12)}
+@media(max-width:640px){#stuP-list .photo-frame{width:92px;height:110px}#stuP-list .bl-timbre img{height:48px}#stuP-list .bl-timbre .wmr{width:132px}}

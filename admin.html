@@ -705,8 +705,7 @@ function blRoundStampHTML(p,hasOverdue){
   else if(idle>7){cls='st-idle';top='BRITLAND · FREQ.';mid='AUSENTE';bot=(idle>=999?'SEM ACESSO':idle+' DIAS');}
   else if(pr){cls='st-prime';top='BRITLAND · PRIME';mid='PRIME ★';bot=(pr.months||12)+' MESES';}
   const h=String(p.id||'0').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  const corners=[{sx:'18px',sy:'18px',sr:'-14deg'},{sx:'-18px',sy:'18px',sr:'12deg'},{sx:'18px',sy:'-18px',sr:'9deg'},{sx:'-18px',sy:'-18px',sr:'-11deg'}];
-  const pos=corners[h%corners.length];
+  const pos={sx:'0px',sy:'0px',sr:(h%2?'-12deg':'-9deg')}; /* v3.2.0: always on the lower-left corner of the photo, never over text */
   const uid='rs_'+(p.id||'x').replace(/[^a-zA-Z0-9]/g,'')+'_'+Math.random().toString(36).slice(2,6);
   return '<div class="round-stamp '+cls+(STU_JUST_STAMPED?' just-stamped':'')+'" style="--sx:'+pos.sx+';--sy:'+pos.sy+';--sr:'+pos.sr+';transform:translate('+pos.sx+','+pos.sy+') rotate('+pos.sr+')" aria-hidden="true">'+
     '<svg viewBox="0 0 100 100"><defs>'+
@@ -721,14 +720,12 @@ function blRoundStampHTML(p,hasOverdue){
     '</svg></div>';
 }
 function blEmblemHTML(course){
+  /* v3.2.0: letterhead with the official horizontal lockup (as .bl-lock): shield beside the BRITLAND / ACADEMY wordmark (img/britland-wordmark.svg) */
   const isEs=course==='es';
-  const shield=isEs?'espanol/img/britland-shield.svg':'img/britland-shield.svg';
-  const bSvg='<svg viewBox="0 0 176 26" aria-hidden="true"><text x="88" y="21" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="25" letter-spacing="4.2" fill="currentColor">BRITLAND</text></svg>';
-  const aSvg='<svg viewBox="0 0 132 16" aria-hidden="true"><text x="66" y="13" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="14" letter-spacing="3.5" fill="currentColor">ACADEMY</text></svg>';
   const d=document.createElement('div');
-  d.className='bl-stamp'+(isEs?' is-es':'');
+  d.className='bl-timbre'+(isEs?' is-es':'');
   d.setAttribute('aria-hidden','true');
-  d.innerHTML='<img class="bl-shield" src="'+shield+'" alt=""><span class="blwm"><span class="blw-b">'+bSvg+'</span><span class="blw-a">'+aSvg+'</span></span>';
+  d.innerHTML='<img src="'+(isEs?'espanol/img/britland-shield.svg':'img/britland-shield.svg')+'" alt=""><span class="wmr"><span class="b"><svg style="aspect-ratio:1460.8/199.7"><use href="img/britland-wordmark.svg#bl-britland"/></svg></span><span class="a"><svg style="aspect-ratio:1090/139.9"><use href="img/britland-wordmark.svg#bl-academy"/></svg></span></span>';
   return d;
 }
 function blFitName(layer){
@@ -1160,7 +1157,7 @@ function blBuildCardLayer(p,isUnder){
   }
 
   const flipBtn=el('button',{type:'button',class:'mini-act',onclick:()=>{STU_FLIPPED=true;blPopulateBackFace(p,EXS[p.id]||curStgOf(p),back);layer.classList.add('is-flipped');}},'↻ Verso da ficha');
-  front.append(el('div',{class:'ficha-meta-top'},el('span',{},'Ficha Escolar Britland Academy · Reg. #'+reg),flipBtn));
+  front.append(blEmblemHTML(crs),el('div',{class:'ficha-meta-top'},el('span',{},'Ficha Escolar Britland Academy · Reg. #'+reg),flipBtn));
 
   const nInp=el('input',{class:'inp',type:'number',min:'0',max:String(MAXC[crs]),value:String(up),'aria-label':'Liberado até a lição, '+p.name,style:'width:84px'});
   const okS=el('span',{class:'sv'});let tm=null;
@@ -1196,8 +1193,7 @@ function blBuildCardLayer(p,isUnder){
       el('div',{class:'bl-dhead-meta'},
         el('span',{class:'ficha-name-label'},'Nome completo do aluno'),
         h2,
-        el('div',{class:'bl-dhead-sub'},el('small',{},'Fuso: '+(tz?tz.city+' ('+tz.diff+')':(p.tz||'São Paulo (local)')))))),
-    blEmblemHTML(crs));
+        el('div',{class:'bl-dhead-sub'},el('small',{},'Fuso: '+(tz?tz.city+' ('+tz.diff+')':(p.tz||'São Paulo (local)')))))));
   front.append(dhead);
 
   front.append(el('div',{class:'kpi-strip'},
@@ -1418,7 +1414,6 @@ function blAttachDrag(layer,p){
       }else return;
     }
     layer.style.transform='translate3d('+dx+'px,'+(dy*0.12).toFixed(1)+'px,0) rotate('+(dx*0.026).toFixed(2)+'deg)';
-    layer.style.opacity=String(Math.max(0.45,1-Math.abs(dx)/540));
   });
   const end=e=>{
     if(pid===null||e.pointerId!==pid)return;
@@ -1437,56 +1432,64 @@ function blAttachDrag(layer,p){
         return;
       }
     }
-    layer.style.transition='transform .26s cubic-bezier(.22,1,.36,1),opacity .26s ease';
-    layer.style.transform='translate3d(0,0,0) rotate(0deg)';layer.style.opacity='1';
-    setTimeout(()=>{layer.style.transition='';layer.style.transform='';layer.style.opacity='';},270);
+    layer.style.transition='transform .26s cubic-bezier(.22,1,.36,1)';
+    layer.style.transform='translate3d(0,0,0) rotate(0deg)';
+    setTimeout(()=>{layer.style.transition='';layer.style.transform='';},270);
   };
   layer.addEventListener('pointerup',end);
   layer.addEventListener('pointercancel',end);
+}
+/* v3.2.0: paper sheets under the top card, each one showing who comes next */
+function blUnderSheet(q,k){
+  const list=PROFILES.filter(x=>x.status!=='pending'&&!x.is_admin);
+  const reg=String(Math.max(1,list.findIndex(x=>x.id===q.id)+1)).padStart(4,'0');
+  const crs=crsOf(q);
+  const b=el('button',{type:'button',class:'under-sheet u'+k+(crs==='es'?' is-es':''),'aria-label':'Abrir a ficha de '+(q.name||q.email)});
+  const av=el('span',{class:'up-av'},avThumb(q,{value:String(q.lessons_upto||0),addEventListener:()=>{}}));
+  b.append(el('div',{class:'under-peek-bar'},el('span',{class:'up-who'},av,el('span',{},'Reg. #'+reg+' · '+(q.name||q.email)+' · '+SW(crs)+' '+curStgOf(q))),el('span',{},k===1?'Próxima ficha ↗':'Depois ↗')));
+  b.addEventListener('click',()=>{
+    SEL_STU=q.id;STU_FLIPPED=false;
+    document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===q.id));
+    renderStuDetail(q,{animate:true});
+  });
+  return b;
 }
 function renderStuDetail(p,opts){
   opts=opts||{};
   const stage=$('stuDetail');if(!stage)return;
   if(!p){stage.textContent='';stage.append(el('p',{class:'bl-empty'},'Selecione um aluno na lista ao lado para abrir a ficha.'));return;}
+  const R=document.documentElement,still=R.classList.contains('fx-off')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
   const animate=opts.animate!==false&&!STU_JUST_STAMPED;
   const oldLayer=stage.querySelector('.stu-card-layer:not(.prev-card):not(.under-card)');
-  stage.querySelectorAll('.under-card').forEach(n=>n.remove());
+  stage.querySelectorAll('.under-card,.under-sheet').forEach(n=>n.remove());
   const newLayer=blBuildCardLayer(p,false);
   blAttachDrag(newLayer,p);
-  const nxt=blNextStu(p.id);
-  const underLayer=nxt?blBuildCardLayer(nxt,true):null;
-  if(underLayer){
-    underLayer.addEventListener('click',()=>{
-      SEL_STU=nxt.id;STU_FLIPPED=false;
-      document.querySelectorAll('#stt tr.sr').forEach(r=>r.classList.toggle('sel',r.dataset.id===nxt.id));
-      renderStuDetail(nxt,{animate:true,fromUnder:true});
-    });
-  }
-  if(animate&&oldLayer&&oldLayer.dataset.uid!==p.id){
+  const n1=blNextStu(p.id),n2=n1?blNextStu(n1.id):null,sheets=[];
+  if(n1&&n1.id!==p.id)sheets.push(blUnderSheet(n1,1));
+  if(n2&&n2.id!==p.id&&n2.id!==n1.id)sheets.push(blUnderSheet(n2,2));
+  if(animate&&!still&&oldLayer&&oldLayer.dataset.uid!==p.id){
     stage.querySelectorAll('.prev-card').forEach(n=>n.remove());
-    oldLayer.classList.remove('enter-over','reveal-under','is-dragging');
+    const cur=getComputedStyle(oldLayer).transform;
+    oldLayer.classList.remove('enter-over','reveal-under','is-dragging','exit-over');
+    oldLayer.style.animation='none';oldLayer.style.transition='none';
     oldLayer.classList.add('prev-card');
-    if(opts.swipeDir){
-      oldLayer.style.animation='none';
-      oldLayer.style.transition='transform .28s cubic-bezier(.22,.84,.28,1),opacity .28s ease';
-      requestAnimationFrame(()=>{oldLayer.style.transform='translate3d('+(opts.swipeDir*420)+'px,16px,0) rotate('+(opts.swipeDir*11)+'deg)';oldLayer.style.opacity='0';});
-    }else{
-      oldLayer.classList.add('exit-over');
-    }
-    if(opts.fromUnder)newLayer.classList.add('reveal-under');
-    else newLayer.classList.add('enter-over');
-    if(underLayer)stage.append(underLayer);
+    sheets.forEach(x=>stage.append(x));
     stage.append(newLayer);
-    setTimeout(()=>{oldLayer.remove();},opts.swipeDir?320:380);
+    const dir=opts.swipeDir<0?-1:1,W=stage.clientWidth||600;
+    /* A1: the current card is thrown out, turning; the next one slides in from the right */
+    const out=oldLayer.animate([{transform:cur&&cur!=='none'?cur:'none'},{transform:'translate3d('+dir*(W+140)+'px,60px,0) rotate('+dir*24+'deg)'}],{duration:440,easing:'cubic-bezier(.4,0,.7,.4)',fill:'forwards'});
+    out.onfinish=out.oncancel=()=>oldLayer.remove();
+    setTimeout(()=>{if(oldLayer.isConnected)oldLayer.remove();},900);
+    newLayer.animate([{transform:'translate3d('+(W+160)+'px,40px,0) rotate(12deg)'},{transform:'none'}],{duration:480,delay:160,easing:'cubic-bezier(.22,.84,.28,1)',fill:'backwards'});
   }else{
     stage.textContent='';
-    if(underLayer)stage.append(underLayer);
+    sheets.forEach(x=>stage.append(x));
     stage.append(newLayer);
   }
   newLayer.dataset.uid=p.id;
   const _ms=$('stuMobSel');if(_ms&&_ms.value!==p.id)_ms.value=p.id;
   STU_JUST_STAMPED=false;
-  requestAnimationFrame(()=>{blFitName(newLayer);if(underLayer)blFitName(underLayer);});
+  requestAnimationFrame(()=>{blFitName(newLayer);});
 }
 function renderStu(){
   const t=$('stt');if(!t)return;
