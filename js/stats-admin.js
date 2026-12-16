@@ -281,13 +281,13 @@
   function render() {
     if (!BOX) return; var el = X.el; BOX.textContent = '';
     var tabs = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px', role: 'tablist' });
-    [['geral', 'Visão geral'], ['uso', 'Uso'], ['neg', 'Negócio'], ['ia', 'IA'], ['alerta', 'Alertas']].forEach(function (t) {
+    [['geral', 'Visão geral'], ['uso', 'Uso'], ['neg', 'Negócio'], ['ia', 'IA'], ['serv', 'Serviços'], ['alerta', 'Alertas']].forEach(function (t) {
       tabs.append(el('button', { type: 'button', role: 'tab', 'aria-selected': String(SUB === t[0]), class: SUB === t[0] ? '' : 'ghost', style: 'border-radius:99px', onclick: function () { SUB = t[0]; render(); } }, t[1]));
     });
-    tabs.append(el('button', { type: 'button', class: 'ghost', onclick: function () { D = null; run(); } }, 'Atualizar'));
+    tabs.append(el('button', { type: 'button', class: 'ghost', onclick: function () { D = null; if (window.ServicesTab) ServicesTab.refresh(); run(); } }, 'Atualizar'));
     BOX.append(tabs);
     if (!D) { BOX.append(el('p', { class: 'hint' }, 'Carregando…')); return; }
-    try { flat(SUB === 'uso' ? usage() : SUB === 'neg' ? business() : SUB === 'alerta' ? alerts() : SUB === 'ia' ? ia() : overview()).forEach(function (n) { BOX.append(n); }); }
+    try { flat(SUB === 'uso' ? usage() : SUB === 'neg' ? business() : SUB === 'alerta' ? alerts() : SUB === 'ia' ? ia() : SUB === 'serv' && window.ServicesTab ? ServicesTab.view(X) : overview()).forEach(function (n) { BOX.append(n); }); }
     catch (e) { BOX.append(el('p', { class: 'msg bad' }, 'Não consegui montar esta parte: ' + e.message)); }
   }
   function run() { render(); load().then(render); }
