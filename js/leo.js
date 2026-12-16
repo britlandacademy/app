@@ -159,8 +159,8 @@ function loadEscola(){
     var gm=getGoStore();
     (m||[]).forEach(function(x){add('me',x.q||'');var b=null;
       if(x.kind==='professor'){b=addForward(x.a||'',x.sector,x.status==='aberta');if(x.status==='respondida'&&x.teacher_answer){addTeam(x.teacher_answer);if(seen.indexOf(x.id)<0){fresh=true;seen.push(x.id);}}}
-      else b=add('leo',x.a||'',FACE[x.kind]||FACE.faq);
-      var sg=gm[String(x.id)];if(sg&&sg.go)addGo(b,sg.go,sg.course,sg);});
+      else b=add('leo',window.LeoActs?LeoActs.fix(x.a||''):x.a||'',FACE[x.kind]||FACE.faq);
+      var sg=gm[String(x.id)];if(sg&&sg.go&&!(window.LeoActs&&LeoActs.fix(x.a||'')!==(x.a||'')))addGo(b,sg.go,sg.course,sg);});
     scrollChat();
     if(fresh){try{localStorage.setItem('leo-seen-team',JSON.stringify(seen.slice(-60)));}catch(e){}jump(tx('yay'));}},function(){});}
 function loadVip(){var m=mode;sb.functions.invoke('leo-chat',{body:{action:'history',mode:m}}).then(function(h){var xs=h&&h.data&&h.data.items;if(mode!==m)return;
@@ -197,7 +197,7 @@ function askText(t){t=String(t||'').trim();if(!t||busy)return;if(!mode)pick('esc
   sb.functions.invoke('leo-chat',{body:esc?{action:'escola',text:t}:{text:t,mode:m}}).then(function(r){
     kill(w);var d=r&&r.data,er=r&&r.error;
     if(d&&d.ok){
-      if(esc){var b=d.kind==='professor'?addForward(d.reply,d.sector,true):add('leo',d.reply,FACE[d.kind]||FACE.faq);if(d.go){addGo(b,d.go,d.course,d);saveGo(d.id,d);}qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
+      if(esc){var rt=window.LeoActs?LeoActs.fix(d.reply):d.reply,fixed=rt!==d.reply;var b=d.kind==='professor'?addForward(rt,d.sector,true):add('leo',rt,FACE[d.kind]||FACE.faq);if(d.go&&!fixed){addGo(b,d.go,d.course,d);saveGo(d.id,d);}qLeft=d.left;pose(POSE[d.kind]||POSE.faq);}
       else{add('leo',d.reply,FACE.vip);if(m==='warmup'&&!vip)warmupLeft=d.left;else vipLeft=d.left;pose(POSE.idle);}
       showCount();setStageMood('happy');clearTimeout(petT);petT=setTimeout(function(){setStageMood('');},850);return;}
     var st=er&&er.context&&er.context.status;

@@ -98,7 +98,14 @@ function intent(t){var s=String(t).toLowerCase().normalize('NFD').replace(/[̀-�
   if(/(cancelar|desmarcar|cancel)\b/.test(s)&&les)return 'cancel';
   if(/(marcar|agendar|book|schedule|reservar|quero|want|quiero).*(reposic|make[- ]?up|recuperac)/.test(s))return 'makeup';
   return null;}
+/* the server's ready-made answer about make-up lessons still points to the Agenda: point to the button here instead */
+var FIX=[['Para marcar, abra a Agenda na tela inicial.','Para marcar, toque em Marcar reposição, aqui embaixo.'],
+ ['To book it, open the Schedule on the home screen.','To book it, tap Book a make-up lesson below.'],
+ ['Para reservar, abre la Agenda en la pantalla de inicio.','Para reservar, toca Reservar recuperación, aquí abajo.']];
+/* only for the "lessons to make up" answer; booking a brand new lesson is still done in the Agenda */
+function fix(t){var s=String(t||'');if(!/(a repor|to make up|por recuperar)/.test(s))return s;FIX.forEach(function(f){s=s.replace(f[0],f[1]);});return s;}
 W.LeoActs={
+  fix:fix,
   init:function(a){api=a;},
   chips:function(){return [['resc','reschedule'],['canc','cancel'],['make','makeup']].map(function(c){return {label:tx(c[0]),run:function(){api.add('me',tx(c[0]));end();active=true;RUN[c[1]]();}};});},
   intent:intent,
