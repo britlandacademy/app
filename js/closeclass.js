@@ -72,7 +72,11 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     var sumT=el('div','cc-sumt'),sumS=el('div','cc-sums'),sumG=el('div','cc-sumg');cont.appendChild(sumT);cont.appendChild(sumS);cont.appendChild(sumG);
     var edBox=x.slot?el('div','cc-ed'):box;if(x.slot){edBox.hidden=true;}
     var hint=el('div','cc-m');edBox.appendChild(hint);
-    function setHint(){var t=plan(stSel.value,+nIn.value);hint.textContent=t?'Plano d'+(ES?'a Etapa ':'o Estágio ')+stSel.value+' · aula '+nIn.value+': '+t:'';}var fillTasks=function(){};stSel.onchange=nIn.onchange=function(){setHint();fillTasks();planFill(false);refreshSum();};setHint();
+    /* js/plans.js so tem o plano da 3a edicao: na 2a nada dele e usado (so a planilha) */
+    function is2(){return !ES&&edSel.value==='e2';}
+    function pTxt(){return is2()?'':plan(stSel.value,+nIn.value);}
+    var tkM=el('div','cc-m');
+    function setHint(){tkM.textContent=is2()?'O plano do app é da 3ª edição; preencha o que foi dado na aula.':'Preenchido pelo plano; apague o que não foi dado (volta na próxima aula).';var t=pTxt();hint.textContent=t?'Plano d'+(ES?'a Etapa ':'o Estágio ')+stSel.value+' · aula '+nIn.value+': '+t:'';}var fillTasks=function(){};stSel.onchange=nIn.onchange=function(){setHint();fillTasks();planFill(false);refreshSum();};setHint();
     var ctl=el('div','cc-seg'),btns={};
     function paint(){
       if(group){var ab=uids.filter(isAbs);msg.textContent=ab.length?ab.map(x.name).join(', ')+' vai ficar com a aula '+nIn.value+' em perdidas para revisar (presença marcada no card)':'';return;}
@@ -94,11 +98,11 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       var tg=+iP.value||0,best=c.slice().sort(function(a,b){return Math.abs(a-tg)-Math.abs(b-tg);})[0];if(!iP.dataset.manual)iP.value=best;keep();
       if(c.length>1){chips.appendChild(el('span','cc-m','Parágrafo provável:'));c.slice(0,5).forEach(function(n){var b=el('button',String(n)===iP.value?'on':'',String(n));b.type='button';b.onclick=function(){iP.value=n;delete iP.dataset.manual;suggest();};chips.appendChild(b);});}});}
     var keep=function(){};/* guarda o rascunho; ligado no fim da montagem */
-    var tmr=null;iW.addEventListener('input',function(){clearTimeout(tmr);tmr=setTimeout(suggest,250);});iP.addEventListener('input',function(){iP.dataset.manual=1;});edSel.onchange=suggest;
+    var tmr=null;iW.addEventListener('input',function(){clearTimeout(tmr);tmr=setTimeout(suggest,250);});iP.addEventListener('input',function(){iP.dataset.manual=1;});edSel.onchange=function(){setHint();if(!saved){fillTasks();planFill(false);}suggest();refreshSum();};
     var tk=el('div','cc-tk'),tg2=el('div','cc-g');tk.appendChild(el('div','cc-k','Tarefas da aula'));
     function tf(lab,val){var l=el('label',null,lab),i=D.createElement('input');i.type='text';i.value=val||'';l.appendChild(i);tg2.appendChild(l);return i;}
-    var iR=tf('Leitura nº',L.reading),iD=tf('Ditado nº',L.dictation),iC=tf('Verificação de lição',L.lesson_check);tk.appendChild(tg2);tk.appendChild(el('div','cc-m','Preenchido pelo plano; apague o que não foi dado (volta na próxima aula).'));edBox.appendChild(tk);
-    fillTasks=function(){var r=prow(stSel.value,+nIn.value);if(!r)return;
+    var iR=tf('Leitura nº',L.reading),iD=tf('Ditado nº',L.dictation),iC=tf('Verificação de lição',L.lesson_check);tk.appendChild(tg2);tk.appendChild(tkM);edBox.appendChild(tk);
+    fillTasks=function(){var r=is2()?{}:prow(stSel.value,+nIn.value);if(!r)return;
       /* leitura/ditado de aula anterior que nao foi dado (numero ainda na planilha, sem Done): entra no lugar do da aula, nunca pulado */
       var pn=x.pend&&x.plan&&+nIn.value===+x.plan.n?x.pend:{};
       if(!iR.dataset.t){var pR=pn.read;iR.value=pR?String(pR.val):dash(r.read);iR.dataset.pend=pR?pR.row:'';iR.dataset.pv=pR?String(pR.val):'';mkPl(iR,iR.value);}
@@ -111,7 +115,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       function put(i,v){if(v==null||v==='')return;if(force||!i.value.trim()||i.dataset.plan){i.value=v;mkPl(i,v);}}
       put(iL,m?m[1]:'');if(okN){put(iP,pl.par);put(iW,pl.word);}}
     if(!saved){fillTasks();planFill(false);}
-    nIn.addEventListener('change',function(){if(!iL.value||iL.dataset.auto){var m=/LESSON\s*(\d+)/i.exec(plan(stSel.value,+nIn.value));if(m){iL.value=m[1];iL.dataset.auto=1;}}});
+    nIn.addEventListener('change',function(){if(!iL.value||iL.dataset.auto){var m=/LESSON\s*(\d+)/i.exec(pTxt());if(m){iL.value=m[1];iL.dataset.auto=1;}}});
     iL.addEventListener('input',function(){delete iL.dataset.auto;});
     var FL=[iL,iP,iW,iR,iD,iC],snap=null,drafted=false,edBtn=el('button','cc-edit');edBtn.type='button';edBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';edBtn.appendChild(D.createTextNode(' Editar'));
     function refreshSum(){if(!x.slot)return;sumT.textContent=ctOf()||'Sem conteúdo indicado pelo plano';var pr=[];
@@ -141,7 +145,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     var ex=el('div','cc-seg'),xc={};
     function ckx(k,txt,on){var l=el('label','cc-ck'),c=D.createElement('input');c.type='checkbox';c.checked=on;l.appendChild(c);l.appendChild(D.createTextNode(' '+txt));ex.appendChild(l);xc[k]=c;l.hidden=false;return l;}
     var thm=D.createElement('input');thm.type='text';thm.placeholder='Tema da conversação';thm.style.display='none';
-    function ctOf(){var nx=((x.prog[u0]||{}).data||{}).nextClass;return nx&&+nx.classNumber===+nIn.value?String(nx.contents||''):plan(stSel.value,+nIn.value);}
+    function ctOf(){var nx=((x.prog[u0]||{}).data||{}).nextClass;return nx&&+nx.classNumber===+nIn.value?String(nx.contents||''):pTxt();}
     var lRev=null;
     if(sheet){ckx('ins','Não deu tempo de terminar (adicionar nova linha)',false);ckx('conv','Aula de conversação (conta como dada)',false);lRev=ckx('rev','Terminei a revisão do Estágio (liberar a prova)',false);ex.appendChild(thm);
       xc.conv.onchange=function(){thm.style.display=xc.conv.checked?'':'none';};
@@ -242,7 +246,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     var base=state();
     function restore(d){
       var b=d.b||{};['st','ed','n'].forEach(function(k){var i={st:stSel,ed:edSel,n:nIn}[k];if(d[k]!==b[k])i.value=d[k];});
-      if(stSel.value!==base.st||nIn.value!==base.n){setHint();fillTasks();planFill(false);}
+      setHint();if(stSel.value!==base.st||nIn.value!==base.n||(!saved&&edSel.value!==base.ed)){fillTasks();planFill(false);}
       if(d.s!==b.s&&!group)status=d.s;if(d.note!==b.note){ta.value=d.note;det.open=true;}
       sgK.value=d.sk;sgT.value=d.sg;thm.value=d.th;(d.ck||'').split(',').forEach(function(k){if(xc[k])xc[k].checked=true;});if(xc.conv)xc.conv.onchange();
       FL.forEach(function(i,k){var v=d.f[k],o=(b.f||[])[k];if(o&&v.join('|')===o.join('|'))return;i.value=v[0];if(v[1])mkPl(i,v[0]);else unPl(i);if(v[2])i.dataset.t=1;else delete i.dataset.t;if(v[3])i.dataset.manual=1;else delete i.dataset.manual;});

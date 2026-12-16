@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.4.4',d:['16 de dezembro','16 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.4.3',d:['16 de dezembro','16 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.4.2',d:['16 de dezembro','16 de diciembre'],t:['Animações quando você quiser','Animaciones cuando quieras'],p:['Se o seu celular ou computador pede menos movimento, o app fica sem animações. Agora, se você ligar Animações e sons no menu, elas voltam mesmo assim.','Si tu móvil u ordenador pide menos movimiento, la app queda sin animaciones. Ahora, si activas Animaciones y sonidos en el menú, vuelven igualmente.']},
 {v:'3.4.0',d:['16 de dezembro','16 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
