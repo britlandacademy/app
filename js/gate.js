@@ -10,6 +10,18 @@
   function off(){clearTimeout(tm);D.documentElement.classList.remove('bl-pre');}
   W.BLPre={off:off,later:function(ms){clearTimeout(tm);tm=setTimeout(off,ms);}};
 }catch(e){}})();
+/* Visual "passaporte" (em teste): só neste aparelho, só depois de abrir uma página com ?passaporte=1 (desliga com ?passaporte=0).
+   Não entra no exame, no painel do professor nem no Modo Jogo. Desligado, nenhum arquivo extra é baixado. */
+(function(){try{
+  var D=document,H=D.documentElement,ls=localStorage,q=/[?&]passaporte=([01])/.exec(location.search),b=location.pathname.split('/').pop();
+  if(q){if(q[1]==='1')ls.setItem('bl-skin','passaporte');else ls.removeItem('bl-skin');}
+  if(ls.getItem('bl-skin')!=='passaporte'||ls.getItem('bl-game')==='1'||/^(exam|mock|admin|payments|pagamentos|placement|class|verify)/i.test(b))return;
+  var es=/\/espanol(\/|$)/.test(location.pathname),B=window.BL_BASE||'',v='?v='+(window.BL_VERSION||'1'),l=D.createElement('link');
+  H.classList.add('pp');if(es)H.classList.add('pp-es');
+  l.rel='stylesheet';l.href=B+'js/passport.css'+v;D.head.appendChild(l);
+  if(b===''||/^index(\.html)?$/.test(b)||/^(app|espanol)$/.test(b)){var s=D.createElement('script');s.src=B+'js/passport.js'+v;s.charset='utf-8';
+    if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',function(){D.head.appendChild(s);});else D.head.appendChild(s);}
+}catch(e){}})();
 window.BLLow=window.BLLow||function(){try{if(localStorage.getItem('bl-low')==='1')return true;if(localStorage.getItem('bl-low')==='0')return false;}catch(e){}var n=navigator,c=n.connection||{};return !!(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4));};try{if(window.BLLow())document.documentElement.classList.add('gx-lite');}catch(e){}
 /* Callan site: sign-in gate (Supabase). Each page calls Gate.start(options, callback).
    The callback runs only after the student is signed in and approved, and after the content
@@ -383,7 +395,7 @@ function signOut(){
 }
 
 /* ---------- top bar ---------- */
-var SVG={shield:'<path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',back:'<path d="M15 5l-7 7 7 7"/>',home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',game:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',tsize:'<path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.5 16h4"/>',insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17.3v.2"/>',out:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',panel:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/>',cake:'<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7z"/><path d="M8 11V8M12 11V8M16 11V8M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 2 1.5 4 0"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1-3-5-3.500-5-1.500S10 8 12 8zM12 8c1-3 5-3.500 5-1.500S14 8 12 8z"/>'};
+var SVG={pass:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10.500" r="3.500"/><path d="M9 17.500h6"/>',shield:'<path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',back:'<path d="M15 5l-7 7 7 7"/>',home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',game:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',tsize:'<path d="M3 19l5-13 5 13M5 14h6M15 19l3.5-8 3.5 8M16.5 16h4"/>',insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17.3v.2"/>',out:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',panel:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/>',cake:'<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7z"/><path d="M8 11V8M12 11V8M16 11V8M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 2 1.5 4 0"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1-3-5-3.500-5-1.500S10 8 12 8zM12 8c1-3 5-3.500 5-1.500S14 8 12 8z"/>'};
 function ico(k){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=SVG[k];return s;}
 function paintAvatars(){
   if(!window.Profile||!prof)return;
@@ -702,6 +714,14 @@ function addBar(){
   if(prof.is_admin)(function(){var es=COURSE.id==='es',sw=el('button',{type:'button',class:'g-sw'+(es?' on':''),role:'switch','aria-checked':String(es),'aria-label':'Spanish app'},el('u'));
     sw.addEventListener('click',function(){var to=!sw.classList.contains('on');sw.classList.toggle('on',to);sw.setAttribute('aria-checked',String(to));setTimeout(function(){location.href=to?(es?'index.html?aluno=1':'espanol/index.html?aluno=1'):(es?'../index.html?aluno=1':'index.html?aluno=1');},220);});
     mn.append(el('div',{class:'g-mr'},ico('globe'),el('span',{},'Spanish app'),sw));})();
+  /* visual passaporte (em teste): só na conta do professor; aparece também onde já estiver ligado, para poder desligar */
+  (function(){var on=false;try{on=localStorage.getItem('bl-skin')==='passaporte';}catch(e){}if(!prof.is_admin&&!on)return;
+    var nm=['Passport look','Visual passaporte','Diseño pasaporte'][mgl],sw=el('button',{type:'button',class:'g-sw'+(on?' on':''),role:'switch','aria-checked':String(on),'aria-label':nm},el('u'));
+    sw.addEventListener('click',function(){on=!on;try{if(on){localStorage.setItem('bl-skin','passaporte');localStorage.setItem('bl-game','0');}else localStorage.removeItem('bl-skin');}catch(e){}
+      sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));
+      setTimeout(function(){if(on&&OPTS.admin){location.href='index.html?aluno=1';return;}
+        var u=new URL(location.href);u.searchParams.delete('passaporte');if(u.href===location.href)location.reload();else location.replace(u.href);},220);});
+    mn.append(el('div',{class:'g-mr','data-noi18n':'1'},ico('pass'),el('span',{},nm),sw));})();
   if(prof.is_admin)mn.append(mi('panel','Teacher panel',{href:COURSE.id==='es'?'../admin.html':'admin.html'}));
   mn.append(el('div',{class:'g-mn-g','data-noi18n':'1'},['Support','Ajuda','Ayuda'][mgl]));
   /* Ambassador: every approved student has access (site /ambassador) */
@@ -1262,7 +1282,7 @@ function enter(){
       function fin2(){
         try{gameCover();}catch(e){}hideOverlay();try{window.dispatchEvent(new CustomEvent('bl:ld-done'));}catch(e){}applyServerPrefs();if(OFF)offBanner(true);else flushQ();if(!OPTS.bare){addBar();loadProfile(paintAvatars);try{thanksPay();}catch(e){}try{birthdayParty();}catch(e){}try{profilePrompts();}catch(e){}}
         /* the streak counts finished activities only (see saveAttempt) */
-        CB({user:user,profile:prof,attempts:att,upto:upto()});try{if(window.BLPre)BLPre.later(6000);}catch(e){}
+        var cx={user:user,profile:prof,attempts:att,upto:upto()};CB(cx);try{window.BL_CTX=cx;window.dispatchEvent(new CustomEvent('bl:ctx'));}catch(e){}try{if(window.BLPre)BLPre.later(6000);}catch(e){}
         setTimeout(function(){a11yPass();if(!(OPTS.admin||OPTS.bare||OFF||prof.is_admin)&&document.getElementById('today'))tourMaybe();if(!(OPTS.admin||OPTS.bare||OFF||prof.is_admin))gameTourMaybe();pushNudge();loadHelp(function(){window.BLHelp.whatsNew(helpCtx());},function(){});},600);
       }
       fin();
