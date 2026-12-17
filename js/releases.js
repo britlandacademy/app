@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.7.4',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.7.3',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.7.2',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.7.1',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},

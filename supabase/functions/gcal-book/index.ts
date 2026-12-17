@@ -24,7 +24,7 @@ const HOLD_HOURS = 24;     // pedido pendente reserva o horario por 24 h
 const MAX_PENDING_NEW = 3; // pedidos de aula nova pendentes por aluno
 const MAX_FUTURE_SINGLE = 8; // aulas avulsas futuras marcadas por aluno (a confirmacao e automatica)
 const TZ_OFFSET = "-03:00"; // horario do professor (Brasilia, sem horario de verao)
-const ZOOM = "https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09"; // sala fixa do professor: toda aula marcada usa o Zoom
+import { ZOOM } from "./zoom.ts"; // sala fixa do professor: toda aula marcada usa o Zoom
 const JOIN_PAR = 5;        // reposicao na aula de colega: no maximo 5 paragrafos de diferenca no livro (mesmo Stage)
 const JOIN_CAP_SINGLE = 2; // aula individual recebe no maximo 1 aluno de reposicao
 const JOIN_CAP_GROUP = 4;  // turma: no maximo 4 alunos na aula
@@ -444,6 +444,23 @@ Deno.serve(async (req) => {
       for (const u of res.partners || []) await sNote(u, String(me?.name || "Seu colega").trim().split(/\s+/)[0] + " marcou a reposição da turma: " + fmtP(start) + ". Ela já está na sua agenda.");
       await tNote(uid, kind === "reschedule" ? " remarcou a aula de " + fmtP(old_start!) + " para " + fmtP(start) : kind === "makeup" ? " marcou uma reposição" + (res.partners?.length ? " da turma" : "") + ": " + fmtP(start) : " marcou uma aula nova: " + fmtP(start));
       return json({ ok: true, auto: true });
+    }
+
+    if (action === "teacher_makeup") { // professor marca a reposicao pela ficha do aluno: entra na agenda com "(reposição)" e usa 1 aula a repor
+      if (!me?.is_admin) return json({ error: "forbidden" }, 403);
+      const sid = String(body.user_id || "");
+      const start = Date.parse(String(body.start || ""));
+      if (!sid || !start) return json({ ok: false, error: "bad_request" }, 400);
+      if (start <= Date.now()) return json({ ok: false, error: "past" });
+      const cc = await freeCredits(sid);
+      if (!creditsFor(cc, dayStr(start)).length) return json({ ok: false, error: cc.length ? "too_far" : "no_credit" });
+      const row: any = { user_id: sid, kind: "makeup", lesson_id: null, old_start: null, new_start: new Date(start).toISOString(), new_end: new Date(start + DUR * MIN).toISOString() };
+      const res = await applyRequest(row, link, undefined, true);
+      if (!res.ok) return json({ ok: false, error: res.error === "no_credit" ? "no_credit" : "conflict" });
+      await db.from("lesson_requests").insert({ ...row, status: "approved", decided_at: new Date().toISOString() });
+      await sNote(sid, "Sua reposição foi marcada: " + fmtP(start) + ". Ela já está na sua agenda.");
+      for (const u of res.partners || []) await sNote(u, "A reposição da turma foi marcada: " + fmtP(start) + ". Ela já está na sua agenda.");
+      return json({ ok: true });
     }
 
     if (action === "withdraw") { // aluno desiste de um pedido pendente (libera o horario)

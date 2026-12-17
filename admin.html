@@ -831,6 +831,32 @@ function blRenderAulasPane(p,host,focusForm){
   });
 }
 function loadStuAulas(p,host,focusForm){blRenderAulasPane(p,host,focusForm);}
+/* Marcar reposição pela ficha: a aula entra no Google Agenda com "(reposição)" e usa 1 aula a repor (gcal-book teacher_makeup) */
+function blTeacherMakeup(p,n){
+  const pad=v=>String(v).padStart(2,'0'),br=d=>{const x=new Date(d.getTime()-3*3600e3);return x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate());};
+  const now=new Date(),fs='flex:1;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#27407a);background:rgba(255,255,255,.08);color:inherit;font:inherit;color-scheme:dark';
+  const fd=el('input',{type:'date',value:br(new Date(now.getTime()+864e5)),min:br(now),max:br(new Date(now.getTime()+30*864e5)),'aria-label':'Dia da reposição',style:fs});
+  const ft=el('input',{type:'time',value:'18:00',step:'900','aria-label':'Horário da reposição',style:fs+';flex:0 0 120px'});
+  const fn=String(p.display_name||p.name||'O aluno').trim().split(/\s+/)[0];
+  const node=el('div',{},
+    el('p',{class:'bld-m',style:'text-align:center;margin:0 0 12px'},fn+' tem '+n+(n===1?' aula':' aulas')+' a repor. Escolha o dia e o horário (Brasília):'),
+    el('div',{style:'display:flex;gap:8px'},fd,ft),
+    el('small',{style:'display:block;margin-top:8px;color:var(--muted,#b4bfd6)'},'Usa a aula a repor mais antiga. A aula entra no Google Agenda com “(reposição)” e '+fn+' recebe o aviso no app.'));
+  BL_DLG.confirm('',{title:'Marcar reposição',node:node,ok:'Marcar',cancel:'Cancelar',danger:false}).then(async ok=>{
+    if(!ok)return;
+    if(!fd.value||!ft.value){BL_DLG.alert('Escolha o dia e o horário.',{title:'Faltou o horário'});return;}
+    const iso=fd.value+'T'+ft.value+':00-03:00';
+    let r;try{r=await sb.functions.invoke('gcal-book',{body:{action:'teacher_makeup',user_id:p.id,start:iso}});}catch(e){r={error:e};}
+    const d=(r&&r.data)||{};
+    if(r&&r.error||!d.ok){
+      const M={conflict:'Esse horário já está ocupado na agenda. Escolha outro.',no_credit:fn+' não tem aula a repor em aberto.',too_far:'A reposição precisa ser nos próximos 30 dias.',past:'Esse horário já passou.',not_connected:'O Google Agenda não está conectado.'};
+      BL_DLG.alert(M[d.error]||'Não consegui marcar a reposição. Tente de novo.',{title:'Reposição não marcada'});return;}
+    if(PLAN.cr&&PLAN.cr[p.id]>0)PLAN.cr[p.id]--;
+    const dt=new Date(iso).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+    BL_DLG.alert('Reposição de '+fn+' marcada para '+dt+'. Já está no Google Agenda.',{title:'Reposição marcada'});
+    try{renderStuDetail(p,{animate:false});renderStu();}catch(e){}
+  });
+}
 function blRenderPagPane(p,host){
   host.textContent='';
   const ss=SUBS.filter(x=>x.user_id===p.id),ap=APAY.find(a=>a.user_id===p.id),s0=ss[0]||null;
@@ -1205,7 +1231,7 @@ function blBuildCardLayer(p,isUnder){
   front.append(el('div',{class:'kpi-strip'},
     el('div',{class:'kpi'},el('label',{},stgName+' atual'),el('strong',{},stgName+' '+sst+' · Lição '+up),el('div',{class:'pbar'},el('i',{style:'width:'+pct+'%'}))),
     el('div',{class:'kpi'},el('label',{},'Atividade no app'),el('strong',{style:d>7?'color:#9c2a22':''},idleTxt),el('small',{},'Última prática registrada')),
-    el('div',{class:'kpi'},el('label',{},'Aulas a repor'),el('strong',{},crCount===0?'Em dia':crCount+(crCount===1?' aula':' aulas')),el('small',{},crCount>0?'Gerenciar em Aulas':'Sem pendências')),
+    el('div',{class:'kpi'},el('label',{},'Aulas a repor'),el('strong',{},crCount===0?'Em dia':crCount+(crCount===1?' aula':' aulas')),el('small',{},crCount>0?'Gerenciar em Aulas':'Sem pendências'),crCount>0?el('button',{type:'button',class:'mini-act',style:'margin-top:8px',onclick:()=>blTeacherMakeup(p,crCount)},'Marcar reposição'):''),
     el('div',{class:'kpi'},el('label',{},'Plano & Financeiro'),el('strong',{},s0&&s0.amount!=null?moneyPt(s0.amount,s0.currency):'—'),el('small',{},s0?(s0.plan||'Assinatura'):'Sem assinatura'))));
 
   const tabBar=el('div',{class:'bl-dtabs',role:'tablist','aria-label':'Seções da ficha do aluno'});
