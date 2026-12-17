@@ -50,6 +50,7 @@ function glyph(k,G,H){var N=NV;switch(k){
  case 'chain':return '<rect x="14" y="40" width="40" height="22" rx="11" fill="none" stroke="'+G+'" stroke-width="7" transform="rotate(-35 34 51)"/><rect x="46" y="40" width="40" height="22" rx="11" fill="none" stroke="'+G+'" stroke-width="7" transform="rotate(-35 66 51)"/><path d="M44 18v10M30 24l6 8M58 24l-6 8" stroke="'+H+'" stroke-width="3.2" stroke-linecap="round"/>';
  case 'sprout':return '<path d="M50 80V44" stroke="'+G+'" stroke-width="5" stroke-linecap="round"/><path d="M50 50C50 34 38 26 24 28c0 16 12 26 26 22z" fill="'+G+'"/><path d="M50 44c0-14 10-22 26-20 0 16-12 24-26 20z" fill="'+G+'" opacity=".88"/><ellipse cx="50" cy="82" rx="26" ry="6" fill="'+G+'" opacity=".7"/><path d="M34 34c5 1 9 4 11 9" stroke="'+N+'" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".6"/>';
  case 'bulb':return '<path d="M50 16a24 24 0 0 0-14 43.5c2.4 1.9 4 4.6 4 7.5v2h20v-2c0-2.9 1.6-5.6 4-7.5A24 24 0 0 0 50 16z" fill="'+G+'"/><path d="M42 74h16M44 81h12" stroke="'+G+'" stroke-width="5" stroke-linecap="round"/><path d="M50 34v18M43 41h14" stroke="'+N+'" stroke-width="4.5" stroke-linecap="round" opacity=".8"/><path d="M36 30a18 18 0 0 1 9-8" stroke="'+H+'" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".85"/>';
+ case 'globe':return '<circle cx="50" cy="50" r="30" fill="'+G+'"/><path d="M20 50h60M50 20c-18 18-18 42 0 60M50 20c18 18 18 42 0 60M26 34c14 7 34 7 48 0M26 66c14-7 34-7 48 0" stroke="'+N+'" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".75"/><path d="M30 36a24 24 0 0 1 12-11" stroke="'+H+'" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".85"/>';
  case 'chat':return '<path d="M20 24h60a6 6 0 0 1 6 6v32a6 6 0 0 1-6 6H48L32 82V68H20a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z" fill="'+G+'"/><path d="M50 33l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L50 56.5l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="'+N+'" opacity=".85"/><path d="M24 32h14" stroke="'+H+'" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>';
  }return '';}
 var BADGE={streak3:'3',streak7:'7',streak30:'30',goal4:'4',checks10:'10',checks25:'25',checks50:'50',checks100:'100',perfect3:'×3',ex50:'50',ex100:'100',ex250:'250',ex500:'500',wb10:'10',grammar10:'10',top3:'3',hunter:'20'};
@@ -124,6 +125,8 @@ M('flawless','game','s','Flawless station','Estación impecable','Conclua uma es
 M('ltpass','game','g','Level test passed','Prueba de nivel superada','Passe num teste de nível.','Supera una prueba de nivel.','cert',function(S){return S.ltPass?1:0;});
 M('gstreak7','game','s','Frequent rider','Pasajero frecuente','Jogue o Modo Jogo 7 dias seguidos.','Juega el Modo Juego 7 días seguidos.','cal',function(S){return S.gRun;},7);
 M('trip','game','b','Train driver','Maquinista','Faça o passeio de trem até a sua estação atual.','Haz el paseo en tren hasta tu estación actual.','train',function(S){return S.g.tr?1:0;});
+/* escada de sotaques (regras em js/gate.js, BLAccent): uma medalha por curso */
+M(ES?'world-es':'world','game','g','Around the world','Vuelta al mundo','Libere todos os sotaques do Modo Jogo.','Desbloquea todos los acentos del Modo Juego.','globe',function(S){return S.accN;},(window.BLAccent&&BLAccent.total)||99);
 M('lost3','secret','b','Out of lions','Sin leones','Perdeu os 3 leões numa estação.','Perdiste los 3 leones en una estación.','warn',function(S){return S.g.l3?1:0;},1,1);
 M('ltfail','secret','b','Next time','La próxima','Não passou num teste de nível.','No superaste una prueba de nivel.','door',function(S){return S.ltFail?1:0;},1,1);
 M('missed','secret','b','Missed the train','Perdiste el tren','Jogou o Modo Jogo depois da meia-noite.','Jugaste el Modo Juego pasada la medianoche.','moon',function(S){return S.g.mn?1:0;},1,1);
@@ -189,10 +192,11 @@ function stats(all,x){
   S.certs=x.certs||0;S.top3=!!x.top3;S.sug=x.sug||0;S.rev=x.rev||0;S.days=days;
   var g=x.g||{};S.g=g;S.xp=x.xp||0;S.lvl=S.xp>0?lvlOfXP(S.xp):0;
   var lines={},stN=0;Object.keys(g.st||{}).forEach(function(k){stN++;var c=k.split('|')[0];lines[c]=(lines[c]||0)+1;});
-  S.stN=stN;var lv=Object.keys(lines).map(function(c){return lines[c];}).sort(function(a,b){return b-a;});
+  S.stN=stN;S.lines=lines;var lv=Object.keys(lines).map(function(c){return lines[c];}).sort(function(a,b){return b-a;});
   S.lineMax=lv[0]||0;S.lineMin=lv.length>=GLINES?lv[GLINES-1]:0;
   S.ltPass=!!x.ltPass;S.ltFail=!!x.ltFail;
   var gd=(g.gd||[]).slice().sort(),gr=0,gm=0,gp=null;gd.forEach(function(k){var t=new Date(k+'T12:00:00').getTime();gr=(gp!==null&&Math.round((t-gp)/864e5)===1)?gr+1:1;gp=t;if(gr>gm)gm=gr;});S.gRun=gm;
+  S.accN=window.BLAccent?BLAccent.count(S):0;
   return S;
 }
 function evalAll(S){return CAT.map(function(m){var v=Number(m.val(S))||0;return {m:m,have:v>=m.goal,p:Math.min(1,v/m.goal)};});}
@@ -260,6 +264,10 @@ async function check(){
     if(pend.length>CAP){var nn=pend.length-CAP;queue.push({id:'_more',tier:'g',n:['+'+nn+(nn===1?' nova medalha':' novas medalhas'),'+'+nn+(nn===1?' nuevo logro':' nuevos logros')],h:['Veja todas no seu perfil.','Míralas todas en tu perfil.']});}
     if(hist){await award({id:'_sync',tier:'b',n:['sync']},true);mine._sync=1;}
     if(ch)seenSet(seen);
+    /* sotaques que acabaram de abrir: uma faixa so, junto com a da medalha */
+    var na=window.BLAccent?BLAccent.progress(S):[];
+    if(na.length){var an=na.map(function(v){return BLAccent.name(v,ES?2:0);}).join(', '),ap=na.map(function(v){return BLAccent.name(v,1).toLowerCase();}).join(', ');
+      queue.push({id:'_acc',tier:'g',n:na.length>1?[na.length+' new accents',na.length+' nuevos acentos']:['New accent: '+an,'Nuevo acento: '+an],h:[(na.length>1?'Sotaques liberados: ':'Sotaque liberado: ')+ap+'. Escolha no menu, em Sotaque.',(na.length>1?an+'. Elígelos':'Elígelo')+' en el menú, en Acento.']});}
     if(queue.length)run();
   }catch(e){}finally{C.busy=false;}
 }
@@ -323,7 +331,7 @@ function run(){
   var m=queue.shift(),b=el('div','mdb t'+m.tier);b.setAttribute('role','status');b.setAttribute('aria-live','polite');
   b.innerHTML='<div class="gd"></div><div class="sc">'+shield()+'</div><div class="t2"><small></small><b></b><span></span></div>';
   b.querySelector('small').textContent=s('unlocked');b.querySelector('b').textContent=m.n[L];b.querySelector('span').textContent=m.h[L];
-  document.body.appendChild(b);void b.offsetWidth;b.classList.add('go');harp();if(m.id!=='_more')coinInto(b,m);
+  document.body.appendChild(b);void b.offsetWidth;b.classList.add('go');harp();if(m.id.charAt(0)!=='_'||m.id==='_acc')coinInto(b,m);
   var done=false;function end(){if(done)return;done=true;b.remove();showing=false;if(!queue.length){try{window.dispatchEvent(new CustomEvent('bl:moment',{detail:{why:'medal'}}));}catch(e){}}setTimeout(run,1100);}
   b.addEventListener('click',end);setTimeout(end,document.documentElement.classList.contains('fx-off')?5000:8300);
 }
