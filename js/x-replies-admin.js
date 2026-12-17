@@ -2,6 +2,7 @@
    Prepara respostas para o X e abre o post ou a caixa de resposta. NUNCA publica, curte, segue nem envia DM:
    todo envio e feito pelo professor, dentro do X. A fila fica neste aparelho (localStorage).
    Nova rodada: o professor envia PDF, prints ou texto de posts; a funcao x-round (Gemini) escolhe as pessoas e escreve as respostas.
+   Pasta do Drive "Marketing > Respostas X": o Apps Script RespostasX.gs le cada PDF novo e as pessoas chegam por public.x_queue (sync()).
    Quem ja foi respondido fica em public.x_replied (so admin), para nunca ser sugerido de novo. */
 (function () {
   'use strict';
@@ -17,13 +18,13 @@
     ['Português para estrangeiros (em espanhol)', 'Posts em espanhol de quem quer aprender português', '("aprender portugués" OR "aprendiendo portugués" OR "clases de portugués" OR "curso de portugués" OR "profesor de portugués" OR "profesora de portugués") lang:es -filter:replies'],
     ['Frustração com o método', 'Quem estuda há tempo e não consegue falar', '("anos de inglês" OR "anos estudando inglês" OR "curso de inglês" OR "aula de inglês" OR duolingo) ("não consigo falar" OR "não aprendi" OR "não sei falar" OR travo OR desisti) lang:pt -filter:replies']
   ];
-  var BOX = null, X = null, S = null, SUB = 'fila', PASTE = false, NOTE = null, SAVE_OK = true, WARN = null, FILES = [], BUSY = false, DONE = {};
+  var BOX = null, X = null, S = null, SUB = 'fila', PASTE = false, NOTE = null, SAVE_OK = true, WARN = null, FILES = [], BUSY = false, DONE = {}, WAIT = 0, LAST = null, TICK = null, SYNC = false;
 
   /* ---------- estado ---------- */
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function norm(c) {
     c = c || {}; var n = parseInt(c.score, 10);
-    return { key: String(c.key || uid()), user: handle(c.user), link: String(c.link || ''), score: n >= 4 && n <= 10 ? n : null,
+    return { key: String(c.key || uid()), qid: +c.qid || 0, user: handle(c.user), link: String(c.link || ''), score: n >= 4 && n <= 10 ? n : null,
       lang: /^(en|es|pt)$/.test(c.lang) ? c.lang : 'en', place: c.place === 'br' ? 'br' : 'out', acc: c.acc === ACCS[1] ? ACCS[1] : ACCS[0],
       text: String(c.text || ''), post: String(c.post || '').slice(0, 200), why: String(c.why || '').slice(0, 160), sent: /^\d\d\/\d\d\/\d{4}$/.test(c.sent) ? c.sent : '' };
   }
@@ -246,8 +247,8 @@
     var now = pending().length ? 4 : 1;
     return [el('ol', { class: 'xr-st' }, [
       ['Procure no X', 'Abra Buscar no X e toque num tema. O X abre com os posts mais recentes.'],
-      ['Salve a página', 'No computador: Ctrl + P e Salvar como PDF. No celular: tire prints e copie o link dos posts que interessam.'],
-      ['Monte a rodada', 'Volte aqui, toque em Nova rodada, escolha os arquivos e toque em Montar rodada. O app escolhe as pessoas e escreve os textos.'],
+      ['Salve o PDF na pasta', 'Aperte Ctrl + P, escolha Salvar como PDF e salve em Marketing > Respostas X, no seu Google Drive.'],
+      ['Espere uns minutos', 'O app lê o PDF sozinho, escolhe as pessoas e escreve os textos. Os cartões aparecem aqui. No celular, ou com pressa, use Nova rodada.'],
       ['Responda', 'Leia o cartão e toque em Responder direto no X. Publique lá, na conta da escola.'],
       ['Marque Enviada', 'O app guarda o nome e não sugere mais essa pessoa.']
     ].map(function (x, i) { var on = i + 1 === now; return el('li', { class: on ? 'on' : '', 'aria-current': on ? 'step' : null }, [el('b', {}, x[0]), on ? el('span', { class: 'xr-now' }, 'Você está aqui') : null, el('span', { class: 'd' }, x[1])]); }))];
@@ -310,6 +311,37 @@
     var q = sb(); if (!q || !q.from) return;
     try { q.from('x_replied').select('handle,sent_on').order('sent_on', { ascending: false }).limit(2000).then(function (r) { if (!r || r.error || !Array.isArray(r.data)) return; DONE = {}; r.data.forEach(function (x) { if (!DONE[x.handle]) DONE[x.handle] = x.sent_on; }); BOX.querySelectorAll('.xr-c').forEach(function (c) { if (c._upd) c._upd(); }); }, function () { }); } catch (e) { }
   }
+  /* ---------- fila que vem da pasta do Drive ---------- */
+  function setQ(c, st) { var q = sb(); if (c.qid && q && q.from) q.from('x_queue').update({ status: st, updated_at: new Date().toISOString() }).eq('id', c.qid).then(function () { sync(); }, function () { }); }
+  function typing() { var a = document.activeElement; return !!(a && BOX && BOX.contains(a) && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); }
+  function sync() {
+    var q = sb(); if (!q || !q.from || SYNC || BUSY) return; SYNC = true;
+    var end = function () { SYNC = false; };
+    try {
+      Promise.all([q.from('x_queue').select('id,data').eq('status', 'open').order('id').limit(40), q.from('x_files').select('name,status,posts,chosen,discarded,done_at').neq('status', 'new').order('done_at', { ascending: false }).limit(1)]).then(function (rs) {
+        end(); var a = rs[0], f = rs[1]; if (!a || a.error || !Array.isArray(a.data) || typing() || BUSY || POP) return; /* digitando: espera a proxima volta */
+        var old = JSON.stringify([S.q.map(function (c) { return c.key; }), WAIT, LAST]), open = {}, have = {};
+        a.data.forEach(function (x) { open[x.id] = 1; });
+        S.q = S.q.filter(function (c) { return !c.qid || c.sent || open[c.qid]; }); /* respondido ou removido em outro aparelho */
+        S.q.forEach(function (c) { if (c.qid) have[c.qid] = 1; have[c.user.toLowerCase()] = 1; });
+        var wait = a.data.filter(function (x) { return x.data && !have[x.id] && !have[String(x.data.user || '').toLowerCase()]; }).sort(function (m, n) { return (n.data.score || 0) - (m.data.score || 0); });
+        while (wait.length && pending().length < MAXQ) { var x = wait.shift(), c = norm(x.data); c.qid = x.id; c.key = 'q' + x.id; S.q.push(c); }
+        WAIT = wait.length; LAST = f && !f.error && f.data && f.data[0] || null;
+        if (JSON.stringify([S.q.map(function (c) { return c.key; }), WAIT, LAST]) !== old) { save(); render(); }
+      }, end);
+    } catch (e) { end(); }
+  }
+  function watch() {
+    if (TICK) return; var go = function () { if (BOX && BOX.isConnected && BOX.offsetParent && !document.hidden) sync(); };
+    TICK = setInterval(go, 60000); document.addEventListener('visibilitychange', go);
+  }
+  function lastFile() {
+    if (!LAST || !LAST.done_at) return null; var f = LAST, d = new Date(f.done_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
+    if (f.status === 'error') return el('p', { class: 'xr-dup', style: 'margin:0 0 12px' }, 'O app não conseguiu ler o arquivo ' + f.name + ' (' + d + '). Salve a página de novo na pasta.');
+    var tx = 'Último arquivo lido: ' + d + ', ' + (f.posts || 0) + (f.posts === 1 ? ' post, ' : ' posts, ') + (f.chosen ? f.chosen + (f.chosen === 1 ? ' pessoa escolhida.' : ' pessoas escolhidas.') : 'ninguém escolhido.');
+    var ds = Array.isArray(f.discarded) ? f.discarded : []; if (!ds.length) return el('p', { class: 'hint' }, tx);
+    return el('details', { class: 'xr-lf' }, [el('summary', {}, tx + ' Ver quem ficou de fora'), el('ul', {}, ds.map(function (x) { return el('li', {}, [el('b', {}, '@' + String(x.user || '').replace(/^@/, '')), ': ' + x.why]); }))]);
+  }
   function mark(c, on) { /* guarda (ou desfaz) quem foi respondido */
     var q = sb(), h = c.user.slice(1).toLowerCase(), p = post(c.link); if (!q || !q.from || !p) return;
     var bad = function () { NOTE = { ok: false, t: 'Não consegui guardar ' + c.user + ' na lista de respondidos. Desmarque e marque Enviada de novo quando a internet voltar.' }; render(); };
@@ -352,7 +384,7 @@
       '.xr-pop::before{content:"";position:absolute;left:var(--ax,50%);top:-8px;width:14px;height:14px;margin-left:-7px;background:var(--card);border:1px solid var(--accent);border-width:1px 0 0 1px;transform:rotate(45deg)}.xr-pop.up::before{top:auto;bottom:-8px;border-width:0 1px 1px 0}' +
       '.xr-pop p{margin:0}.xr-pop button{min-height:44px;justify-content:center;border-radius:999px!important;width:100%}.xr-pt{font-family:BLSerif,Georgia,serif;font-size:1.1rem}' +
       '.xr-st{list-style:none;counter-reset:a;margin:0;padding:0;display:grid;gap:4px}.xr-st li{counter-increment:a;position:relative;padding:7px 10px 7px 44px;border-radius:12px}.xr-st li::before{content:counter(a);position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem;border:1.5px solid var(--accent);color:var(--gold-ink,#e4c06a)}' +
-      '.xr-st li.on{background:var(--chip)}.xr-st li.on::before{background:var(--accent);color:var(--accent-ink)}.xr-st .d{display:block;color:var(--muted);font-size:.88rem;line-height:1.4}.xr-now{margin-left:8px;font-size:.74rem;font-weight:700;color:var(--gold-ink,#e4c06a)}.xr-drop{position:relative;display:grid;gap:2px;place-items:center;text-align:center;min-height:88px;align-content:center;padding:14px;border:2px dashed var(--accent);border-radius:14px;cursor:pointer}.xr-drop span{color:var(--muted);font-size:.88rem}.xr-fi{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.xr-drop:focus-within{outline:3px solid var(--focus,#e4c06a);outline-offset:2px}.xr-fl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.xr-fl li{display:flex;align-items:center;justify-content:space-between;gap:10px}.xr-fl span{min-width:0;overflow-wrap:anywhere}.xr-po{border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-size:.92rem;overflow-wrap:anywhere}.xr-po small{display:block;color:var(--muted)}.xr-dup{margin:0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:.9rem}.xr-em{display:grid;gap:12px;justify-items:center}.xr-em p{margin:0}';
+      '.xr-st li.on{background:var(--chip)}.xr-st li.on::before{background:var(--accent);color:var(--accent-ink)}.xr-st .d{display:block;color:var(--muted);font-size:.88rem;line-height:1.4}.xr-now{margin-left:8px;font-size:.74rem;font-weight:700;color:var(--gold-ink,#e4c06a)}.xr-drop{position:relative;display:grid;gap:2px;place-items:center;text-align:center;min-height:88px;align-content:center;padding:14px;border:2px dashed var(--accent);border-radius:14px;cursor:pointer}.xr-drop span{color:var(--muted);font-size:.88rem}.xr-fi{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.xr-drop:focus-within{outline:3px solid var(--focus,#e4c06a);outline-offset:2px}.xr-fl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.xr-fl li{display:flex;align-items:center;justify-content:space-between;gap:10px}.xr-fl span{min-width:0;overflow-wrap:anywhere}.xr-po{border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-size:.92rem;overflow-wrap:anywhere}.xr-po small{display:block;color:var(--muted)}.xr-dup{margin:0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:.9rem}.xr-lf{margin:0 0 12px;color:var(--muted);font-size:.92rem}.xr-lf summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.xr-lf ul{margin:0;padding:0 0 0 20px;display:grid;gap:4px;overflow-wrap:anywhere}.xr-lf b{color:var(--ink)}.xr-em{display:grid;gap:12px;justify-items:center}.xr-em p{margin:0}';
     document.head.appendChild(s);
   }
   function el(t, a, c) { return X.el(t, a || {}, c); }
@@ -400,7 +432,7 @@
     a2.addEventListener('click', function (e) { if (!stop(e, a2)) say('Confira no X e toque em Responder lá.'); });
     ck.addEventListener('change', function () {
       var p = post(c.link); if (!p || !c.user) { ck.checked = false; say('Preencha o @usuário e o link do post antes de marcar como enviada.', true); return; }
-      c.sent = today(); NOTE = null; save(); mark(c, true); render();
+      c.sent = today(); NOTE = null; save(); mark(c, true); setQ(c, 'sent'); render();
     });
     var scores = [['', 'Sem nota']]; for (var i = 10; i >= 4; i--) scores.push([i, String(i)]);
     var box = el('article', { class: 'xr-c', 'data-k': c.key }, [
@@ -420,7 +452,7 @@
       el('div', { class: 'xr-go' }, [a2, a1]), hint, msg,
       el('div', { class: 'xr-ft' }, [el('label', { class: 'xr-ck' }, [ck, 'Enviada']),
         el('button', { type: 'button', class: 'danger', 'aria-label': 'Remover ' + (c.user || 'candidato'), onclick: function () {
-          var go = function () { S.q = S.q.filter(function (x) { return x !== c; }); NOTE = null; save(); render(); };
+          var go = function () { S.q = S.q.filter(function (x) { return x !== c; }); NOTE = null; save(); setQ(c, 'removed'); render(); };
           if (!c.text.trim() && !c.link) go(); else ask('Remover ' + (c.user || 'este candidato') + ' da fila? O texto será perdido.', { title: 'Remover candidato', ok: 'Remover', danger: true }).then(function (y) { if (y) go(); });
         } }, 'Remover')])]);
     box._upd = upd; upd(); return box;
@@ -446,8 +478,10 @@
         el('div', { class: 'xr-ins' }, [el('button', { type: 'button', disabled: BUSY, onclick: build }, BUSY ? 'Lendo e escrevendo…' : 'Montar rodada'), el('button', { type: 'button', class: 'ghost', disabled: BUSY, onclick: function () { PASTE = false; render(); } }, 'Fechar')]),
         BUSY ? el('p', { class: 'hint', role: 'status', style: 'margin:0' }, 'Pode levar até 2 minutos. Não feche esta página.') : null]));
     }
+    if (WAIT) out.push(el('p', { class: 'hint' }, WAIT + (WAIT === 1 ? ' pessoa está esperando vaga na fila. Ela entra' : ' pessoas estão esperando vaga na fila. Elas entram') + ' quando você marcar Enviada ou remover um cartão.'));
+    var lf = lastFile(); if (lf) out.push(lf);
     if (NOTE) out.push(el('p', { class: 'msg ' + (NOTE.ok ? 'ok' : 'bad'), role: 'status' }, NOTE.t));
-    out.push(pd.length ? el('div', { class: 'xr-grid' }, pd.map(card)) : PASTE ? '' : el('div', { class: 'bl-empty xr-em' }, [el('b', {}, sn.length ? 'Fila terminada' : 'Ninguém na fila'), el('p', {}, 'Abra uma busca no X, salve a página em PDF e envie em Nova rodada. O app escolhe as pessoas e escreve os textos.'), el('button', { type: 'button', onclick: function () { SUB = 'busca'; render(); } }, 'Buscar no X')]));
+    out.push(pd.length ? el('div', { class: 'xr-grid' }, pd.map(card)) : PASTE ? '' : el('div', { class: 'bl-empty xr-em' }, [el('b', {}, sn.length ? 'Fila terminada' : 'Ninguém na fila'), el('p', {}, 'Abra uma busca no X e salve a página em PDF na pasta Marketing > Respostas X do Drive. Em uns 5 minutos os cartões aparecem aqui.'), el('button', { type: 'button', onclick: function () { SUB = 'busca'; render(); } }, 'Buscar no X')]));
     if (sn.length) {
       var ot = el('textarea', { rows: String(Math.min(8, sn.length * 3)), readonly: true, 'aria-label': 'Linhas prontas para o Drive' }); ot.value = sn.map(line).join('\n');
       var m = el('p', { class: 'msg', 'aria-live': 'polite', style: 'margin:0' });
@@ -456,7 +490,7 @@
           var k = el('input', { type: 'checkbox', checked: true }); k.checked = true;
           k.addEventListener('change', function () {
             if (pending().length >= MAXQ) { k.checked = true; m.textContent = 'A fila já tem ' + MAXQ + ' candidatos. Termine um deles antes de devolver este.'; m.className = 'msg bad'; return; }
-            mark(c, false); c.sent = ''; NOTE = null; save(); render();
+            mark(c, false); setQ(c, 'open'); c.sent = ''; NOTE = null; save(); render();
           });
           return el('label', { class: 'xr-ck', style: 'display:flex' }, [k, 'Enviada: ' + c.user + ' (' + c.sent + ')']);
         })), ot,
@@ -486,7 +520,7 @@
       m.textContent = ''; window.open(searchUrl(t + (l ? ' lang:' + l : '')), '_blank', 'noopener');
     });
     upd();
-    return [el('div', { class: 'xr-hr' }, [el('h3', {}, 'Procurar pessoas'), tip('Quando usar a busca?', 'É o começo de cada rodada. Escolha o período e toque num tema: o X abre com a busca pronta. No computador, aperte Ctrl + P, escolha Salvar como PDF e envie o arquivo em Respostas, no botão Nova rodada.')]), tabs, lbl, grid, el('h3', { class: 'pr-sub' }, 'Busca personalizada'), fm, m];
+    return [el('div', { class: 'xr-hr' }, [el('h3', {}, 'Procurar pessoas'), tip('Quando usar a busca?', 'É o começo de cada rodada. Escolha o período e toque num tema: o X abre com a busca pronta. No computador, aperte Ctrl + P, escolha Salvar como PDF e salve na pasta Marketing > Respostas X do Drive.')]), tabs, lbl, grid, el('h3', { class: 'pr-sub' }, 'Busca personalizada'), fm, m];
   }
 
   function render() {
@@ -499,7 +533,7 @@
     BOX.append(root); (SUB === 'busca' ? busca() : fila()).forEach(function (n) { root.append(n); });
   }
   window.XRepliesAdmin = {
-    mount: function (box, ctx) { BOX = box; X = ctx; css(); load(); render(); loadDone(); },
+    mount: function (box, ctx) { BOX = box; X = ctx; css(); load(); render(); loadDone(); sync(); watch(); },
     _t: { parse: parse, count: count, issues: issues, intent: intent, line: line, phone: phone, post: post, since: since, pdfLinks: pdfLinks }
   };
 })();
