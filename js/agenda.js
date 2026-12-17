@@ -816,8 +816,9 @@ function admin(box,lg){
   var edit=null;
   window.Agenda.change=function(x,mode,names,ids,after){return changeUI(x,mode,names,ids,after);}; // usado pela tela Fechar a aula
   function load(t,sel,ord){var q=Gate.sb.from(t).select(sel);if(ord)q=q.order(ord);return q.then(function(r){return (r&&r.data)||[];},function(){return [];});}
+  window.Agenda.refresh=function(){return refresh();}; // usado pelos avisos do painel
   function refresh(){
-    Promise.all([Gate.sb.rpc('gcal_status').then(function(r){return r&&r.data;},function(){return null;}),
+    return Promise.all([Gate.sb.rpc('gcal_status').then(function(r){return r&&r.data;},function(){return null;}),
       Gate.sb.from('lessons').select('id,title,start_at,end_at,user_id').gte('end_at',new Date(Date.now()-36*36e5).toISOString()).order('start_at').limit(90).then(function(r){return (r&&r.data)||[];},function(){return [];}),
       load('class_groups','id,name','name'),load('class_group_members','group_id,user_id'),
       Gate.sb.from('profiles').select('id,name,email,country,tz,course').eq('is_admin',false).order('name').then(function(r){return (r&&r.data)||[];},function(){return [];}),
@@ -905,7 +906,7 @@ function admin(box,lg){
       else c.appendChild(ln('Nova aula:',q.new_start,true));
       var m=el('p','ag-s ag-m','');m.setAttribute('role','status');
       var acts=el('div','ag-acts ag-two'),ok=el('button','ag-btn ag-ok','Aprovar'),no=el('button','ag-btn alt ag-rej','Recusar');ok.type=no.type='button';
-      function dec(a){ok.disabled=no.disabled=true;m.textContent=T('busy');Gate.sb.functions.invoke('gcal-book',{body:{action:'decide',id:q.id,approve:a}}).then(function(r){var d=r&&r.data;if(d&&d.ok)refresh();else{ok.disabled=no.disabled=false;m.textContent=d&&d.error==='conflict'?'Esse horário já foi ocupado. Recuse o pedido.':d&&d.error==='full'?'Essa aula já está cheia. Recuse o pedido.':d&&d.error==='gone'?'A aula do colega não existe mais. Recuse o pedido.':d&&d.error==='no_credit'?'O aluno não tem mais aula a repor. Recuse o pedido.':T('fail');}},function(){ok.disabled=no.disabled=false;m.textContent=T('fail');});}
+      function dec(a){ok.disabled=no.disabled=true;m.textContent=T('busy');Gate.sb.functions.invoke('gcal-book',{body:{action:'decide',id:q.id,approve:a}}).then(function(r){var d=r&&r.data;if(d&&d.ok){refresh();try{document.dispatchEvent(new CustomEvent('bl-req-done'));}catch(e){}}else{ok.disabled=no.disabled=false;m.textContent=d&&d.error==='not_pending'?'Esse pedido não está mais aberto: já foi respondido, retirado pelo aluno ou venceu (24 h).':d&&d.error==='conflict'?'Esse horário já foi ocupado. Recuse o pedido.':d&&d.error==='full'?'Essa aula já está cheia. Recuse o pedido.':d&&d.error==='gone'?'A aula do colega não existe mais. Recuse o pedido.':d&&d.error==='no_credit'?'O aluno não tem mais aula a repor. Recuse o pedido.':T('fail');}},function(){ok.disabled=no.disabled=false;m.textContent=T('fail');});}
       ok.onclick=function(){dec(true);};no.onclick=function(){dec(false);};
       acts.appendChild(ok);acts.appendChild(no);c.appendChild(acts);c.appendChild(m);sec.appendChild(c);});
     canc.forEach(function(q){sec.appendChild(el('p','ag-s',sname(gr,q.user_id)+' cancelou a aula de '+brF(q.old_start)+'.'));});

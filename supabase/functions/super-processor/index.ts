@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const msg = r.kind === "pay" ? `${r.student}: pagamento registrado 💰`
         : r.kind === "msg" ? r.label
         : `${r.student} concluiu ${r.label} ✅`;
-      sent += await send(r, { title: "Britland Academy", body: msg, url: "/app/admin.html", tag: "teacher-" + (r.kind === "msg" ? r.label : r.student), silent: !!r.night });
+      sent += await send(r, { title: "Britland Academy", body: msg, url: r.url || "/app/admin.html", tag: "teacher-" + (r.kind === "msg" ? r.label : r.student), silent: !!r.night });
     }
     // mensagens avulsas para alunos (pedido aprovado/recusado, aula remarcada/cancelada)
     let msgs = 0;

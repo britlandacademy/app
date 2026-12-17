@@ -568,7 +568,10 @@ $('pm-add').addEventListener('click',async()=>{
   if(r.error){msg('pmmsg',r.error.code==='23505'?'Esse aluno já tem uma promoção registrada.':r.error.message,'bad');return;}
   msg('pmmsg','Promoção registrada.','ok');$('pm-a').value='';$('pm-b').value='';loadPromos();});
 
-loadAll().then(()=>{loadInbox();loadPromos();});
+/* avisos do painel e push: payments.html#conferir abre os pagamentos para conferir; #atraso, as parcelas vencidas */
+function goHash(){const id={'#conferir':'inb','#atraso':'late','#planos':'prq-sec'}[location.hash];let e=id&&$(id);if(!e)return;if(e.hidden)e=$('tb');(e.closest('section')===e||id==='inb'?e:e.closest('section')).scrollIntoView({block:'start'});}
+window.addEventListener('hashchange',goHash);
+loadAll().then(()=>{loadInbox().then(goHash,goHash);loadPromos();});
 });
 </script>
 </body></html>
