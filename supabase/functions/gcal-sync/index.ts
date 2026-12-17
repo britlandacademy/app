@@ -86,8 +86,8 @@ Deno.serve(async (req) => {
         const evId = String(o.id).split(":")[0];
         if (skip.has(evId)) continue;
         const n = byId.get(o.id);
-        if (n && Math.abs(Date.parse(n.start_at) - Date.parse(o.start_at)) >= 60000) await db.from("student_msgs").insert({ user_id: o.user_id, body: "Sua aula de " + fmtP(o.start_at) + " foi remarcada para " + fmtP(n.start_at) + "." });
-        else if (!n && !evs.has(evId)) await db.from("student_msgs").insert({ user_id: o.user_id, body: "Sua aula de " + fmtP(o.start_at) + " foi cancelada." });
+        if (n && Math.abs(Date.parse(n.start_at) - Date.parse(o.start_at)) >= 60000) await db.from("student_msgs").insert({ user_id: o.user_id, body: "Sua aula de " + fmtP(o.start_at) + " foi remarcada para " + fmtP(n.start_at) + ".", wa: true });
+        else if (!n && !evs.has(evId)) await db.from("student_msgs").insert({ user_id: o.user_id, body: "Sua aula de " + fmtP(o.start_at) + " foi cancelada.", wa: true });
       }
     } catch (_) { /* aviso e opcional */ }
     try { // aula fixa semanal: se o horario de uma semana ficou ocupado, so aquela aula e cancelada, o aluno ganha 1 aula a repor e a serie continua
@@ -122,12 +122,57 @@ Deno.serve(async (req) => {
           const { count: dup } = await db.from("class_credits").select("id", { count: "exact", head: true }).eq("event_id", evId);
           if (!dup) {
             await db.from("class_credits").insert({ user_id: se.user_id, event_id: evId, title: r.title, class_at: r.start_at, note: "série" });
-            await db.from("student_msgs").insert({ user_id: se.user_id, body: "Sua aula fixa de " + fmtP(r.start_at) + " foi cancelada porque o horário ficou ocupado. Você ganhou 1 aula a repor. As próximas semanas continuam." });
+            await db.from("student_msgs").insert({ user_id: se.user_id, body: "Sua aula fixa de " + fmtP(r.start_at) + " foi cancelada porque o horário ficou ocupado. Você ganhou 1 aula a repor. As próximas semanas continuam.", wa: true });
             await db.from("teacher_events").insert({ student_id: se.user_id, kind: "msg", label: "Aula fixa de " + fmtP(r.start_at) + " cancelada por conflito de horário (aluno ganhou 1 aula a repor)" });
           }
         }
       }
     } catch (_) { /* a guarda e opcional: o proximo sync tenta de novo */ }
+    try { // reposicao marcada pelo professor direto no Google Agenda: "(reposição)" no titulo usa 1 aula a repor de cada aluno da aula
+      const MK = /reposi/i;
+      const AG_FROM = Date.parse("2026-12-17T23:00:00Z"); // so eventos criados depois desta versao (os antigos podem ja ter tido baixa manual)
+      const dayBR = (iso: string) => new Date(Date.parse(iso) - 3 * 3600e3).toISOString().slice(0, 10);
+      const evById = new Map(ev.map((e: any) => [e.id, e]));
+      const done = new Set<string>();
+      const { data: pre } = await db.from("class_credits").select("used_event").not("used_event", "is", null).in("used_event", [...new Set(rows.map((r) => String(r.id).split(":")[0]))].slice(0, 300));
+      const already = new Set((pre || []).map((x: any) => x.used_event));
+      for (const r of rows) {
+        if (!r.user_id || !MK.test(norm(r.title || ""))) continue;
+        const evId = String(r.id).split(":")[0];
+        const key = evId + ":" + r.user_id;
+        if (done.has(key)) continue;
+        done.add(key);
+        const ge: any = evById.get(evId);
+        if (already.has(evId)) continue; // a aula ja usou credito (marcada pelo app, reposicao na aula de colega ou sync anterior)
+        const made = Date.parse(ge?.created || "");
+        if (!ge || !(made >= AG_FROM) || Date.now() - made < 3 * 60e3) continue; // evento recem-criado pode ser do app, que grava o credito logo em seguida
+        const day = dayBR(r.start_at);
+        const { data: cc } = await db.from("class_credits").select("id,use_until,title,class_at").eq("user_id", r.user_id).is("made_up_at", null).is("used_event", null).order("cancelled_at").limit(100);
+        const list = (cc || []).filter((c: any) => !c.use_until || c.use_until >= day).sort((a: any, b: any) => (a.use_until || "9").localeCompare(b.use_until || "9")); // primeiro os que vencem, depois os mais antigos
+        for (const c of list) {
+          const { data: ok } = await db.from("class_credits").update({ made_up_at: new Date().toISOString(), used_event: evId, used_by: "agenda" }).eq("id", c.id).is("made_up_at", null).select("id");
+          if (!ok?.length) continue;
+          await db.from("teacher_events").insert({ student_id: r.user_id, kind: "msg", label: "Reposição de " + fmtP(r.start_at) + " marcada na agenda: 1 aula a repor usada (" + (c.title || "aula") + ")" });
+          break;
+        }
+      }
+      // devolve o credito se o professor tirar "(reposição)" do titulo ou apagar a aula futura (e o cancelamento nao gerou outro credito)
+      const { data: used } = await db.from("class_credits").select("id,user_id,used_event").eq("used_by", "agenda").not("used_event", "is", null);
+      if (used && used.length) {
+        const liveIds = new Set(rows.map((r) => String(r.id).split(":")[0]));
+        const beforeIds = new Set((before || []).map((o: any) => String(o.id).split(":")[0]));
+        for (const c of used) {
+          const ge: any = evById.get(c.used_event);
+          const mine = rows.some((r) => String(r.id).split(":")[0] === c.used_event && r.user_id === c.user_id);
+          const gone = !liveIds.has(c.used_event) && beforeIds.has(c.used_event);
+          const unmarked = !!ge && (!MK.test(norm(ge.summary || "")) || !mine);
+          if (!gone && !unmarked) continue;
+          if (gone) { const { count: nc } = await db.from("class_credits").select("id", { count: "exact", head: true }).eq("event_id", c.used_event).eq("user_id", c.user_id); if (nc) continue; }
+          await db.from("class_credits").update({ made_up_at: null, used_event: null, used_by: null }).eq("id", c.id);
+          await db.from("teacher_events").insert({ student_id: c.user_id, kind: "msg", label: "Reposição tirada da agenda: a aula a repor voltou para o aluno" });
+        }
+      }
+    } catch (_) { /* opcional: o proximo sync tenta de novo */ }
     await db.from("gcal_link").update({ last_error: null }).eq("id", 1);
     return json({ ok: true, count: rows.length });
   } catch (err) {
@@ -135,3 +180,4 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: String(err) }, 500);
   }
 });
+
