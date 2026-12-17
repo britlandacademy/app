@@ -41,7 +41,7 @@ var TX={
  lang:['App language','Idioma do app','Idioma de la app'],
  priv:['Privacy and effects','Privacidade e efeitos','Privacidad y efectos'],rank:['Show me in the class ranking','Aparecer no ranking da turma','Aparecer en el ranking de la clase'],fx:['Sounds and animations','Sons e animações','Sonidos y animaciones'],
  tzSec:['Time zone','Fuso horário','Huso horario'],tzUse:['Lessons and notices use','Aulas e avisos usam','Clases y avisos usan'],
- acc:['Account','Conta','Cuenta'],email:['E-mail','E-mail','Correo'],
+ acc:['Account','Conta','Cuenta'],test:['Test account','Conta de teste','Cuenta de prueba'],remeet:['Restart the chat with Leo','Recomeçar a conversa com o Leo','Reiniciar la charla con Leo'],email:['E-mail','E-mail','Correo'],
  journey:['My journey','Minha jornada','Mi trayectoria'],
  written:['Written exam','Prova escrita','Examen escrito'],cert:['Download certificate','Baixar certificado','Descargar certificado'],
  inprog:['In progress','Em andamento','En curso'],completed:['Completed','Concluído','Completado'],hours:['hours','horas','horas'],
@@ -188,7 +188,8 @@ function paintSet(drawn){
    (window.I18N&&I18N.setUi?'<div class="fz-sec"><h3>'+esc(t('lang'))+'</h3><div class="fz-ck" role="radiogroup" aria-label="'+esc(t('lang'))+'">'+langs.map(function(x){return ck('lang',x[0],x[1],L===x[0],1);}).join('')+'</div></div>':'')+
    '<div class="fz-sec"><h3>'+esc(t('priv'))+'</h3><div class="fz-ck">'+ck('rank','1',t('rank'),rk)+ck('fx','1',t('fx'),fxOn)+'</div></div>'+
    '<div class="fz-sec"><h3>'+esc(t('tzSec'))+'</h3><div class="fz-fld r"><span>'+esc(t('tzUse'))+'</span><b>'+esc(me.tz||'—')+'</b></div></div>'+
-   '<div class="fz-sec"><h3>'+esc(t('acc'))+'</h3><div class="fz-fld r"><span>'+esc(t('email'))+'</span><b style="overflow-wrap:anywhere">'+esc(me.email||'')+'</b></div></div>';
+   '<div class="fz-sec"><h3>'+esc(t('acc'))+'</h3><div class="fz-fld r"><span>'+esc(t('email'))+'</span><b style="overflow-wrap:anywhere">'+esc(me.email||'')+'</b></div></div>'+
+   (me.is_test&&!ES?'<div class="fz-sec"><h3>'+esc(t('test'))+'</h3><button type="button" class="fz-mini gold" style="margin:11px" data-act="remeet">'+esc(t('remeet'))+'</button></div>':'');
   if(drawn){var b=box.querySelector('[data-g="'+drawn[0]+'"][data-v="'+drawn[1]+'"] .box svg');if(b)b.classList.add('drawn');}
 }
 function paintHist(){
@@ -242,6 +243,7 @@ function onClick(e){
   if(act==='edit'){S.edit=true;paintData();var f=$('fz-data').querySelector('[data-k]');if(f)f.focus();return;}
   if(act==='cancel'){S.edit=false;paintData();return;}
   if(act==='save'){save(b);return;}
+  if(act==='remeet'){b.disabled=true;S.sb.rpc('reset_my_intro').then(function(r){if(r&&r.error){b.disabled=false;if(window.BL_DLG)BL_DLG.alert(t('failSave'),{title:'Não salvo'});return;}location.href='index.html?meet=1';},function(){b.disabled=false;});return;}
   if(b.hasAttribute('data-cert')){var c=S.certs.filter(function(x){return String(x.stage)===b.getAttribute('data-cert');})[0];
     if(c&&window.Certificate&&!b.disabled){b.disabled=true;Promise.resolve(Certificate.download({cert:c,lang:ES?'es':'en',base:ES?'../':''})).then(function(){b.disabled=false;},function(){b.disabled=false;});}return;}
   var g=b.getAttribute('data-g');if(g)setOpt(g,b.getAttribute('data-v'));
@@ -272,11 +274,19 @@ function save(btn){
   }).catch(function(){btn.disabled=false;var m=$('fz-msg');if(m){m.className='fz-msg';m.textContent=t('failSave');}});
 }
 
+/* ---------- Leo shows the record at the end of his conversation (js/leo-meet.js) ---------- */
+function leoTour(){
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  var s=document.createElement('script'),n=0;s.src='js/leo-meet.js?v='+(window.BL_VERSION||'1');
+  s.onload=function(){(function wait(){if(!S.F&&++n<20)return setTimeout(wait,250);
+    var l=+S.me.lessons_upto||1;LeoMeet.tour({name:S.me.name,fresh:stageOf(l)===1&&!((S.F||{}).exams||[]).length&&!S.certs.length,ficha:{show:showSide,tab:openBack}});})();};
+  document.head.appendChild(s);
+}
 /* ---------- boot: after account.html and profile2.js have drawn their panels ---------- */
 var st0=Gate.start;
 Gate.start=function(o,cb){return st0.call(Gate,o,function(ctx){
   var r=cb(ctx);
   S.sb=Gate.sb;S.me=ctx.profile||{};
-  setTimeout(function(){try{build();}catch(e){console.error('ficha',e);}},0);
+  setTimeout(function(){try{build();}catch(e){console.error('ficha',e);}if(location.hash==='#leo'&&!ES)leoTour();},0);
   return r;});};
 })();

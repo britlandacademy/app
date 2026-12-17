@@ -167,5 +167,5 @@ function openPicker(o){
     window.addEventListener('langchange',function f(){if(!ov.isConnected){window.removeEventListener('langchange',f);return;}showFact(pick);});
   });
 }
-window.Profile={ready:ready,paint:paint,openPicker:openPicker,savePrefs:savePrefs,css:css,find:find};
+window.Profile={square:squarePhoto,ready:ready,paint:paint,openPicker:openPicker,savePrefs:savePrefs,css:css,find:find};
 })();

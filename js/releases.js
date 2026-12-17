@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.6.0',d:['17 de dezembro','17 de diciembre'],t:['O Leo quer conhecer você','Leo quiere conocerte'],p:['O Leo agora conversa com você para completar a sua ficha: cidade, objetivo, WhatsApp, horários e foto. No final, ele mostra a ficha, frente e verso.','Leo ahora charla contigo para completar tu ficha: ciudad, objetivo, WhatsApp, horarios y foto. Al final, te enseña la ficha por delante y por detrás.'],c:'en'},
 {v:'3.5.0',d:['17 de dezembro','17 de diciembre'],t:['Sotaques para conquistar no Game Mode','Acentos para conquistar en Game Mode'],p:['O Game Mode agora tem vozes de vários países. Alguns sotaques começam com cadeado e abrem conforme você avança. Escolha o seu preferido no menu, em Sotaque, e toque em Ouvir frase para escutar de novo.','Game Mode tiene ahora voces de varios países. Algunos acentos empiezan con candado y se abren a medida que avanzas. Elige tu preferido en el menú, en Acento, y toca Escuchar frase para oírla otra vez.']},
 {v:'3.4.4',d:['16 de dezembro','16 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.4.3',d:['16 de dezembro','16 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},

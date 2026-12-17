@@ -1244,6 +1244,13 @@ function blBuildCardLayer(p,isUnder){
   othInp.addEventListener('change',()=>upd(p,{other_social:othInp.value.trim()||null},()=>{}));
   const bdInp=el('input',{class:'inp',type:'date',value:p.birthday?String(p.birthday).slice(0,10):''});
   bdInp.addEventListener('change',()=>upd(p,{birthday:bdInp.value||null},()=>{}));
+  const goInp=el('input',{class:'inp',type:'text',value:p.goal_text||'',maxlength:'300'});
+  goInp.addEventListener('change',()=>upd(p,{goal_text:goInp.value.trim()||null},()=>{}));
+  const tmInp=el('input',{class:'inp',type:'text',value:p.pref_times||'',placeholder:'Dias e horários',maxlength:'200'});
+  tmInp.addEventListener('change',()=>upd(p,{pref_times:tmInp.value.trim()||null},()=>{}));
+  const peSel=el('select',{class:'inp','aria-label':'Repor com colega'},el('option',{value:''},'Não respondeu'),el('option',{value:'1'},'Sim'),el('option',{value:'0'},'Não'));
+  peSel.value=p.makeup_peer===true?'1':p.makeup_peer===false?'0':'';
+  peSel.addEventListener('change',()=>upd(p,{makeup_peer:peSel.value===''?null:peSel.value==='1'},()=>{}));
 
   pDados.append(
     el('div',{class:'hband'},
@@ -1259,7 +1266,13 @@ function blBuildCardLayer(p,isUnder){
         el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Instagram')),igInp),
         el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'LinkedIn')),liInp),
         el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Outra rede')),othInp),
-        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Aniversário')),bdInp))));
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Aniversário')),bdInp))),
+    el('div',{class:'hband'},
+      el('div',{class:'hband-head'},'Objetivo e reposição (respostas ao Leo)'),
+      el('div',{class:'hband-row'},
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Objetivo')),goInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Melhores horários')),tmInp),
+        el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Repor com colega')),peSel))));
 
   /* visual passaporte: liberado aqui, o aluno já abre o app com ele e pode desligar no próprio menu */
   const ppChk=el('input',{type:'checkbox',role:'switch',checked:!!p.passport,'aria-label':'Liberar o visual passaporte, '+(p.name||p.email)});

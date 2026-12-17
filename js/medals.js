@@ -327,7 +327,7 @@ function coinInto(b,m){
       else{c.style.transition='transform 2s cubic-bezier(.15,.7,.2,1)';c.style.transform='rotateY(0deg)';}
     }catch(e){}});}
 function run(){
-  if(showing||!queue.length)return;showing=true;css();
+  if(showing||!queue.length)return;if(document.querySelector('.lm,.lmd')){setTimeout(run,1500);return;} /* not over Leo's conversation */showing=true;css();
   var m=queue.shift(),b=el('div','mdb t'+m.tier);b.setAttribute('role','status');b.setAttribute('aria-live','polite');
   b.innerHTML='<div class="gd"></div><div class="sc">'+shield()+'</div><div class="t2"><small></small><b></b><span></span></div>';
   b.querySelector('small').textContent=s('unlocked');b.querySelector('b').textContent=m.n[L];b.querySelector('span').textContent=m.h[L];

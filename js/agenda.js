@@ -472,6 +472,8 @@ function mount(box,ctx){
     sheet(titleTxt,body);
     sb.functions.invoke('gcal-book',{body:{action:'slots',kind:kind}}).then(function(r){
       var slots=(r&&r.data&&r.data.slots)||[],join=(kind==='makeup'&&r&&r.data&&r.data.join)||[];body.textContent='';
+      /* the student told Leo he prefers no classmate; and the test account (Paulinho) is never offered to real students */
+      if(Gate.profile&&Gate.profile.makeup_peer===false)join=[];join=join.filter(function(j){return !/:9cd19032-a521-477d-91e0-9199836ac7a3$/.test(String(j.lesson_id||''));});
       if(!slots.length&&!join.length){if(kind==='reschedule')body.appendChild(info(T('bCur'),fmtFull(lesson.start_at)+' \u2013 '+fmtT(lesson.end_at)));body.appendChild(el('p','ag-s',T('bNoSlots')));return;}
       slots=hourly(slots,kind==='makeup');
       if(!slots.length&&!join.length){if(kind==='reschedule')body.appendChild(info(T('bCur'),fmtFull(lesson.start_at)+' \u2013 '+fmtT(lesson.end_at)));body.appendChild(el('p','ag-s',T('bNoSlots')));return;}
