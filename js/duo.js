@@ -372,19 +372,21 @@
     /* voz -> [sotaque, genero, idioma da fala]; as 22 vozes estao no R2 desde 17/12/2026 */
     var VO={};
     'en-gb en-us en-au en-ie en-ca en-nz en-in es-es es-mx es-ar es-co'.split(' ').forEach(function(k){var a=k.slice(3),l=k.slice(0,3)+a.toUpperCase();VO[k]=[a,'f',l];VO[k+'-m']=[a,'m',l];});
+    /* vozes infantis (genero 'k' = fora do sorteio comum): usadas pelos personagens criancas quando o sotaque sorteado e americano (a britanica, en-kb, entra aqui quando estiver gravada) */
+    var KID={us:'en-ku'};VO['en-ku']=['us','k','en-US'];
     var ACC={gb:['British accent','Sotaque britânico','Acento británico'],us:['American accent','Sotaque americano','Acento estadounidense'],au:['Australian accent','Sotaque australiano','Acento australiano'],
       ie:['Irish accent','Sotaque irlandês','Acento irlandés'],ca:['Canadian accent','Sotaque canadense','Acento canadiense'],nz:['New Zealand accent','Sotaque neozelandês','Acento neozelandés'],in:['Indian accent','Sotaque indiano','Acento indio'],
       es:['Spanish accent (Spain)','Sotaque da Espanha','Acento de España'],mx:['Mexican accent','Sotaque mexicano','Acento mexicano'],ar:['Argentine accent','Sotaque argentino','Acento argentino'],co:['Colombian accent','Sotaque colombiano','Acento colombiano']};
     /* palavras com duas pronuncias (mesma lista do gerador) */
     var HET={};'lives live read close closes use used uses excuse minute present tear tears wind wound row rows bow does desert object produce refuse project separate estimate graduate house perfect suspect contract increase decrease subject record lead content permit'.split(' ').forEach(function(w){HET[w]=1;});
-    var voice=null,lastAcc='',lastG='',het={},ctx=null;
-    function keys(){var es=isEs();return Object.keys(VO).filter(function(k){return (k.indexOf('es-')===0)===es;});}
+    var voice=null,lastAcc='',lastG='',lastK=false,het={},ctx=null;
+    function keys(){var es=isEs();return Object.keys(VO).filter(function(k){return VO[k][1]!=='k'&&(k.indexOf('es-')===0)===es;});}
     function fav(){return W.BLAccent?W.BLAccent.get():'all';}
     /* sorteia a voz da questao: g = 'f', 'm' ou '' (animal / sem personagem); em "Todos" evita repetir o sotaque anterior, senao usa so o sotaque escolhido */
-    function pick(g){lastG=g;var fv=fav(),ks=keys().filter(function(k){var a=VO[k][0];return (!g||VO[k][1]===g)&&(fv==='all'?!W.BLAccent||W.BLAccent.isOpen(a):a===fv);}),
+    function pick(g,kid){lastG=g;lastK=!!kid;var fv=fav(),ks=keys().filter(function(k){var a=VO[k][0];return (!g||VO[k][1]===g)&&(fv==='all'?!W.BLAccent||W.BLAccent.isOpen(a):a===fv);}),
         pool=ks.filter(function(k){return VO[k][0]!==lastAcc;});
       if(!pool.length)pool=ks;if(!pool.length)pool=[isEs()?'es-es':'en-gb'];
-      voice=pool[Math.floor(Math.random()*pool.length)];lastAcc=VO[voice][0];return voice;}
+      voice=pool[Math.floor(Math.random()*pool.length)];lastAcc=VO[voice][0];if(kid&&!isEs()&&KID[lastAcc])voice=KID[lastAcc];return voice;}
     function accent(){return voice||(isEs()?'es-es':'en-gb');}
     function lang(a){return (VO[a]||VO['en-gb'])[2];}
     /* selo do sotaque: alto-falante, bandeira e nome do sotaque, no idioma do menu */
@@ -476,7 +478,7 @@
         b.addEventListener('click',function(){try{localStorage.setItem('bl-sent-mode',md);}catch(x){}paint();stop();});bs.push(b);});
       paint();return bs;}
     /* aluno trocou o sotaque no menu: vale ja na questao da tela */
-    function repick(root){stop();pick(lastG);var o=root.querySelector('.dz-vb');if(o)o.parentNode.replaceChild(badge(),o);preload(root);}
+    function repick(root){stop();pick(lastG,lastK);var o=root.querySelector('.dz-vb');if(o)o.parentNode.replaceChild(badge(),o);preload(root);}
     /* questao atual (para achar a frase das palavras de pronuncia dupla) */
     function context(root,it){ctx=root?{root:root,it:it}:null;}
     return {es:isEs,accent:accent,pick:pick,badge:badge,context:context,say:say,stop:stop,preload:preload,tapText:tapText,sentence:sentence,sentBtn:sentBtn,modeItems:modeItems,repick:repick,slug:slug,sha10:sha10};
@@ -1303,7 +1305,7 @@
       if(game){try{(cur.nodes||[]).forEach(function(n){if(!n||!n.querySelectorAll)return;var bs=(n.matches&&n.matches('button.small'))?[n]:[].slice.call(n.querySelectorAll('button.small'));bs.forEach(function(b){if(/^(clear|limpar|borrar)$/i.test(b.textContent.trim())&&!b.classList.contains('dz-undo')){b.classList.add('dz-undo');b.textContent='\u21BA '+({'en':'Clear','pt':'Limpar','es':'Borrar'}[['en','pt','es'][ix()]]);b.setAttribute('data-noi18n','');}});});}catch(e){}}
       if(game)bankify(cur,s,steps);
       if(game&&cur.altFix){try{var bb1=bub.querySelector('b');if(bb1){bb1.textContent=cur.bubText;bb1.setAttribute('data-noi18n','');}var pi1=inn.querySelector('.dz-pre .instr');if(pi1)pi1.style.display='none';}catch(e){}}
-      if(game){var pk=inn.querySelector('.dz-scene .dz-peep'),ff=pk&&FACE[pk.getAttribute('data-face')];VOX.pick(ff&&ff[0]==='p'?ff[1]:'');VOX.context(root,s.it);inn.appendChild(VOX.badge());}
+      if(game){var pk=inn.querySelector('.dz-scene .dz-peep'),fk=pk&&pk.getAttribute('data-face'),ff=FACE[fk];VOX.pick(ff&&ff[0]==='p'?ff[1]:'',fk==='p-boy'||fk==='p-braids');VOX.context(root,s.it);inn.appendChild(VOX.badge());}
       var q=el('div','dz-q'+(cur.fixMode?' fix':''));(cur.nodes||[]).forEach(function(n){if(n&&n!==skipN)q.appendChild(n);});inn.appendChild(q);
       main.scrollTop=0;setBar(idx);if(game){VOX.preload(root);root.classList.remove('dz-noc');setTimeout(function(){root.classList.add('dz-noc');},700);fitMain();setTimeout(function(){if(cur&&!closed)fitMain();},350);}
       var f=inn.querySelector('input:not([type=radio]),select');if(f){try{f.focus({preventScroll:true});}catch(e){}}
