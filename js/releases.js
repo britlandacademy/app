@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.7.1',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.7.0',d:['17 de dezembro','17 de diciembre'],t:['Conte para o Leo como foi a aula','Cuéntale a Leo cómo estuvo la clase'],p:['Depois da aula, o Leo aparece para saber o que você achou. E agora dá para tocar nas sugestões do cartão da aula para abrir a música, o vídeo, o podcast ou o jogo.','Después de la clase, Leo aparece para saber qué te pareció. Y ahora puedes tocar las sugerencias de la tarjeta de la clase para abrir la canción, el vídeo, el podcast o el juego.']},
 {v:'3.6.2',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.6.1',d:['17 de dezembro','17 de diciembre'],t:['Voz de criança no Game Mode','Voz infantil en Game Mode'],p:['No sotaque americano, o menino e a menina do Game Mode agora falam com voz de criança.','Con acento estadounidense, el niño y la niña de Game Mode ahora hablan con voz infantil.'],c:'en'},

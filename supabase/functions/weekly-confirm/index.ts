@@ -6,13 +6,13 @@
 // Chamada pelo Apps Script "Semanal.gs" a cada 5 min com o cabecalho x-invite-key (INVITE_KEY ou teacher_cfg.weekly_key).
 // Deploy com "Verify JWT" DESLIGADO (a autenticacao e a chave).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { gemini, parseJson } from "./gem.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRV = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const IK = Deno.env.get("INVITE_KEY") || "";
 const CID = Deno.env.get("GOOGLE_CLIENT_ID") || "";
 const SEC = Deno.env.get("GOOGLE_CLIENT_SECRET") || "";
-const GEM = Deno.env.get("GEMINI_API_KEY") || "";
 const MAIL_TO = Deno.env.get("WEEKLY_EMAIL") || "britlandacademy@gmail.com";
 const ZOOM = "https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09";
 const db = createClient(URL_, SRV, { auth: { persistSession: false } });
@@ -200,25 +200,55 @@ function mentionsChange(text: string, slots: any[], tz: string) {
   return /(outro (dia|horario)|mais (cedo|tarde)|trocar|mudar|adiantar|remarc|nao (posso|consigo|vou|da)|can'?t|cannot)/.test(t);
 }
 
-async function classify(sent: string, replies: string[], ctx: any = null) {
-  const txt = replies.join("\n");
-  if (GEM) {
-    try {
-      const prompt = "Um professor de idiomas mandou esta mensagem num grupo de WhatsApp com aluno(s):\n\"\"\"" + sent + "\"\"\"\n\nRespostas recebidas depois (em ordem):\n\"\"\"" + txt + "\"\"\"\n\n" +
-        "Classifique as respostas. \"confirmed\": aceitam TODOS os horários exatamente como foram propostos, sem sugerir outro dia ou horário. \"declined\": não podem em algum dia/horário, pedem para mudar, cancelar ou remarcar, ou propõem outro dia ou horário (mesmo que educadamente, por exemplo \"pode ser terça\" quando o proposto era segunda). \"unclear\": não dá para saber (pergunta, assunto diferente, resposta ambígua). " +
-        "Responda só JSON: {\"class\":\"confirmed|declined|unclear\",\"note\":\"resumo curto em português do que o aluno disse, se não for só uma confirmação (por exemplo, qual outro dia ou horário pediu)\"}";
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + GEM, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
-      const j = await r.json();
-      const o = JSON.parse(j.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-      if (["confirmed", "declined", "unclear"].includes(o.class)) return { class: o.class, note: String(o.note || "").slice(0, 300) };
-    } catch (_) { /* cai na regra simples */ }
+// nomes com que o professor aparece nos grupos alem do numero da escola (teacher_cfg.weekly_mode.me troca a lista)
+const ME = ["Paulo S25", "Britland Academy"];
+// hora escrita pelo WhatsApp: "17:59, 10/12/2026" (horario de Brasilia)
+function waTime(at: string) { const m = /^(\d{1,2}):(\d{2}),?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(at || "")); return m ? Date.parse(`${m[5]}-${m[4].padStart(2, "0")}-${m[3].padStart(2, "0")}T${m[1].padStart(2, "0")}:${m[2]}:00-03:00`) : NaN; }
+const isAudio = (t: string) => /^\d{1,2}:\d{2}$/.test(t);
+// separa as mensagens do aluno das do professor e descarta o que veio antes da confirmacao desta semana
+function talk(msgs: any[], me: string[], since: number, isTest = false) {
+  const mine = new Set(me.map((x) => norm(x).trim())), auto = new Set([thanksText("en"), thanksText("es")]);
+  const line: { who: "aluno" | "professor"; text: string; t: number }[] = [];
+  for (const m of msgs || []) {
+    const text = String(m?.text || "").trim(), t = waTime(m?.at);
+    if (!text || auto.has(text) || (!isNaN(t) && t < since - 60e3)) continue;
+    const prof = isTest ? false : m.dir !== "in" || mine.has(norm(m.who || "").trim());
+    line.push({ who: prof ? "professor" : "aluno", text: isAudio(text) ? "[mandou um áudio]" : text, t });
   }
-  const t = txt.toLowerCase();
+  return { line, student: line.filter((x) => x.who === "aluno").map((x) => x.text) };
+}
+const YES = /(^|[^a-z])(sim|pode(mos)? (ser|sim|confirmar|manter)|confirm(o|ado|ada|amos|ar)|ok(ay|ey)?|certo|certinho|combinado|perfeito|perfect|beleza|blz|bele|fechado|show|top|otimo|isso|claro|com certeza|por mim (ok|tudo bem)|tudo certo|ta (bom|otimo|certo)|esta (bom|otimo|certo)|bora|vamos|joia|yes|yep|yeah|sure|of course|great|fine|sounds good|si|vale|de acuerdo|perfecto|claro que si)(?![a-z])/;
+const YES_LINE = /^\W*(pode|podemos|s|ss)\W*$/m;
+const YES_EMO = /[👍👌✅☑🙏💪🤝]|👍/u;
+function byRule(student: string[], ctx: any) {
+  const txt = student.join("\n"), t = norm(txt);
+  if (!student.some((x) => !x.startsWith("[mandou"))) return { class: "unclear", note: "Mandou áudio: ouça no WhatsApp." };
   if (ctx && mentionsChange(txt, ctx.slots, ctx.tz)) return { class: "declined", note: "Citou outro dia/horário ou pediu mudança." };
-  if (/(n[aã]o (posso|consigo|vou)|remarc|cancel|outro hor|mudar|can'?t|cannot)/.test(t)) return { class: "declined", note: "" };
-  if (/(sim|pode|confirm|ok|certo|combinado|perfeito|beleza|yes|sure|claro|👍|✅)/.test(t)) return { class: "confirmed", note: "" };
+  if (/(nao (posso|consigo|vou|da|vai dar)|remarc|cancel|outro (hor|dia)|mudar|can'?t|cannot)/.test(t)) return { class: "declined", note: "" };
+  if (/\b(segunda|terca|quarta|quinta|sexta|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|tarde|noite|\d{1,2} ?h)\b/.test(t.replace(/boa (tarde|noite)/g, ""))) return { class: "unclear", note: "Citou dia ou horário: confira." };
+  if (YES.test(t) || YES_LINE.test(t) || YES_EMO.test(txt)) return { class: "confirmed", note: "" };
   return { class: "unclear", note: "" };
+}
+// trecho que responde a confirmacao: ate 30 min depois do primeiro "sim" (o resto e outra conversa)
+function answerPart(line: { who: string; text: string; t: number }[]) {
+  const st = line.filter((x) => x.who === "aluno"), i = st.findIndex((x) => { const n = norm(x.text); return YES.test(n) || YES_LINE.test(n) || YES_EMO.test(x.text); });
+  if (i < 0 || isNaN(st[i].t)) return st.map((x) => x.text).join("\n");
+  return st.filter((x, j) => j <= i || isNaN(x.t) || x.t - st[i].t <= 30 * 60e3).map((x) => x.text).join("\n");
+}
+async function classify(sent: string, line: { who: string; text: string }[], ctx: any = null) {
+  const student = line.filter((x) => x.who === "aluno").map((x) => x.text);
+  if (!student.some((x) => !x.startsWith("[mandou"))) return { class: "unclear", note: "Mandou áudio: ouça no WhatsApp.", ai: false };
+  try {
+    const prompt = "Um professor de idiomas mandou esta mensagem num grupo de WhatsApp, pedindo para confirmar as aulas da próxima semana:\n\"\"\"" + sent + "\"\"\"\n\nConversa depois dela, em ordem:\n\"\"\"" +
+      line.slice(0, 40).map((x) => (x.who === "aluno" ? "ALUNO: " : "PROFESSOR: ") + x.text.slice(0, 400)).join("\n") + "\"\"\"\n\n" +
+      "Decida o que o ALUNO respondeu sobre os horários da próxima semana. As falas do PROFESSOR servem só de contexto. " +
+      "Alunos respondem de muitos jeitos: gírias, erros de digitação, emoji, inglês, espanhol, ou só um cumprimento junto com o sim (\"blz\", \"fechado\", \"bom dia, pode sim\", \"👍\", \"see you then\"). Um sim claro continua valendo mesmo que depois a conversa mude de assunto (por exemplo, a aula de hoje). " +
+      "\"confirmed\": aceita os horários como foram propostos. \"declined\": não pode em algum dia ou horário da próxima semana, pede para mudar, cancelar ou remarcar, ou propõe outro dia ou horário (por exemplo \"pode ser terça\" quando o proposto era segunda). \"unclear\": não respondeu sobre isso, perguntou algo, ou não dá para saber. Na dúvida, use \"unclear\". " +
+      "Responda só JSON: {\"class\":\"confirmed|declined|unclear\",\"note\":\"resumo de até 15 palavras, em português, do que o aluno disse; vazio se foi só um sim\"}";
+    const o = parseJson(await gemini({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }, { fn: "weekly-confirm", timeoutMs: 20000 }));
+    if (["confirmed", "declined", "unclear"].includes(o.class)) return { class: o.class, note: String(o.note || "").slice(0, 300), ai: true };
+  } catch (_) { /* ja registrado em ai_errors; cai na regra simples */ }
+  return { ...byRule(student, ctx), ai: false, failed: true };
 }
 
 async function createLessons(c: any) {
@@ -246,22 +276,24 @@ async function replies(b: any) {
   const id = String(b.key || "").split("|")[1];
   const { data: rd } = await db.from("weekly_confirm_reads").select("*").eq("id", id).maybeSingle();
   if (!rd) return { error: "leitura não encontrada" };
-  await db.from("weekly_confirm_reads").update({ status: b.error ? "error" : "done", done_at: new Date().toISOString() }).eq("id", id);
+  // leitura que falhou tenta de novo uma vez
+  const again = !!b.error && !rd.tries;
+  await db.from("weekly_confirm_reads").update(again ? { status: "queued", tries: 1, error: String(b.error).slice(0, 300) } : { status: b.error ? "error" : "done", error: b.error ? String(b.error).slice(0, 300) : null, done_at: new Date().toISOString() }).eq("id", id);
   const { data: c } = await db.from("weekly_confirm").select("*").eq("id", rd.confirm_id).maybeSingle();
   if (!c || b.error) return { ok: true, error: b.error || null };
   // no grupo de teste o professor responde do proprio numero (mensagem "out"); ignora so os textos automaticos
   const { data: md } = await db.from("teacher_cfg").select("value").eq("key", "weekly_mode").maybeSingle();
   const isTest = !!md?.value?.test_group && c.target === md.value.test_group;
-  const auto = new Set([thanksText("en"), thanksText("es")]);
-  const ins = (b.msgs || []).filter((m: any) => m && (m.dir === "in" || (isTest && !auto.has(String(m.text || "").trim()))) && String(m.text || "").trim()).map((m: any) => String(m.text).trim());
+  const T = talk(b.msgs, md?.value?.me || ME, Date.parse(c.send_at || c.sent_at || c.created_at), isTest), ins = T.student;
   if (!ins.length) return { ok: true, replies: 0 };
   const all = ins.join("\n");
   if (c.reply_text && c.reply_text === all) return { ok: true, same: true };
-  const k = await classify(c.text, ins, c.kind === "none" ? { slots: c.slots, tz: c.tz } : null);
+  const k: any = await classify(c.text, T.line, c.kind === "none" ? { slots: c.slots, tz: c.tz } : null);
+  if (k.failed && await step(c.week_start, "ai_fail")) await note("IA com problema: não consegui ler as respostas da confirmação semanal com a IA. Usei a regra simples; confira em Pendências.");
   let cls = k.class, knote = k.note;
   // trava de seguranca: se a resposta cita outro dia/horario, nao cria aula sozinho (o professor confere)
   let guarded = false;
-  if (cls === "confirmed" && c.kind === "none" && !c.created_lessons && mentionsChange(all, c.slots, c.tz)) {
+  if (cls === "confirmed" && c.kind === "none" && !c.created_lessons && mentionsChange(k.ai ? answerPart(T.line) : all, c.slots, c.tz)) {
     cls = "unclear"; guarded = true;
     knote = (knote ? knote + " " : "") + "Citou dia/horário diferente do proposto: não criei as aulas, confira.";
   }
@@ -323,7 +355,7 @@ async function tick2(b: any, test: string) {
   if (x.wd >= 5 && after(5, 11) && await step(ws, "build_fri")) log.fri = (await build("fri")).items.length;
   for (const [r, wd, h] of [[1, 5, 14], [2, 6, 10]] as [number, number, number][]) {
     if (x.wd >= wd && after(wd, h) && await step(ws, "read" + r)) {
-      const { data: open } = await db.from("weekly_confirm").select("id").eq("week_start", ws).in("status", ["sent", "unclear"]);
+      const { data: open } = await db.from("weekly_confirm").select("id").eq("week_start", ws).in("status", ["sent", "unclear"]).is("resolved_at", null);
       for (const c of open || []) await db.from("weekly_confirm_reads").insert({ confirm_id: c.id, round: r });
       log["read" + r] = (open || []).length;
     }
@@ -418,6 +450,7 @@ Deno.serve(async (req) => {
     if (b.action === "mark") return out(await mark(b));
     if (b.action === "replies") return out(await replies(b));
     if (b.action === "preview") return out(await build(b.phase === "fri" ? "fri" : "thu", true, b.target));
+    if (b.action === "try") { const T = talk(b.msgs, b.me || ME, Date.parse(b.since || "2000-01-01"), false); return out({ line: T.line, rule: T.student.length ? byRule(T.student, b.slots ? { slots: b.slots, tz: b.tz } : null) : null, ai: T.student.length ? await classify(b.text || "", T.line, null) : null }); } // teste: nao grava nada
     if (b.action === "summary") return out(await summary(b.ws, b.round || 1));
     return out({ error: "acao desconhecida" }, 400);
   } catch (e) { return out({ error: String((e as Error).message || e) }, 500); }

@@ -40,6 +40,8 @@ IF ArqL.Count > 0 THEN
     WAIT 1.5
     WebAutomation.ExecuteJavascript Browser: Browser Script: <script 2> Result=> SelRes
     WAIT 3
+    WebAutomation.ExecuteJavascript Browser: Browser Script: <script 5B> Result=> SobeRes
+    WAIT 12
     WebAutomation.ExecuteJavascript Browser: Browser Script: <script 6> Result=> Lidas
     File.WriteText File: $'''%PastaS%\respostas\%ArqL[0].Name%''' TextToWrite: Lidas AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8NoBOM
     File.Delete Files: ArqL[0]

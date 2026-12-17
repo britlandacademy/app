@@ -265,6 +265,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
   </div>
   <div class="hm-pane" id="hmP-pend" role="tabpanel" aria-labelledby="hmT-pend" hidden>
     <div id="reqBox" data-noi18n="1" hidden></div>
+    <div id="pdBox" data-noi18n="1" hidden></div>
     <div class="tp-attn" id="tpAttn" data-noi18n="1"><h2>Precisa de atenção hoje</h2><ul id="tpAttnList"><li style="list-style:none"><span class="bl-sk" style="height:22px;width:70%"></span></li><li style="list-style:none;margin-top:8px"><span class="bl-sk" style="height:22px;width:50%"></span></li></ul></div>
   </div>
   <div class="hm-pane" id="hmP-geral" role="tabpanel" aria-labelledby="hmT-geral" hidden>
@@ -430,7 +431,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
 <script src="js/agenda.js" charset="utf-8"></script>
-<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
   Gate.sb=BL_UNIFY.wrap(Gate.sb);
@@ -2346,14 +2347,19 @@ function avFold(){AVOPEN=false;if(AV)renderHome();} /* recolhe a lista de avisos
 function goPedidos(){avFold();go('home');setPane('pend');const b=$('reqBox');if(!b)return;
   const show=()=>{if(b.hidden){b.hidden=false;b.textContent='';b.append(el('p',{class:'hint'},'Nenhum pedido de aula aberto. Ele já foi respondido, o aluno retirou ou venceu (24 h).'));}b.scrollIntoView({block:'center'});};
   if(window.Agenda&&Agenda.refresh)Agenda.refresh().then(show,show);else show();}
-const DEST={pedidos:goPedidos,pendencias:()=>{avFold();go('home');setPane('pend');},
+/* respostas da confirmacao semanal e sugestoes dos alunos (js/pending-admin.js) */
+let PDN=0;
+function goPend(id){avFold();go('home');setPane('pend');const show=()=>{const h=$(id);if(h)h.scrollIntoView({block:'start'});else if(window.PendingAdmin)PendingAdmin.empty('Nada para resolver aqui. Esse item já foi resolvido ou a semana passou.');};
+  if(window.PendingAdmin)PendingAdmin.reload().then(show,show);}
+const DEST={pedidos:goPedidos,respostas:()=>goPend('pdResp'),sugestoes:()=>goPend('pdSug'),pendencias:()=>{avFold();go('home');setPane('pend');},
   fechar:()=>{avFold();NSEL='p0';const b=$('tpNext');if(b)delete b.dataset.ncUser;go('home');setPane('sala');loadPend().then(()=>renderNext(true));},
   'stats-ia':()=>{if(window.StatsTab)StatsTab.sub('ia');go('stats');}};
 function avDest(x){const k=String(x.key||'').split(':'),nm=id=>{const p=PROFILES.find(q=>q.id===id);return 'students'+(p&&(p.name||p.email)?'?q='+encodeURIComponent(p.name||p.email):'');};
   if(k[0]==='lr'&&x.kind==='act')return 'pedidos';
   if(k[0]==='pc')return 'payments.html#conferir';
   if(k[0]==='md'||k[0]==='bd')return nm(k[1]);
-  if(k[0]==='wc'||k[0]==='wn')return 'students?q='+encodeURIComponent(String(x.title||'').replace(/^(Resposta|Sem resposta) de /,'').split(' ')[0]);
+  if(k[0]==='wc')return 'respostas';
+  if(k[0]==='wn')return 'students?q='+encodeURIComponent(String(x.title||'').replace(/^(Resposta|Sem resposta) de /,'').split(' ')[0]);
   return x.go;}
 function go(k){
   if(DEST[k]){DEST[k]();return;}
@@ -2590,7 +2596,7 @@ function renderAvisos(h){
 }
 function renderHome(){
   const h=homeStats(),ul=$('tpAttnList'),cards=$('tpCards');if(!ul)return;
-  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend;TABS[TI('exams')][3]=()=>h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length+(h.lreq||0));TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lcan;TABS[TI('leo')]&&(TABS[TI('leo')][3]=()=>LEO_OPEN);TABS[TI('social')][3]=()=>socSoon();renderToday();
+  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend;TABS[TI('exams')][3]=()=>h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length+(h.lreq||0)+PDN);TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lcan;TABS[TI('leo')]&&(TABS[TI('leo')][3]=()=>LEO_OPEN);TABS[TI('social')][3]=()=>socSoon();renderToday();
   buildTabs();markTabs();renderRings(h);renderMore(h);renderNext();
   renderAvisos(h);
   const rows=[];
@@ -2609,7 +2615,7 @@ function renderHome(){
     el('button',{type:'button',class:'ghost',onclick:()=>{if(!pr.id)return;sb.from('profiles').update({start_stage:x.from_stage}).eq('id',pr.id).then(r=>{if(r.error){exMsg('Erro ao desfazer: '+r.error.message,'bad');return;}pr.start_stage=x.from_stage;sb.from('placement_adjust').update({undone:true,seen:true}).eq('id',x.id).then(()=>{PLA=PLA.filter(y=>y.id!==x.id);renderHome();});});}},'Desfazer')));});
   low.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},'Entrou há pouco e está com '+x.pct+'% de acerto na primeira tentativa dos exercícios (últimas '+x.n+')')),el('button',{type:'button',class:'ghost',onclick:()=>go('students')},'Ver alunos'))));
   idl.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},x.d>=999?'ainda não estudou':x.d+' dias sem estudar')),el('button',{type:'button',class:'ghost',onclick:e=>nudgeP(x.p,e.currentTarget)},'Enviar lembrete'))));
-  {const nn=(h.lreq||0)+rows.length+PLA.length+Math.min(low.length,5)+Math.min(idl.length,5)+(idl.length>5?1:0),hn=$('hmN');if(hn){hn.textContent=String(nn);hn.hidden=!nn;}}
+  {const nn=(h.lreq||0)+PDN+rows.length+PLA.length+Math.min(low.length,5)+Math.min(idl.length,5)+(idl.length>5?1:0),hn=$('hmN');if(hn){hn.textContent=String(nn);hn.hidden=!nn;}}
   if(idl.length>5)ul.append(el('li',{},el('span',{},'+ '+(idl.length-5)+' aluno(s) sem estudar há mais de 7 dias'),el('button',{type:'button',class:'ghost',onclick:()=>go('today')},'Ver todos')));
   const C=[['students',String(h.stu),'Alunos','Aprovar, liberar lições, ver progresso',h.pend?h.pend+' pedido(s)':''],
     ['grades','','Notas das lições','Verificações, exercícios e caderno',''],
@@ -2637,6 +2643,7 @@ function loadHomeExtras(){
   sb.from('charges').select('id',{count:'exact',head:true}).is('paid_on',null).lt('due_date',today).then(r=>{OVERDUE=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
   sb.from('lesson_requests').select('id',{count:'exact',head:true}).eq('status','pending').neq('kind','cancel').gte('created_at',new Date(Date.now()-864e5).toISOString()).then(r=>{LREQ=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
   sb.from('lesson_requests').select('id',{count:'exact',head:true}).eq('kind','cancel').gte('created_at',new Date(Date.now()-864e5).toISOString()).then(r=>{LCAN=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
+  if(window.PendingAdmin){const pb=$('pdBox');if(!pb.dataset.on){pb.dataset.on='1';PendingAdmin.mount(pb,{sb:sb,profiles:()=>PROFILES,go:go,onCount:n=>{PDN=n;renderHome();},onDone:()=>{loadAvisos();if(window.Agenda&&Agenda.refresh)Agenda.refresh();}});}else if(HP!=='pend'||CUR!=='home')PendingAdmin.reload();}
   loadAvisos();
   loadNext();
   loadLeoCount();

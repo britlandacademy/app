@@ -109,46 +109,78 @@ function ExecuteScript() {
    LEITURA: os arquivos de "ler" tem {key, group, marks[]}; o fluxo usa os scripts 1 e 2 (busca e abre o grupo) e depois o 6 abaixo,
    e grava o retorno (texto JSON) em "respostas" com o mesmo nome do arquivo. */
 
-/* 6) Le as mensagens que chegaram depois da ultima confirmacao semanal (saida: Lidas -> JSON)
-   Nao depende das classes do WhatsApp Web (.message-in/out mudam): usa os blocos [data-pre-plain-text].
-   Direcao: data-id true_/false_ > classe message-out/in > icone de status (msg-*) > lado da tela. */
+/* 5B) SO NA LEITURA, logo depois do script 2 (saida: SobeRes). Depois dele: WAIT 12.
+   O WhatsApp Web so mantem na pagina as ultimas mensagens. Este script sobe a conversa aos poucos (ate 10 s),
+   guardando cada mensagem em window.__blw, e para quando acha a confirmacao da semana. */
 function ExecuteScript() {
   var d = %Conteudo%;
-  var g = d.group, marks = d.marks || [];
-  var main = document.querySelector('#main');
+  var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var m0 = norm((d.marks || [])[0]).slice(0, 25), main = document.querySelector('#main');
+  if (!main) return 'ERRO:SEM_CONVERSA';
+  var S = window.__blw = { key: d.key, items: [], seen: {}, found: false, done: false };
+  var mr = main.getBoundingClientRect();
+  function out(c) {
+    var di = c.closest('[data-id]'), id = di ? di.getAttribute('data-id') || '' : '';
+    if (/^true_/.test(id)) return true;
+    if (/^false_/.test(id)) return false;
+    if (c.closest('.message-out')) return true;
+    if (c.closest('.message-in')) return false;
+    var row = c.closest('[role="row"]') || di || c.parentElement;
+    if (row && row.querySelector('[data-icon^="msg-"],[data-icon*="check"],[data-icon="msg-time"]')) return true;
+    var r = c.getBoundingClientRect(); return (r.left - mr.left) > (mr.right - r.right);
+  }
+  function take() {
+    var cs = main.querySelectorAll('[data-pre-plain-text]'), page = [];
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i];
+      if (c.parentElement && c.parentElement.closest('[data-pre-plain-text]')) continue;
+      var pre = c.getAttribute('data-pre-plain-text') || '', tx = c.querySelector('.selectable-text'), text = tx ? tx.innerText : c.innerText;
+      var di = c.closest('[data-id]'), k = di ? di.getAttribute('data-id') : pre + '|' + norm(text);
+      if (!text) { var im = c.querySelectorAll('img[alt]'); for (var j = 0; j < im.length; j++) text += im[j].getAttribute('alt') || ''; }
+      var all = norm(c.innerText), mark = !!m0 && all.indexOf(m0) >= 0;
+      if (mark) S.found = true;
+      if (S.seen[k]) continue;
+      S.seen[k] = 1;
+      page.push({ dir: out(c) ? 'out' : 'in', who: pre.replace(/^\[[^\]]*\]\s*/, '').replace(/:\s*$/, ''), at: (pre.match(/^\[([^\]]*)\]/) || [])[1] || '', text: text || '', mark: mark });
+      /* reacao (joinha etc.) na propria mensagem de confirmacao */
+      if (mark) {
+        var row = c.closest('[role="row"]') || di, bt = row ? row.querySelectorAll('button[aria-label]') : [];
+        for (var b = 0; b < bt.length; b++) if (/rea[cç]|reaction/i.test(bt[b].getAttribute('aria-label'))) {
+          var e = bt[b].querySelector('img[alt]'), em = e ? e.getAttribute('alt') : (bt[b].innerText || '').trim();
+          if (em) page.push({ dir: 'in', who: 'reação', at: '', text: em, mark: false });
+        }
+      }
+    }
+    S.items = page.concat(S.items); /* o que aparece ao subir e mais antigo */
+  }
+  function scroller() {
+    var e = main.querySelector('[data-pre-plain-text]') || main.querySelector('[role="row"]');
+    while (e && e !== main) { if (e.scrollHeight > e.clientHeight + 40 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; }
+    return null;
+  }
+  var t0 = Date.now(), sc = scroller();
+  take();
+  (function up() {
+    if (S.found || !sc || Date.now() - t0 > 10000) { S.done = true; if (sc) sc.scrollTop = sc.scrollHeight; return; }
+    sc.scrollTop = Math.max(0, sc.scrollTop - sc.clientHeight * 0.8);
+    setTimeout(function () { take(); up(); }, 450);
+  })();
+  return 'OK';
+}
+
+/* 6) Devolve as mensagens depois da confirmacao da semana (saida: Lidas -> JSON). Usa o que o 5B guardou.
+   Se a confirmacao nao apareceu, manda o que achou com partial:true; o servidor descarta o que for anterior ao envio. */
+function ExecuteScript() {
+  var d = %Conteudo%, g = d.group, main = document.querySelector('#main');
   var hd = main ? main.querySelector('header') : null;
   var ls = hd ? (hd.innerText || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; }) : [];
   var nm = ls[0] || '';
   if (!(nm === g || nm.indexOf(g) === 0)) return JSON.stringify({ key: d.key, ok: false, error: 'CHAT:' + nm.slice(0, 40) });
-  var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
-  var mr = main.getBoundingClientRect();
-  var cs = main.querySelectorAll('[data-pre-plain-text]');
-  var list = [];
-  for (var i = 0; i < cs.length; i++) {
-    var c = cs[i];
-    if (c.parentElement && c.parentElement.closest('[data-pre-plain-text]')) continue;
-    var row = c.closest('[role="row"]') || c.closest('[data-id]') || c.parentElement;
-    var id = '', di = c.closest('[data-id]');
-    if (di) id = di.getAttribute('data-id') || '';
-    var out;
-    if (/^true_/.test(id)) out = true;
-    else if (/^false_/.test(id)) out = false;
-    else if (c.closest('.message-out')) out = true;
-    else if (c.closest('.message-in')) out = false;
-    else if (row && row.querySelector('[data-icon^="msg-"],[data-icon*="check"],[data-icon="msg-time"]')) out = true;
-    else { var r = c.getBoundingClientRect(); out = (r.left - mr.left) > (mr.right - r.right); }
-    var pre = c.getAttribute('data-pre-plain-text') || '';
-    var tx = c.querySelector('.selectable-text');
-    var text = tx ? tx.innerText : c.innerText;
-    list.push({ dir: out ? 'out' : 'in', who: pre.replace(/^\[[^\]]*\]\s*/, '').replace(/:\s*$/, ''), at: (pre.match(/^\[([^\]]*)\]/) || [])[1] || '', text: text || '', all: norm(c.innerText) });
-  }
-  /* a confirmacao desta semana e a ULTIMA mensagem que contem o inicio de marks[0]; tudo que veio depois dela conta */
-  var last = -1, m0 = norm(marks[0]).slice(0, 25);
-  for (var j = list.length - 1; j >= 0; j--) { if (m0 && list[j].all.indexOf(m0) >= 0) { last = j; break; } }
-  if (last < 0) {
-    var rows = main.querySelectorAll('[role="row"]').length, ids = main.querySelectorAll('[data-id]').length, sel = main.querySelectorAll('.selectable-text').length;
-    return JSON.stringify({ key: d.key, ok: false, error: 'SEM_MENSAGEM_SEMANAL:pre=' + cs.length + ',rows=' + rows + ',ids=' + ids + ',sel=' + sel + ':' + list.slice(-2).map(function (x) { return x.dir + '>' + x.all.slice(0, 40); }).join('|') });
-  }
-  var res = list.slice(last + 1).filter(function (x) { return x.text; }).map(function (x) { return { dir: x.dir, who: x.who, at: x.at, text: x.text }; });
-  return JSON.stringify({ key: d.key, ok: true, msgs: res });
+  var S = window.__blw;
+  if (!S || S.key !== d.key) return JSON.stringify({ key: d.key, ok: false, error: 'SEM_COLETA' });
+  var last = -1;
+  for (var j = S.items.length - 1; j >= 0; j--) if (S.items[j].mark) { last = j; break; }
+  if (last < 0 && !S.items.length) return JSON.stringify({ key: d.key, ok: false, error: 'SEM_MENSAGENS' });
+  var res = S.items.slice(last + 1).filter(function (x) { return x.text; }).map(function (x) { return { dir: x.dir, who: x.who, at: x.at, text: x.text }; });
+  return JSON.stringify({ key: d.key, ok: true, partial: last < 0, msgs: res });
 }
