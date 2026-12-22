@@ -73,7 +73,10 @@ var QUICK={
   {en:'Where did I stop?',pt:'Onde parei?',es:'¿Dónde me quedé?'},
   {en:'Next lesson',pt:'Minha próxima aula',es:'Mi próxima clase'},
   {en:'Payments',pt:'Pagamentos',es:'Pagos'},
-  {en:'My exam',pt:'Minha prova',es:'Mi examen'}
+  {en:'My exam',pt:'Minha prova',es:'Mi examen'},
+  {en:'When is the school break?',pt:'Quando é o recesso?',es:'¿Cuándo es el receso?'},
+  {en:'How do I pay the monthly fee?',pt:'Como pago a mensalidade?',es:'¿Cómo pago la mensualidad?'},
+  {en:'How do I reschedule a lesson?',pt:'Como remarco uma aula?',es:'¿Cómo cambio una clase?'}
  ],
  warmup:[
   {en:'Start 3-question warm-up',pt:'Começar aquecimento de 3 perguntas',es:'Empezar calentamiento de 3 preguntas'}
@@ -165,7 +168,7 @@ function loadEscola(){
     if(fresh){try{localStorage.setItem('leo-seen-team',JSON.stringify(seen.slice(-60)));}catch(e){}jump(tx('yay'));}},function(){});}
 function loadVip(){var m=mode;sb.functions.invoke('leo-chat',{body:{action:'history',mode:m}}).then(function(h){var xs=h&&h.data&&h.data.items;if(mode!==m)return;
   clearChat();(xs||[]).forEach(function(x){if(x.role==='user')add('me',x.content||'');else add('leo',x.content||'',FACE.vip);});scrollChat();},function(){});}
-function drawQuick(){var q=$('quick');if(!q)return;var base=(QUICK[mode]||[]).slice(),pq=(pedFocus&&pedFocus.hasMemory)?PED_QUICK[mode]:null;if(pq){if(mode==='warmup')base.push(pq);else base.unshift(pq);}q.innerHTML='';var acts=(mode==='escola'&&window.LeoActs)?LeoActs.chips():[];acts.forEach(function(a){var b=document.createElement('button');b.type='button';b.className='qchip qact';b.textContent=a.label;b.onclick=function(){if(!busy)a.run();};q.appendChild(b);});if(!base.length&&!acts.length){q.hidden=true;return;}q.hidden=false;base.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);};q.appendChild(b);});}
+function drawQuick(){var q=$('quick');if(!q)return;q.classList.toggle('wrap',mode==='escola');var base=(QUICK[mode]||[]).slice(),pq=(pedFocus&&pedFocus.hasMemory)?PED_QUICK[mode]:null;if(pq){if(mode==='warmup')base.push(pq);else base.unshift(pq);}q.innerHTML='';var acts=(mode==='escola'&&window.LeoActs)?LeoActs.chips():[];acts.forEach(function(a){var b=document.createElement('button');b.type='button';b.className='qchip qact';b.textContent=a.label;b.onclick=function(){if(!busy)a.run();};q.appendChild(b);});if(!base.length&&!acts.length){q.hidden=true;return;}q.hidden=false;base.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);};q.appendChild(b);});}
 function updatePoseTag(){var pt=$('poseTag');if(pt&&mode)pt.textContent=tx('modeLbl')+L(modeObj(mode)[1]);}
 function applyChrome(){
   LG=getLang();

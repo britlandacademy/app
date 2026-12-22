@@ -1,7 +1,7 @@
 <!doctype html>
 <html translate="no" lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><style>@view-transition{navigation:auto}html.fx-off::view-transition-old(root),html.fx-off::view-transition-new(root){animation:none!important}</style>
 <meta name="google" content="notranslate">
 <title>Painel do professor · Britland Academy</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Britland Academy · Painel do professor"><meta property="og:description" content="Área do professor da Britland Academy."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/admin.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Painel do professor"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Painel do professor"><meta name="twitter:description" content="Área do professor da Britland Academy."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-admin.jpg"><meta name="description" content="Área do professor da Britland Academy."><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1733"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Britland"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="js/prime.js" charset="utf-8" defer></script><script src="js/pwa.js" defer></script>
@@ -254,6 +254,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <section class="sc on" id="s-home" aria-label="Início">
   <button type="button" class="tp-alert" id="tpAlert" data-noi18n="1" hidden></button>
   <div id="tpAv" class="tp-av" data-noi18n="1" hidden></div>
+  <div id="tpFaq" data-noi18n="1" hidden></div>
   <div class="hm-tabs" id="hmTabs" role="tablist" aria-label="Início" data-noi18n="1">
     <button type="button" role="tab" data-p="sala" id="hmT-sala">Sala de aula</button>
     <button type="button" role="tab" data-p="pend" id="hmT-pend">Pendências<span class="hm-n" id="hmN" hidden></span></button>
@@ -425,13 +426,13 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/x-replies-admin.js" charset="utf-8"></script>
 <script src="js/tarja.js" charset="utf-8"></script>
 <script src="js/social.js" charset="utf-8"></script>
-<script src="js/tipsadmin.js" charset="utf-8"></script><script src="js/leoadmin.js" charset="utf-8"></script><script src="js/noticesadmin.js" charset="utf-8"></script>
+<script src="js/tipsadmin.js" charset="utf-8"></script><script src="js/faqrev.js" charset="utf-8"></script><script src="js/leoadmin.js" charset="utf-8"></script><script src="js/noticesadmin.js" charset="utf-8"></script>
 <script src="js/plans.js" charset="utf-8"></script>
 <script src="espanol/js/plans-es.js" charset="utf-8"></script>
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
 <script src="js/agenda.js" charset="utf-8"></script>
-<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
   Gate.sb=BL_UNIFY.wrap(Gate.sb);
@@ -946,7 +947,7 @@ function blRenderPagPane(p,host){
       fBtn.disabled=true;fMsg.textContent='Salvando…';fMsg.className='msg';
       const dt=fDue.value||tod;
       const ins=await sb.from('charges').insert({sub_id:s0.id,due_date:dt,amount:amt,currency:s0.currency||'BRL',paid_on:dt});
-      if(ins.error){fBtn.disabled=false;fMsg.textContent='Erro: '+ins.error.message;fMsg.className='msg bad';return;}
+      if(ins.error){fBtn.disabled=false;const neg=ins.error.code==='42501';fMsg.textContent=neg?'O pagamento não foi salvo: você não está na conta de professor.':'Erro: '+ins.error.message;fMsg.className='msg bad';if(neg&&window.BLAcct)BLAcct.check();return;}
       blRenderPagPane(p,host);
     };
     chBand.append(el('div',{style:'padding:9px 14px;background:rgba(255,253,247,.75);border-bottom:1px solid #d7ccb4;display:flex;flex-wrap:wrap;gap:8px;align-items:center'},fDue,fAmt,fBtn,fMsg));
@@ -1015,6 +1016,27 @@ function blStuHistoryStages(uid){
   CERTS.forEach(x=>{if(x.user_id===uid&&!x.revoked)set.add(x.stage);});
   return [...set].sort((a,b)=>a-b);
 }
+/* teacher comment of one stage: shown to the student in blue pen on the back of their record (rpc my_ficha) */
+function blStageComment(p,st,crs,stgName){
+  const box=el('div',{style:'border:1px dashed #bfb398;padding:10px 12px;margin-bottom:12px'},el('span',{class:'ficha-name-label'},'Comentário do professor · '+stgName+' '+st));
+  const body=el('div',{},el('span',{style:'font-size:.85rem;color:#6c6251'},'Carregando…'));box.append(body);
+  const link=(t,f)=>el('button',{type:'button',class:'mini-act',style:'margin-top:6px',onclick:f},t);
+  let cur='';
+  const show=()=>{body.textContent='';
+    if(cur)body.append(el('div',{style:"font:600 1.35rem/1.15 Caveat,cursive;color:#1f3b9c;white-space:pre-wrap"},cur));
+    body.append(link(cur?'Editar comentário':'+ Escrever comentário',edit));};
+  const edit=()=>{body.textContent='';
+    const ta=el('textarea',{rows:'3',maxlength:'400','aria-label':'Comentário do professor',style:'width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfc4aa;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;background:#fff;color:#222'});ta.value=cur;
+    const msg=el('span',{style:'font-size:.82rem;color:#b3202a;margin-left:8px'});
+    const save=el('button',{type:'button',class:'mini-act',onclick:async()=>{const v=ta.value.trim();save.disabled=true;
+      const q=v?await sb.from('stage_comments').upsert({user_id:p.id,course:crs,stage:st,comment:v,updated_at:new Date().toISOString()},{onConflict:'user_id,course,stage'})
+               :await sb.from('stage_comments').delete().eq('user_id',p.id).eq('course',crs).eq('stage',st);
+      save.disabled=false;if(q.error){msg.textContent='Não salvou. Tente de novo.';return;}cur=v;show();}},'Salvar');
+    body.append(ta,save,link('Cancelar',show),msg);ta.focus();};
+  sb.from('stage_comments').select('comment').eq('user_id',p.id).eq('course',crs).eq('stage',st).maybeSingle().then(r=>{
+    if(r.error){body.textContent='Não consegui ler o comentário.';return;}cur=(r.data&&r.data.comment)||'';show();});
+  return box;
+}
 function blPopulateBackFace(p,st,backEl){
   backEl.textContent='';
   const crs=crsOf(p),stgName=SW(crs),reg=String(PROFILES.filter(x=>x.status!=='pending'&&!x.is_admin).findIndex(x=>x.id===p.id)+1).padStart(4,'0');
@@ -1038,6 +1060,7 @@ function blPopulateBackFace(p,st,backEl){
     });
     backEl.append(bar);
   }
+  backEl.append(blStageComment(p,st,crs,stgName));
 
   const hd=el('div',{class:'bl-dhead',style:'padding-bottom:10px;margin-bottom:12px'});
   const edTag=res&&res.edition?' ('+(res.edition==='2nd'?'2ª ed.':'3ª ed.')+')':'';
@@ -2711,6 +2734,7 @@ function loadNext(){
 }
 function loadLeoCount(){return (sb.course?sb.course('en'):sb).from('faq_questions').select('id',{count:'exact',head:true}).eq('kind','professor').eq('status','aberta').then(r=>{LEO_OPEN=r.error?0:(r.count||0);renderHome();}).catch(()=>{});}
 function loadHomeExtras(){
+  if(window.FaqReview)FaqReview.mount($('tpFaq'),{sb:sb});
   const today=new Date().toISOString().slice(0,10);
   sb.from('charges').select('id',{count:'exact',head:true}).is('paid_on',null).lt('due_date',today).then(r=>{OVERDUE=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
   sb.from('lesson_requests').select('id',{count:'exact',head:true}).eq('status','pending').neq('kind','cancel').gte('created_at',new Date(Date.now()-864e5).toISOString()).then(r=>{LREQ=r.error?null:(r.count||0);renderHome();}).catch(()=>{});

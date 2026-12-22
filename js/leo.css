@@ -239,3 +239,6 @@ html:not([data-theme="light"]) .lback{background:var(--chip);border-color:var(--
 .qchip.qact{border-color:var(--accent)}
 /* v3.3.1: letras maiores no chat (option B, +20%) */
 .msg{font-size:1.1rem;line-height:1.45}.balloon{font-size:1.07rem;line-height:1.42}.qchip,.lact{font-size:.94rem}.lbox-foot textarea{font-size:1.1rem}
+
+/* school questions: quick pills wrap */
+.quick-bar.wrap{flex-wrap:wrap;max-height:36vh;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}.quick-bar.wrap .qchip{font-size:.82rem;min-height:34px;padding:4px 10px}

@@ -5,7 +5,7 @@
    (nao usa sessionStorage: alguns navegadores/PWAs zeram a cada pagina e o jogo "voltava" para Lesson Checks) */
 try{var __n=Date.now(),__s=+localStorage.getItem('bl-seen')||0;if(!__s||__n-__s>30*60e3)localStorage.setItem('bl-game','0');localStorage.setItem('bl-seen',String(__n));
   var __t=function(){try{localStorage.setItem('bl-seen',String(Date.now()));}catch(e){}};setInterval(__t,60000);addEventListener('pagehide',__t);document.addEventListener('visibilitychange',__t);}catch(e){}
-window.BL_VERSION='3.8.1';
+window.BL_VERSION='3.9.0';
 try{document.documentElement.setAttribute('translate','no');document.documentElement.classList.add('notranslate');}catch(e){} /* the app has its own language menu: the browser must not translate the page (it turned the school name into Gra-Bretanha Academia and would translate the test questions) */
 /* leaving Game Mode: the empty platform stays over the page (and the loading screen) until the normal home is ready */
 try{var __o=localStorage.getItem('bl-tfx')||'';if(/^out:\d+$/.test(__o)){localStorage.removeItem('bl-tfx');if(Date.now()-(+__o.slice(4))<20000){
@@ -39,6 +39,7 @@ window.addEventListener('error',function(e){
 window.addEventListener('unhandledrejection',function(e){
   var r=e.reason,m=r&&(r.message||r.toString&&r.toString())||'rejection';
   if(/AbortError|NotAllowedError|play\(\)/.test(m+(r&&r.name||'')))return;
+  if(/view ?transition|^transition was (aborted|skipped)/i.test(m))return;   // o navegador desistiu so da animacao entre paginas; a pagina abre normalmente
   report('JS',m);
 });
 if(window.fetch){var of=window.fetch;window.fetch=function(u,o){

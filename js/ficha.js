@@ -18,7 +18,8 @@ var TX={
  fullName:["Student's full name",'Nome completo do aluno','Nombre completo del alumno'],
  stage:['Stage','Stage','Etapa'],lesson:['Lesson','Lição','Lección'],tz:['Time zone','Fuso horário','Huso horario'],
  photo:['Change photo','Trocar foto','Cambiar foto'],
- tData:['Data','Dados','Datos'],tPay:['Payments','Pagamentos','Pagos'],tSet:['Settings','Configurações','Ajustes'],
+ calT:['My lessons in my calendar','Minhas aulas no calendário','Mis clases en el calendario'],calTx:['Lessons show up there by themselves.','As aulas aparecem lá sozinhas.','Las clases aparecen allí solas.'],calDone:['Confirm in your calendar app.','Confirme no app de calendário.','Confirma en tu calendario.'],calFail:['Something went wrong. Try again.','Algo deu errado. Tente de novo.','Algo salió mal. Inténtalo de nuevo.'],
+tData:['Data','Dados','Datos'],tPay:['Payments','Pagamentos','Pagos'],tSet:['Settings','Configurações','Ajustes'],
  tHist:['History','Histórico','Historial'],tOver:['Overview','Visão geral','Resumen'],tJour:['Journey','Jornada','Trayectoria'],tMis:['Mistakes','Erros','Errores'],
  curStage:['Current stage','Stage atual','Etapa actual'],makeup:['Make-up lessons','Aulas a repor','Clases por recuperar'],book:['Book in the Schedule','Marcar na Agenda','Reservar en la Agenda'],
  streak:['Streak','Ofensiva','Racha'],day:['day','dia','día'],days:['days','dias','días'],keep:['Keep it going','Continue assim','Sigue así'],
@@ -178,6 +179,18 @@ function paintData(){
   box.innerHTML=h;
 }
 function ck(group,val,label,on,radio){return '<button type="button" role="'+(radio?'radio':'checkbox')+'" aria-checked="'+(!!on)+'" data-g="'+group+'" data-v="'+val+'"><span class="box">'+(on?IC.tick:'')+'</span>'+esc(label)+'</button>';}
+/* same subscription feed as the calendar card shown after booking (js/agenda.js) */
+var CAL={google:'Google',apple:'Apple',outlook:'Outlook'},FEED='https://isrvmwebubjcvzxkorpf.supabase.co/functions/v1/cal-feed?t=';
+function calK(){try{return localStorage.getItem('bl-cal-sub')==='1'?localStorage.getItem('bl-cal'):'';}catch(e){return '';}}
+function subCal(k){
+  var msg=$('fz-calmsg');function fail(){if(msg)msg.textContent=t('calFail');}
+  S.sb.rpc('my_cal_feed').then(function(r){var tk=r&&r.data;if(!tk)return fail();
+    var h=FEED+tk,w=h.replace(/^https:/,'webcal:');
+    var u=k==='google'?'https://calendar.google.com/calendar/r?cid='+encodeURIComponent(w):k==='outlook'?'https://outlook.live.com/calendar/0/addfromweb?url='+encodeURIComponent(h)+'&name=Britland%20Academy':w;
+    try{localStorage.setItem('bl-cal-sub','1');localStorage.setItem('bl-cal',k);}catch(e){}
+    if(k==='apple'||!window.open(u,'_blank','noopener'))location.href=u;
+    if(msg)msg.textContent=t('calDone');},fail);
+}
 function paintSet(drawn){
   var box=$('fz-set');if(!box)return;var me=S.me,th=Gate.theme?Gate.theme():'auto',sz=Gate.sizeIdx?Gate.sizeIdx():1,L=lg();
   var fxOn=window.BLFX?BLFX.on():true,rk=me.show_in_ranking!==false;
@@ -187,9 +200,11 @@ function paintSet(drawn){
    '<div class="fz-sec"><h3>'+esc(t('size'))+'</h3><div class="fz-ck" role="radiogroup" aria-label="'+esc(t('size'))+'">'+ck('size','0',t('sS'),sz===0,1)+ck('size','1',t('sM'),sz===1,1)+ck('size','2',t('sL'),sz===2,1)+ck('size','3',t('sX'),sz>=3,1)+'</div></div>'+
    (window.I18N&&I18N.setUi?'<div class="fz-sec"><h3>'+esc(t('lang'))+'</h3><div class="fz-ck" role="radiogroup" aria-label="'+esc(t('lang'))+'">'+langs.map(function(x){return ck('lang',x[0],x[1],L===x[0],1);}).join('')+'</div></div>':'')+
    '<div class="fz-sec"><h3>'+esc(t('priv'))+'</h3><div class="fz-ck">'+ck('rank','1',t('rank'),rk)+ck('fx','1',t('fx'),fxOn)+'</div></div>'+
+   (ES?'':'<div class="fz-sec"><h3>'+esc(t('calT'))+'</h3><div class="fz-fld">'+esc(t('calTx'))+'<div class="fz-cal">'+['google','apple','outlook'].map(function(k){return '<button type="button" data-cal="'+k+'" aria-pressed="'+(calK()===k)+'">'+CAL[k]+'</button>';}).join('')+'</div><small id="fz-calmsg" role="status"></small></div></div>')+
    '<div class="fz-sec"><h3>'+esc(t('tzSec'))+'</h3><div class="fz-fld r"><span>'+esc(t('tzUse'))+'</span><b>'+esc(me.tz||'—')+'</b></div></div>'+
    '<div class="fz-sec"><h3>'+esc(t('acc'))+'</h3><div class="fz-fld r"><span>'+esc(t('email'))+'</span><b style="overflow-wrap:anywhere">'+esc(me.email||'')+'</b></div></div>'+
    (me.is_test&&!ES?'<div class="fz-sec"><h3>'+esc(t('test'))+'</h3><button type="button" class="fz-mini gold" style="margin:11px" data-act="remeet">'+esc(t('remeet'))+'</button></div>':'');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-cal]'),function(b){b.onclick=function(){subCal(b.getAttribute('data-cal'));};});
   if(drawn){var b=box.querySelector('[data-g="'+drawn[0]+'"][data-v="'+drawn[1]+'"] .box svg');if(b)b.classList.add('drawn');}
 }
 function paintHist(){

@@ -274,9 +274,12 @@ function initCompanion(){
   var idleT=null,toastT=null,aTimers=[];
   var vw=window.innerWidth,vh=window.innerHeight,cachedAn=null,cachedBH=185,cachedTW=200,cachedTH=44,lastOy='';
   function dskSc(){return vw>=768?1.30:1;}
+  /* student's own size of the floating Leo: pinch starting on him (phone) or Ctrl + wheel over him (computer) */
+  var UK='bl-leof-k',UMIN=.8,UMAX=1.7,userK=1;try{var _k=parseFloat(localStorage.getItem(UK));if(_k>=UMIN&&_k<=UMAX)userK=_k;}catch(e){}
+  function grow(){return Math.max(0,userK-1)*62*dskSc();}
   var restPos=function(){
     var rb=vw>=768?158:128,bb=vw>=768?170:142;
-    return{x:Math.max(12,vw-rb),y:Math.max(84,vh-bb)};
+    return{x:Math.max(12,vw-rb-grow()),y:Math.max(84,vh-bb-grow())};
   };
   var anchorPos=function(){
     if(!st.bell)return{x:vw-96,y:16};
@@ -292,7 +295,7 @@ function initCompanion(){
   function clrT(){aTimers.forEach(clearTimeout);aTimers=[];}
   function clamp(x,y){
     var m=vw>=768?24:4,rb=vw>=768?148:120,bb=vw>=768?158:128;
-    return{x:Math.max(m,Math.min(vw-rb,x)),y:Math.max(44,Math.min(vh-bb,y))};
+    var g=grow();return{x:Math.max(m+g,Math.min(vw-rb-g,x)),y:Math.max(44+g,Math.min(vh-bb-g,y))};
   }
 
   function startLoop(){if(rafId)return;lastF=performance.now();rafId=requestAnimationFrame(tick);}
@@ -366,7 +369,7 @@ function initCompanion(){
       rotY=dragging?fSign*(1-mag)*46:0;
       effSx=sx*fSign*mag;
     }
-    var fSc=sc*dskSc();
+    var fSc=sc*dskSc()*userK;
     wrap.style.transform='translate3d('+curX.toFixed(1)+'px,'+curY.toFixed(1)+'px,0) scale('+fSc.toFixed(3)+')';
     if(oy!==lastOy){lastOy=oy;rig.style.transformOrigin='50% '+oy;}
     rig.style.transform='perspective(520px) translate3d(0,'+dy.toFixed(1)+'px,0) rotate('+rot.toFixed(2)+'deg) rotateY('+rotY.toFixed(1)+'deg) scale('+effSx.toFixed(4)+','+sy.toFixed(4)+')';
@@ -610,14 +613,32 @@ function initCompanion(){
 
   // Pointer Drag + Directional Flip + Upward Fling-to-Sleep + Jump-Landing
   var pDown=false,sPX=0,sPY=0,sLX=0,sLY=0,samples=[];
+  /* pinch: first finger on Leo, second one anywhere. It never counts as a drag */
+  var pid=null,pts={},pin=null;
+  function setK(v){userK=Math.min(UMAX,Math.max(UMIN,v));try{localStorage.setItem(UK,String(userK));}catch(e){}var p=clamp(tgtX,tgtY);tgtX=p.x;tgtY=p.y;}
+  function gap(){var a=pts[pin.a],b=pts[pin.b];return Math.hypot(a.x-b.x,a.y-b.y)||1;}
+  document.addEventListener('pointerdown',function(e){
+    if(!pDown||pin||trans||e.pointerType!=='touch'||e.pointerId===pid)return;
+    if(dragging){dragging=false;wrap.classList.remove('dragging');hint.classList.remove('show');tgtX=sLX;tgtY=sLY;setPose('c-wave');setMotion('idle');}
+    pts[e.pointerId]={x:e.clientX,y:e.clientY};pin={a:pid,b:e.pointerId,k0:userK};pin.d0=gap();
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!pin||!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};setK(pin.k0*gap()/pin.d0);
+  },true);
+  function endPinch(e){if(!pin||(e.pointerId!==pin.a&&e.pointerId!==pin.b))return;pin=null;pts={};pDown=false;}
+  document.addEventListener('pointerup',endPinch,true);
+  document.addEventListener('pointercancel',endPinch,true);
+  document.addEventListener('touchmove',function(e){if(pin&&e.cancelable)e.preventDefault();},{passive:false});
+  ['gesturestart','gesturechange'].forEach(function(n){document.addEventListener(n,function(e){if(pDown||pin)e.preventDefault();},{passive:false});});
+  wrap.addEventListener('wheel',function(e){if(!e.ctrlKey)return;e.preventDefault();setK(userK*Math.exp(-e.deltaY/300));},{passive:false});
   wrap.addEventListener('pointerdown',function(e){
-    if(trans)return;pDown=true;dragging=false;sPX=e.clientX;sPY=e.clientY;sLX=tgtX;sLY=tgtY;
+    if(trans||pin)return;pid=e.pointerId;pts={};pts[pid]={x:e.clientX,y:e.clientY};pDown=true;dragging=false;sPX=e.clientX;sPY=e.clientY;sLX=tgtX;sLY=tgtY;
     cachedAn=anchorPos();samples=[{x:e.clientX,y:e.clientY,t:performance.now()}];try{wrap.setPointerCapture(e.pointerId);}catch(er){}
   });
   wrap.addEventListener('pointermove',function(e){
-    if(!pDown)return;var dx=e.clientX-sPX,dy=e.clientY-sPY,now=performance.now();
+    if(!pDown||pin||e.pointerId!==pid)return;var dx=e.clientX-sPX,dy=e.clientY-sPY,now=performance.now();
     samples.push({x:e.clientX,y:e.clientY,t:now});while(samples.length>2&&now-samples[0].t>120)samples.shift();
-    if(!dragging&&Math.hypot(dx,dy)>6){
+    if(!dragging&&Math.hypot(dx,dy)>(e.pointerType==='touch'?12:6)){
       dragging=true;clrT();sleeping=false;wrap.classList.add('dragging');hint.classList.add('show');
       toggleBubble(false,true);hideToast();setPose('c-drag');setMotion('drag');
     }
@@ -634,7 +655,7 @@ function initCompanion(){
   }
   wrap.addEventListener('pointercancel',function(){if(!pDown)return;pDown=false;dragging=false;wrap.classList.remove('dragging');hint.classList.remove('show');setPose('c-wave');setMotion('idle');});
   wrap.addEventListener('pointerup',function(e){
-    if(!pDown)return;pDown=false;try{wrap.releasePointerCapture(e.pointerId);}catch(er){}
+    if(!pDown||e.pointerId!==pid)return;pDown=false;try{wrap.releasePointerCapture(e.pointerId);}catch(er){}
     if(dragging){
       dragging=false;wrap.classList.remove('dragging');hint.classList.remove('show');
       if(thrownUp(e)){dismiss();}
@@ -655,7 +676,7 @@ function initCompanion(){
   /* v3.0.3: Esquiva inteligente de botões/inputs + recolhimento com teclado virtual + reações silenciosas em exercícios */
   var UI_SEL='button,a[href],input:not([type=hidden]),textarea,select,[role="button"],label.opt,.chip,.cho,.mpill,.qchip,.lbox-foot,.dz-foot';
   function isLeoNode(el){return !!(el&&el.closest&&(el.closest('.lf-wrap')||el.closest('.lf-bub')||el.closest('.lf-toast')||el.closest('.n-bell')));}
-  function leoDims(){var k=dskSc();return{w:116*k,h:124*k};}
+  function leoDims(){var k=dskSc()*userK;return{w:116*k,h:124*k};}
   function getObstacles(){
     var list=document.querySelectorAll(UI_SEL),res=[];
     for(var i=0;i<list.length;i++){
@@ -711,7 +732,7 @@ function initCompanion(){
   var dodgeT=0;
   function schedDodge(ax,ay){clearTimeout(dodgeT);dodgeT=setTimeout(function(){dodgeUI(ax,ay,false);},40);}
   document.addEventListener('pointerdown',function(e){
-    if(!vis||dragging||trans||isLeoNode(e.target))return;
+    if(!vis||dragging||pin||trans||isLeoNode(e.target))return;
     if(e.target&&e.target.closest&&e.target.closest(UI_SEL)){
       if(bOpen)toggleBubble(false,true);
       schedDodge(e.clientX,e.clientY);

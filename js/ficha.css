@@ -110,3 +110,5 @@ html.gx-lite .fz-ck .box svg,html.fx-off .fz-ck .box svg{animation:none!importan
  .fz-nmr h2{font-size:1.12rem!important}
  .fz-ck{grid-template-columns:minmax(0,1fr)}
 }
+
+.fz .fz-cal{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px}.fz .fz-cal button{border-radius:999px!important;border:2px solid var(--fz-pri)!important;background:transparent!important;color:var(--fz-pri)!important;font:700 .85rem var(--font-body,'FreeSet',Arial,sans-serif)!important;padding:8px 16px!important;min-height:40px!important}.fz .fz-cal button[aria-pressed=true]{background:var(--fz-pri)!important;color:#fff!important}

@@ -218,11 +218,34 @@
     if (/resposta vazia|MAX_TOKENS|SAFETY|bad-shape|json/i.test(msg)) return { k: 'empty', t: 'Resposta vazia ou cortada', sig: 'A IA respondeu, mas sem texto útil (cortado no meio ou bloqueado).', fazer: 'Tentar de novo. Se repetir no mesmo recurso, me avise.', g: 'med' };
     return { k: 'other', t: 'Falha nova da IA', sig: msg.slice(0, 200) || 'Sem mensagem.', fazer: 'Copiar a mensagem e me enviar; eu acrescento a explicação.', g: 'med' };
   }
+  /* share of Leo's school questions answered without AI, last 4 weeks (Monday to Sunday) */
+  function freeCard() {
+    var el = X.el, body = el('div', {}, el('p', { class: 'hint' }, 'Carregando…'));
+    var mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - 21);
+    var db = X.sb.course ? X.sb.course('en') : X.sb;
+    db.from('faq_questions').select('created_at,via,kind').gte('created_at', mon.toISOString()).neq('kind', 'acao').limit(5000).then(function (r) {
+      body.textContent = '';
+      if (r.error) { body.append(el('p', { class: 'hint' }, 'Não consegui ler as perguntas.')); return; }
+      var wk = [0, 1, 2, 3].map(function (i) { var d = new Date(mon); d.setDate(d.getDate() + 7 * i); return { d: d, n: 0, f: 0 }; });
+      (r.data || []).forEach(function (q) { var t = new Date(q.created_at); for (var i = 3; i >= 0; i--) if (t >= wk[i].d) { wk[i].n++; if (q.via) wk[i].f++; break; } });
+      var row = el('div', { style: 'display:flex;gap:14px;align-items:flex-end;margin-top:6px' });
+      wk.forEach(function (w) {
+        var p = w.n ? Math.round(100 * w.f / w.n) : null;
+        row.append(el('div', { style: 'flex:1;text-align:center' }, el('b', {}, p === null ? '—' : p + '%'),
+          el('div', { style: 'height:' + Math.max(3, (p || 0) * 1.4) + 'px;background:var(--ok);border-radius:8px 8px 0 0' }),
+          el('div', { class: 'hint' }, ('0' + w.d.getDate()).slice(-2) + '/' + ('0' + (w.d.getMonth() + 1)).slice(-2)),
+          el('div', { class: 'hint' }, w.f + ' de ' + w.n)));
+      });
+      body.append(row);
+    });
+    return card('Perguntas ao Leo sem IA, por semana', body);
+  }
+
   function ia() {
     var el = X.el, now = Date.now(), A = D.ai;
     if (A === null || A === undefined) return [card('Saúde da IA', note('Não consegui ler o registro de falhas da IA (rode ai_errors_setup.sql).'))];
     var a24 = A.filter(function (e) { return now - new Date(e.created_at).getTime() < DAY; }), a7 = A.filter(function (e) { return now - new Date(e.created_at).getTime() < 7 * DAY; });
-    var out = [card('Saúde da IA', [el('div', { class: 'kpr', style: 'grid-template-columns:repeat(2,1fr)' }, [['Falhas 24 h', a24.length, a24.length > 0], ['Falhas 7 dias', a7.length, false]].map(function (i) { return el('div', {}, el('small', {}, i[0]), el('b', i[2] ? { style: 'color:var(--bad)' } : {}, String(i[1]))); })), note('Quando o modelo principal falha, o app tenta de novo e passa para o modelo reserva. Aqui aparecem só as vezes em que os dois falharam.')])];
+    var out = [freeCard(), card('Saúde da IA', [el('div', { class: 'kpr', style: 'grid-template-columns:repeat(2,1fr)' }, [['Falhas 24 h', a24.length, a24.length > 0], ['Falhas 7 dias', a7.length, false]].map(function (i) { return el('div', {}, el('small', {}, i[0]), el('b', i[2] ? { style: 'color:var(--bad)' } : {}, String(i[1]))); })), note('Quando o modelo principal falha, o app tenta de novo e passa para o modelo reserva. Aqui aparecem só as vezes em que os dois falharam.')])];
     var rows = [];
     AIFN.forEach(function (f) {
       ['en', 'es'].forEach(function (src) {

@@ -29,3 +29,21 @@ body.bl-mg .bl-sec-nav,body.bl-gm .bl-sec-nav,html.bl-exam .bl-sec-nav{display:n
 }
 .bl-sec-btn.primary{background:#0b1733;border-color:#0b1733;color:#fff}
 .bl-sec-btn:disabled{opacity:.42;cursor:default}
+
+/* computador: todas as secoes lado a lado */
+.bl-card-tabs[hidden],.bl-sec-nav[hidden],.bl-all-bar[hidden]{display:none!important}
+body.bl-mg .bl-all-bar,body.bl-gm .bl-all-bar,html.bl-exam .bl-all-bar{display:none!important}
+@media (min-width:1024px){
+  .wrap:has(.grid.bl-all){max-width:1840px}
+  .grid.bl-all{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid.bl-all .card h2{font-size:1.2rem}
+}
+@media (min-width:1280px){.grid.bl-all[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1400px){.grid.bl-all[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.bl-all[data-n="4"] .pk{grid-template-columns:minmax(0,1fr)}}
+.bl-all-bar{
+  position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:18px;margin:16px 0;padding:12px 16px;
+  background:var(--card,#12224d);border:1px solid var(--accent,#c9a23a);border-radius:14px;color:var(--ink,#fff);box-shadow:0 -6px 20px rgba(0,0,0,.25);
+}
+.bl-all-bar b{font-size:.98rem;white-space:nowrap}
+.bl-all-bar span{font-size:.88rem;opacity:.85}
+.bl-all-bar .btn{margin-left:auto;border-radius:999px;white-space:nowrap}

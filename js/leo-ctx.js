@@ -1,4 +1,4 @@
-/* Britland Academy v3.0.7u: 1 secao por vez (Exercises/Workbook) + contexto para o Leo da barra azul */
+/* Britland Academy: no celular 1 secao por vez, no computador todas lado a lado com Check all (Exercises/Workbook) + contexto para o Leo da barra azul */
 (function(){
 'use strict';
 if(document.documentElement.classList.contains('bl-exam')) return;
@@ -238,6 +238,60 @@ function enhanceGrid(grid){
   nav.append(info, navBtns);
   grid.parentElement.insertBefore(nav, grid.nextSibling);
 
+  /* computador: todas as secoes na tela + barra com "Check all" */
+  var mq = window.matchMedia('(min-width:1024px)');
+  var bar = document.createElement('div');
+  bar.className = 'bl-all-bar';
+  var barInfo = document.createElement('b');
+  var barMsg = document.createElement('span');
+  barMsg.setAttribute('aria-live', 'polite');
+  var DICA = 'Faça tudo e corrija de uma vez, ou use o Check de cada seção.';
+  barMsg.textContent = DICA;
+  var barBtn = document.createElement('button');
+  barBtn.type = 'button';
+  barBtn.className = 'btn primary';
+  barBtn.textContent = 'Check all';
+  bar.append(barInfo, barMsg, barBtn);
+  grid.parentElement.insertBefore(bar, nav.nextSibling);
+  function cardsNow(){ return Array.prototype.slice.call(grid.children).filter(function(el){ return el.classList.contains('card'); }); }
+  function subBtn(c){ return c.querySelector('button[type="submit"]'); }
+  function checked(c){ var b = subBtn(c); return !b || b.disabled; }
+  function answered(c){
+    if(c.querySelector('.area .chip,.tok.on,.cho.on,.pk button.on,.wd.x,input[type="radio"]:checked')) return true;
+    return Array.prototype.some.call(c.querySelectorAll('input.txt,textarea,select'), function(i){ return i.value.trim() !== ''; });
+  }
+  barBtn.addEventListener('click', function(){
+    var blank = [], redo = null;
+    cardsNow().forEach(function(c){
+      if(checked(c)) return;
+      if(!answered(c)){ blank.push(c); return; }
+      c.requestSubmit();
+      if(!checked(c) && !redo) redo = c;
+    });
+    if(redo) barMsg.textContent = 'Confira os avisos e toque em Check all de novo.';
+    else if(blank.length) barMsg.textContent = 'Ainda falta responder: ' + blank.map(function(c){ var l = c.querySelector('.lab'); return l ? cleanText(l.textContent).split('·')[0].trim() : ''; }).filter(Boolean).join(', ') + '.';
+    else barMsg.textContent = 'Tudo corrigido. Veja as respostas em cada seção.';
+    var go = redo || blank[0];
+    if(go) go.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    syncGrid();
+  });
+  function syncDesk(list){
+    var desk = mq.matches;
+    if(grid.classList.contains('bl-all') !== desk) grid.classList.toggle('bl-all', desk);
+    tabs.hidden = nav.hidden = desk;
+    bar.hidden = !desk;
+    var n = String(Math.min(list.length, 4));
+    if(grid.dataset.n !== n) grid.dataset.n = n;
+    if(!desk) return false;
+    list.forEach(function(c){ c.setAttribute('data-bl-card-hidden', '0'); });
+    var done = list.filter(checked).length, t = done + ' of ' + list.length + ' sections checked';
+    if(bar.dataset.t !== t){ bar.dataset.t = t; barInfo.textContent = t; }
+    barBtn.disabled = done === list.length;
+    if(done < list.length && /^Tudo/.test(barMsg.textContent)) barMsg.textContent = DICA;
+    return true;
+  }
+  if(mq.addEventListener) mq.addEventListener('change', function(){ syncGrid(); });
+
   function goTo(idx, scrollTop){
     var list = Array.prototype.slice.call(grid.children).filter(function(el){ return el.classList.contains('card'); });
     if(!list.length) return;
@@ -259,6 +313,7 @@ function enhanceGrid(grid){
     var list = Array.prototype.slice.call(grid.children).filter(function(el){ return el.classList.contains('card'); });
     if(!list.length) return;
     if(curC >= list.length) curC = 0;
+    if(syncDesk(list)) return;
     tabs.textContent = '';
     list.forEach(function(c, i){
       c.setAttribute('data-bl-card-hidden', i === curC ? '0' : '1');

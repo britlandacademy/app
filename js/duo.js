@@ -863,7 +863,7 @@
   }
 
   function whyBtn(w,autoOpen){
-    var txt=(Array.isArray(w)?(w[ix()]||w[0]):String(w||''))||'';
+    var txt=(Array.isArray(w)?(w[ix()||(W.I18N&&W.I18N.mode==='free'&&!W.BL_COURSE?1:0)]||w[0]):String(w||''))||'';
     if(!txt)return null;
     var p=el('p','why-txt',txt);p.hidden=!autoOpen;
     var b=el('button','small why-btn',T('why'));b.type='button';b.setAttribute('aria-expanded',autoOpen?'true':'false');
@@ -1333,6 +1333,7 @@
     function doCheck(){
       if(state!=='ask')return;
       var s=steps[idx],g=s.g,r=cur.get();
+      if(!r.ok&&r.soft&&!s._soft){s._soft=1;fb.hidden=false;fb.textContent='';fb.appendChild(el('p','',r.soft));return;}   // quase certo ou resposta curta: uma segunda chance
       try{cur.lock();}catch(e){}
       if(game)markOpts(r);
       state='done';btn.disabled=false;
@@ -1340,7 +1341,7 @@
       foot.className='dz-foot '+(r.ok?'ok':'bad');
       fb.hidden=false;fb.textContent='';
       var h3=el('h3','');h3.appendChild(el('span','dz-ic',r.ok?'✓':'✕'));h3.appendChild(D.createTextNode(r.ok?T('ok'):T('bad')));fb.appendChild(h3);
-      if(!r.ok&&r.msg&&!/model answer|respuesta correcta|respuesta modelo/i.test(r.msg))fb.appendChild(el('p','',r.msg));
+      if(!r.ok&&r.msg&&!/model answer|respuesta correcta|respuesta modelo/i.test(r.msg))fb.appendChild(el('p','',W.I18N&&I18N.ptx?I18N.ptx(r.msg):r.msg));
       if(r.ok&&r.warn)fb.appendChild(el('p','',r.warn));
       if(r.model&&!r.ok){var mb0=el('p','dz-model-box');mb0.appendChild(D.createTextNode(T('model')+': '));mb0.appendChild(el('b','',r.model));fb.appendChild(mb0);}
       if(s.it.why){var wb=whyBtn(s.it.why,!r.ok);if(wb)fb.appendChild(wb);}

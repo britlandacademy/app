@@ -1,7 +1,7 @@
 <!doctype html>
 <html translate="no" lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><style>@view-transition{navigation:auto}html.fx-off::view-transition-old(root),html.fx-off::view-transition-new(root){animation:none!important}</style>
 <meta name="google" content="notranslate">
 <title>Exercises · Britland Academy</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Britland Academy"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Britland Academy · Exercícios com correção automática"><meta property="og:description" content="Pratique com exercícios corrigidos automaticamente, seguindo o método Callan."><meta property="og:url" content="https://www.britlandacademy.co.uk/app/exercises.html"><meta property="og:image" content="https://www.britlandacademy.co.uk/app/img/og/og-exercises.jpg"><meta property="og:image:secure_url" content="https://www.britlandacademy.co.uk/app/img/og/og-exercises.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Britland Academy: Exercícios com correção automática"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Britland Academy · Exercícios com correção automática"><meta name="twitter:description" content="Pratique com exercícios corrigidos automaticamente, seguindo o método Callan."><meta name="twitter:image" content="https://www.britlandacademy.co.uk/app/img/og/og-exercises.jpg"><meta name="description" content="Pratique com exercícios corrigidos automaticamente, seguindo o método Callan."><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="img/britland-shield.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1733"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Britland"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="js/pwa.js" defer></script>
@@ -191,7 +191,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="js/config.js" charset="utf-8"></script>
 <script src="js/gate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/sheet.js" charset="utf-8"></script><script src="js/motion.js" charset="utf-8"></script><script src="js/medals.js" charset="utf-8"></script><script src="js/reviews.js" charset="utf-8"></script>
 <script src="js/home2.js" charset="utf-8"></script>
-<script src="js/leo-why.js" charset="utf-8"></script><script src="js/leo-ctx.js" charset="utf-8" defer></script>
+<script src="js/exorder.js" charset="utf-8"></script><script src="js/leo-why.js" charset="utf-8"></script><script src="js/leo-ctx.js" charset="utf-8" defer></script>
 <script src="js/covers.js" charset="utf-8"></script>
 <script src="js/obra.js" charset="utf-8"></script>
 <script src="js/metro.js" charset="utf-8"></script>
@@ -205,6 +205,7 @@ const BUS=!!window.CBUS;const SLAB=n=>BUS?'Business':'Stage '+n;
 if(BUS){const gl=document.querySelector('a[href="grammar.html"]');if(gl&&gl.closest('p'))gl.closest('p').hidden=true;}
 /* ---------- data ---------- */
 const LESSONS=(window.EXLESSONS||[]).slice().sort((x,y)=>x.id-y.id);
+if(!BUS&&window.ExOrder){LESSONS.forEach(L=>{if(L.ex&&!L._so){L._so=1;L.ex=ExOrder.sort(L.ex,x=>x.id);}});ExOrder.refresh(Gate.sb);}
 /* Listening exercise of the lesson (key lx in the content row): optional bonus, goes last and does not block the lesson from being completed */
 LESSONS.forEach(L=>{if(L.lx&&L.lx.items&&L.lx.items.length&&!L._lx){L._lx=1;L.ex=(L.ex||[]).concat([Object.assign({opt:true},L.lx)]);}});
 const BYID={};LESSONS.forEach(L=>{BYID[L.id]=L;});
@@ -271,16 +272,16 @@ function bFix(it,id,n){
     row.append(b);return b;});
   const alt=el('button',{type:'button',class:'wdalt'},'Type the whole sentence instead');
   alt.addEventListener('click',()=>{mode='full';row.hidden=true;box.hidden=true;hint.hidden=true;fullBox.hidden=false;alt.hidden=true;full.focus();});
-  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),hint,row,box,fullBox,alt];
+  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),it.tip?el('p',{class:'hint tip'},it.tip):null,hint,row,box,fullBox,alt];
   const build=()=>{if(mode==='full')return full.value;const first=Math.min(...sel),out=[];words.forEach((w,i)=>{if(i===first)out.push(inp.value.trim());else if(!sel.has(i))out.push(w);});return out.join(' ').replace(/\s+/g,' ').trim();};
-  return {fx:{words:words,sel:sel,inp:inp,box:box,hint:hint,lab:box.firstChild},nodes,get:()=>{if(mode==='tap'&&!sel.size)return {ok:false,msg:'Tap the wrong word and write the correct one.',model:it.ans[0]};const r=evalAns(build(),it.ans);r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;full.disabled=true;alt.disabled=true;btns.forEach(b=>{b.disabled=true;});}};
+  return {fx:{words:words,sel:sel,inp:inp,box:box,hint:hint,lab:box.firstChild},nodes,get:()=>{if(mode==='tap'&&!sel.size)return {ok:false,msg:'Tap the wrong word and write the correct one.',model:it.ans[0]};let r=evalAns(build(),it.ans);/* frase inteira certa digitada no campo da palavra tambem vale */if(!r.ok&&mode==='tap'&&/\s/.test(inp.value.trim())){const w=evalAns(inp.value,it.ans);if(w.ok)r=w;}if(!r.ok){const ts=[mode==='tap'?build():full.value,inp.value].map(norm);if(ts.some(t=>it.ans.some(a=>ExOrder.near(t,norm(a),1)))&&norm(inp.value)!==norm(words.filter((_,i)=>sel.has(i)).join(' ')))r.soft=ExOrder.QUASE;}r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;full.disabled=true;alt.disabled=true;btns.forEach(b=>{b.disabled=true;});}};
 }
 function bType(it,id,n){
   if(it.shown)return bFix(it,id,n);
   const inp=el('input',{type:'text',id:id,class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
   const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('label',{class:'q',for:id},it.q),
-    it.shown?el('p',{class:'shown'},'Wrong answer shown: ',el('s',{},it.shown)):null,inp];
-  return {nodes,get:()=>{const r=evalAns(inp.value,it.ans);r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;}};
+    it.shown?el('p',{class:'shown'},'Wrong answer shown: ',el('s',{},it.shown)):null,el('p',{class:'hint'},'Responda com a frase completa.'),inp];
+  return {nodes,get:()=>{const r=evalAns(inp.value,it.ans);r.model=it.ans[0];if(!r.ok&&/full sentence/.test(r.msg))r.soft=ExOrder.FRASE;return r;},lock:()=>{inp.disabled=true;}};
 }
 function bTransform(it,id,n){
   const inp=el('input',{type:'text',id:id,class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
@@ -291,7 +292,7 @@ function bTransform(it,id,n){
 function bCloze(it,id,n){
   const parts=it.tpl.split('___');
   const inp=el('input',{type:'text',id:id,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Missing word',enterkeyhint:'done'});
-  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',{class:'cloze'},parts[0],inp,parts[1])];
+  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',{class:'cloze'},parts[0],inp,parts[1]),it.cue?el('p',{class:'hint cue'},'Use o verbo: ',el('b',{},'('+it.cue+')')):null];
   return {nodes,get:()=>{
     const t=inp.value.trim(),nt=norm(t);
     const model=parts[0]+it.ans[0]+parts[1];
@@ -407,7 +408,7 @@ function lisPlayer(path){
     urlP.then(u=>{
       if(a.getAttribute('data-u')!==u){a.src=u;a.setAttribute('data-u',u);}
       a.defaultPlaybackRate=rate;a.playbackRate=rate;a.currentTime=0;return a.play();
-    }).catch(()=>{urlP=null;setPlaying(0);note.textContent='Este áudio ainda não está disponível.';});
+    }).catch(e=>{if(e&&e.name==='AbortError')return;if(!e||e.name!=='NotAllowedError')urlP=null;setPlaying(0);note.textContent=ExOrder.audioMsg(e,'Este áudio ainda não está disponível.');});
   }
   play.addEventListener('click',()=>{if(mode===1){api.stop();return;}start(1);});
   slow.addEventListener('click',()=>start(2));
@@ -425,7 +426,7 @@ function bLdict(it,id){
   const p=lisPlayer(it.audio);
   const inp=el('input',{type:'text',id:id,class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
   return {nodes:[el('div',{class:'lis'},p.node,p.note),el('label',{class:'q',for:id},'Escreva a frase que você ouviu.'),inp],
-    get:()=>{const r=evalAns(inp.value,[it.say]);r.model=it.say;return r;},lock:()=>{p.stop();inp.disabled=true;}};
+    get:()=>{const r=evalAns(inp.value,[it.say]);r.model=it.say;if(!r.ok&&ExOrder.near(norm(inp.value),norm(it.say)))r.soft=ExOrder.QUASE;return r;},lock:()=>{p.stop();inp.disabled=true;}};
 }
 const LISTEN_TYPES={lmc:1,ldict:1,lnum:1};
 const BUILD={lmc:(it,id)=>lisMc(it,id,'Qual frase você ouviu?'),lnum:(it,id)=>lisMc(it,id,'O que você ouviu?'),ldict:bLdict,type:bType,fix:bType,transform:bTransform,cloze:bCloze,mc:bMc,tf:bTf,order:bOrder,match:bMatch};
@@ -462,13 +463,13 @@ function partDD(label,val){
   else String(val).split('\n').forEach(t=>dd.append(el('p',{},t)));
   return dd;
 }
-function gramBox(g){
+function gramBox(g,stg12){
   if(!g||!g.parts||!g.parts.length)return null;
   const dl=el('dl',{});const h=el('h3',{},'Grammar: '+g.title);
   const fill=pt=>{dl.textContent='';const src=pt&&g.pt?g.pt.parts:g.parts;src.forEach(p=>{dl.append(el('dt',{},p[0]),partDD(p[0],p[1]));});h.textContent=(pt&&g.pt?'Gramática: '+g.pt.title:'Grammar: '+g.title);};
-  fill(false);
+  const ini=!!(stg12&&g.pt&&g.pt.parts);fill(ini);   // Stages 1 e 2: a explicacao ja abre em portugues
   let btn=null;
-  if(g.pt&&g.pt.parts){let on=false;btn=el('button',{type:'button',class:'gtr','aria-pressed':'false'},'Traduzir para o português');
+  if(g.pt&&g.pt.parts){let on=ini;btn=el('button',{type:'button',class:'gtr','aria-pressed':on?'true':'false'},on?'Show in English':'Traduzir para o português');
     btn.addEventListener('click',()=>{on=!on;fill(on);btn.textContent=on?'Show in English':'Traduzir para o português';btn.setAttribute('aria-pressed',on?'true':'false');});}
   return el('section',{class:'gram','aria-label':'Grammar note'},h,g.ref?el('p',{class:'gref'},g.ref):null,dl,btn);
 }
@@ -511,6 +512,8 @@ function buildEx(L,ex,k){
   form.append(el('div',{class:'btnrow'},verify,retry),score);
   form.addEventListener('submit',e=>{
     e.preventDefault();if(verify.disabled)return;
+    const soft=built.filter(o=>{if(o.soft)return false;const r=o.b.get();if(r.ok||!r.soft)return false;o.soft=1;o.fb.hidden=false;o.fb.textContent='';o.fb.append(el('p',{class:'warn'},r.soft));return true;});
+    if(soft.length){const f=soft[0].li.querySelector('input.txt');if(f)f.focus();return;}
     let right=0;const errs=[];
     built.forEach(o=>{
       const r=o.b.get();const unans=!r.ok&&(r.msg==='No answer.'||r.msg==='Choose an answer.'||r.msg==='Choose an option.'||r.msg==='Choose Yes or No.'||r.msg==='Choose Right or Wrong.');const gv=(!r.ok&&!unans)?givenOf(o.li):'';if(!r.ok&&!unans){errs.push({item:(o.li.innerText||'').replace(/^\s*\d+\s*/,'').trim(),given:gv,expected:r.model});}
@@ -563,7 +566,7 @@ function mountLesson(L){
   const actions=el('div',{class:'btnrow'});
   const card=el('section',{class:'card total','aria-label':'Result for '+L.title},
     el('p',{class:'lab'},'Result'),el('h2',{},'Score for '+L.title),big,bar,msg,actions);
-  panel.append(el('h2',{class:'sep'},L.title),el('p',{class:'sub'},L.sub));const gb=gramBox(L.gram);if(gb)panel.append(gb);panel.append(gridEl,card);
+  panel.append(el('h2',{class:'sep'},L.title),el('p',{class:'sub'},L.sub));const gb=gramBox(L.gram,!BUS&&L.id<=27);if(gb)panel.append(gb);panel.append(gridEl,card);
   lessonUI[L.id]={panel:panel,barFill:barFill,bar:bar,big:big,msg:msg,actions:actions};
   updateLesson(L);
   return panel;
