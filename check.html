@@ -195,7 +195,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="js/obra.js" charset="utf-8"></script>
 <script src="js/metro.js" charset="utf-8"></script>
 <script src="js/stagebar.js" charset="utf-8"></script>
-<script src="js/duo.js" charset="utf-8"></script>
+<script src="js/nextup.js" charset="utf-8"></script><script src="js/duo.js" charset="utf-8"></script>
 <script src="js/grammar-rf.js" charset="utf-8"></script><script src="js/review.js" charset="utf-8"></script>
 <script src="js/leveltest.js" charset="utf-8"></script>
 <script>
@@ -535,6 +535,13 @@ function mountLesson(L){
   updateLesson(L);
   return panel;
 }
+/* what comes next (js/nextup.js): the same rule as the home card and Game Mode */
+let NU=null;
+function upNext(){
+  const p=NU&&NU.pick();if(!p)return null;
+  return el('button',{type:'button',class:'btn primary','data-noi18n':'1',onclick:()=>{if(p.k==='lc'&&BYID[p.l])showTab(String(p.l));else location.href=p.href;}},NextUp.label(p));
+}
+if(window.NextUp)NextUp.load(ctx,{stages:STAGES.map(t=>[t.from,t.to]),have:'check'}).then(n=>{NU=n;if(n)LESSONS.forEach(L=>{if(lessonUI[L.id])updateLesson(L);});});
 function updateLesson(L){
   const u=lessonUI[L.id],st=lessonStats(L);
   u.barFill.style.width=st.pct+'%';u.bar.setAttribute('aria-valuenow',String(st.pct));
@@ -547,7 +554,9 @@ function updateLesson(L){
   else if(!st.complete)m='Keep going! '+L.title+' still has to be checked.';
   else if(nxt)m=L.title+' completed! '+nxt.title+' is now unlocked.';
   else m='Excellent! You have completed all the Lesson Checks available.';
-  if(st.complete&&nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Go to '+nxt.title));
+  const up=st.complete?upNext():null;
+  if(up)u.actions.append(up);
+  else if(st.complete&&nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Go to '+nxt.title));
   u.actions.append(el('button',{type:'button',class:'btn ghost',onclick:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,true));window.scrollTo({top:0});}},'Start over'));
   u.msg.textContent=m;
 }

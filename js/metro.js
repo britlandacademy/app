@@ -268,12 +268,22 @@ function mount(c,o){
     var ref=mx>=0?mx:openN-1,from=0;
     if(ref>=0&&o.stages&&o.stages.length){var ln=lnOf(SEQ[ref]);for(var k=0;k<o.stages.length;k++){var r=o.stages[k];if(ln>=r[0]&&ln<=r[1]){for(j=0;j<SEQ.length;j++){if(lnOf(SEQ[j])>=r[0]){from=j;break;}}break;}}}
     for(j=from;j<openN;j++){if(!sDone(a,SEQ[j]))return j+1;}return 0;}
+  /* o.pick = the activity chosen by js/nextup.js: the map opens on its line and the train stops at its station
+     (or at a Review before it, once a day, when its four lessons are done) */
+  function pickOf(a){var p=o.pick;if(!p||p.key!==a.key)return 0;var t=-1,j,k,ok;for(j=0;j<openN;j++)if(SEQ[j].t==='L'&&SEQ[j].l===p.l)t=j;if(t<0)return 0;
+    if(p.old)for(j=0;j<t;j++){var q=SEQ[j];if(q.t!=='R'||q.from<stFrom(p.l)||sDone(a,q)||(a.rtoday&&a.rtoday(q.id)))continue;ok=true;for(k=q.from;k<=q.to;k++)if(!a.done(k))ok=false;if(ok)return j+1;}
+    return t+1;}
+  function stFrom(l){var r=(o.stages||[]).filter(function(x){return l>=x[0]&&l<=x[1];})[0];return r?r[0]:1;}
   function useAct(i){
     ai=i;A=acts[i];var ci=A.city?cityIdx(A.city):-1;if(ci<0){if(firstCity<0)firstCity=pickCity();ci=firstCity;}
-    C=CITIES[ci];dn=A.done;cur=curOf(A);root.style.setProperty('--lc',C.color);
+    C=CITIES[ci];dn=A.done;cur=pickOf(A)||curOf(A);root.style.setProperty('--lc',C.color);
     try{localStorage.setItem('bl-metro-act',A.key);}catch(e){}
   }
-  var s0=0;try{var sa=localStorage.getItem('bl-metro-act');for(var q=0;q<acts.length;q++)if(acts[q].key===sa)s0=q;}catch(e){}
+  var s0=0,wasAct='';try{wasAct=localStorage.getItem('bl-metro-act')||'';}catch(e){}
+  try{var sa=localStorage.getItem('bl-metro-act');for(var q=0;q<acts.length;q++)if(acts[q].key===sa)s0=q;}catch(e){}
+  if(o.pick){for(q=0;q<acts.length;q++)if(acts[q].key===o.pick.key)s0=q;}
+  else if(multi&&!curOf(acts[s0])){for(q=0;q<acts.length;q++)if(curOf(acts[q])){s0=q;break;}}
+  var fromAct=-1;if(multi&&o.pick)acts.forEach(function(a,ix){if(a.key===wasAct&&ix!==s0&&a.key!==o.pick.key)fromAct=ix;});
   useAct(s0);
   var streak={cur:0,best:0,last:''};
   var tab=(W.location&&W.location.hash==='#profile')?'pro':'home',busy=false,quick=false,routes={},mapEl,pathEl,fillEl,trainEl,carEls=[],carOff=null,rotAdj=0,Ltot=0,lens=[],signEl,toastEl,scEl,scale=1,VHL=0,mapRO=null;
@@ -660,7 +670,7 @@ function mount(c,o){
     if(!hasAdv)leoMap('ab',3200);
     onWel(startTrain);onWel(revMsg);onWel(ltMsg);
   }
-  function leoMap(k,ms){setTimeout(function(){try{if(mapEl&&mapEl.isConnected&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
+  function leoMap(k,ms){setTimeout(function(){try{if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
   function medals(){
     var s=streak,doneAll=o.stages&&o.stages[0]?(function(){for(var l=o.stages[0][0];l<=Math.min(o.stages[0][1],max);l++)if(!A.done(l)||l>upto)return false;return true;})():false;
     var perfect=false;for(var k in best)if(best[k]>=0.999)perfect=true;
@@ -977,8 +987,50 @@ function mount(c,o){
     if(!off){try{fxCan(kind,done,fxStation());return;}catch(e){var o=D.getElementById('bl-fx');if(o)o.remove();}}
     fxRun(kind,done);}
   fxExit=function(cb){if(reduced()||D.getElementById('bl-tfx')){cb();return;}try{localStorage.setItem('bl-tfx','out:'+Date.now());}catch(e){}fxRunV('out',cb);};
+  /* change of line: Leo flies a small plane from the city of the last line to the city of the next one, then the card closes by itself (tap = skip).
+     Weak phones, reduced motion or animations off: same card, still picture. */
+  function xfer(fi,done){
+    var UI=ul()||lang(),CC={London:['Londres','stamp','Lesson Check','london','r'],Ireland:['Irlanda','bulb','Grammar','ireland','g'],'New York':['Nova York','book','Workbook','newyork','b']},c0=CITIES[cityIdx(acts[fi].city)],a=CC[c0.city],b=CC[C.city];
+    if(!a||!b){done();return;}
+    var sq=cur?SEQ[cur-1]:null,still=reduced()||fxOff()||!!(W.BLLow&&W.BLLow()),P=B+'img/leo/',over=false,ms=still?3600:5000;
+    var msg=sq&&sq.t==='R'?'Tem uma revisão de '+b[2]+' esperando por você.':o.pick.old?'Seu '+b[2]+' ficou na lição '+curL()+'.':'Agora é a vez do '+b[2]+' da lição '+curL()+'.';
+    var nm=function(c,x){return UI==='pt'?x[0]:UI==='es'?({London:'Londres',Ireland:'Irlanda','New York':'Nueva York'})[c.city]:c.city;};
+    /* drawings: Nano Banana 3, vectorised (img/leo/fly-*.svg); the plane has the colour of the new line */
+    function pic(n,c){return '<img alt="" class="'+c+'" src="'+P+'fly-'+n+'.svg">';}
+    function pill(c,x){return '<span style="background:'+c.color+'"><i><img alt="" src="'+P+'p-'+x[1]+'.webp"></i>'+nm(c,x)+'</span>';}
+    if(!D.getElementById('bl-xfer-css')){var st=h('style');st.id='bl-xfer-css';st.textContent=
+      '#bl-xfer{position:fixed;inset:0;z-index:2147482500;background:rgba(6,14,34,.66);display:grid;place-items:center;padding:18px;font-family:system-ui,sans-serif;cursor:pointer;animation:xfIn .25s ease-out}#bl-xfer.out{opacity:0;transition:opacity .25s}'+
+      '#bl-xfer .c{width:100%;max-width:380px;background:#fffaf0;color:#1d2a48;border-radius:22px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.45);overflow:hidden}#bl-xfer .t{font-weight:800;letter-spacing:.18em;font-size:.8rem;color:#8a6200;margin:16px 0 12px;text-transform:uppercase}'+
+      '#bl-xfer .s{position:relative;height:318px;background:linear-gradient(#a9d8f2,#dff1f9 66%,#7fbbda 66%,#5b9fc6);overflow:hidden}#bl-xfer .ct{position:absolute;bottom:44px;height:auto;width:39%;max-width:150px}#bl-xfer .c1{left:8px}#bl-xfer .c2{right:8px}'+
+      '#bl-xfer .pl{position:absolute;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between}#bl-xfer .pl span{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:800;font-size:.82rem;border-radius:99px;padding:4px 12px 4px 4px;white-space:nowrap}#bl-xfer .pl i{width:26px;height:26px;border-radius:50%;background:#fffaf0;display:grid;place-items:center}#bl-xfer .pl img{height:19px;width:auto}'+
+      '#bl-xfer .cl{position:absolute;width:86px;height:auto}'+
+      '#bl-xfer .av{position:absolute;left:50%;top:14px;width:186px;margin-left:-93px;will-change:transform}#bl-xfer .av .bd{display:block;width:100%;height:auto}#bl-xfer .s img{margin:0}#bl-xfer .av .pr{position:absolute;margin:0!important;left:91.6%;top:40%;height:45%;width:auto;transform-origin:50% 50%;animation:xfP .11s linear infinite alternate}#bl-xfer.st .av .pr{animation:none}'+
+      '#bl-xfer .m{font-size:1rem;line-height:1.4;margin:14px 18px 0}#bl-xfer .m b{display:block;font:800 1.05rem/1.4 system-ui,sans-serif}#bl-xfer .b{height:5px;border-radius:9px;background:#e6dcc0;overflow:hidden;margin:12px 18px 18px}#bl-xfer .b i{display:block;height:100%;transform-origin:0 50%;animation:xfB linear both}'+
+      '@keyframes xfIn{from{opacity:0}}@keyframes xfB{from{transform:scaleX(0)}}@keyframes xfP{from{transform:scaleY(1)}to{transform:scaleY(.2)}}';D.head.append(st);}
+    var ov=h('div'),cd=h('div','c'),tt=h('div','t'),sc=h('div','s'),m=h('p','m'),bb=h('b'),br=h('div','b','<i></i>');ov.id='bl-xfer';if(still)ov.className='st';ov.setAttribute('role','status');ov.setAttribute('data-noi18n','1');
+    tt.textContent={pt:'Troca de linha',es:'Cambio de línea',en:'Change of line'}[UI]||'Change of line';
+    sc.innerHTML=pic('cloud1','cl k1')+pic('cloud2','cl k2')+pic('cloud3','cl k3')+pic(a[3],'ct c1')+pic(b[3],'ct c2')+'<div class="av">'+pic('plane-'+b[4],'bd')+pic('prop','pr')+'</div><div class="pl">'+pill(c0,a)+pill(C,b)+'</div>';
+    [[8,18,1],[60,8,.9],[40,112,.6]].forEach(function(q,ix){var k=sc.querySelector('.k'+(ix+1));k.style.left=q[0]+'%';k.style.top=q[1]+'px';k.style.width=86*q[2]+'px';});
+    bb.textContent='Voando para '+(C.city==='Ireland'?'a ':'')+b[0]+'!';m.append(bb,D.createTextNode(msg));var bi=br.firstChild;bi.style.background=C.color;bi.style.animationDuration=ms+'ms';bi.style.animationPlayState='paused';if(still)bi.style.animation='none';
+    cd.append(tt,sc,m,br);ov.append(cd);D.body.append(ov);
+    function end(){if(over)return;over=true;clearTimeout(tm);ov.classList.add('out');setTimeout(function(){ov.remove();done();},260);}
+    var tm=0,run=false;ov.addEventListener('click',end);
+    /* starts when the drawings are ready (or after 1.5 s) */
+    function start(){if(run||over)return;run=true;bi.style.animationPlayState='';tm=setTimeout(end,ms);if(!still)requestAnimationFrame(fr);}
+    var im=sc.querySelectorAll('img'),left=im.length;function one(){if(--left<=0)start();}
+    for(var ii=0;ii<im.length;ii++){if(im[ii].complete)one();else{im[ii].addEventListener('load',one);im[ii].addEventListener('error',one);}}setTimeout(start,1500);
+    var av=sc.querySelector('.av'),cl=sc.querySelectorAll('.cl'),dx=sc.clientWidth/2-88,t0=null,snd=0;
+    /* 0-0.7 s warms up over the old city, 0.7-3.5 flies the arc (a little bigger half way), then hovers over the new city */
+    function pose(t){var k=Math.max(0,Math.min(1,(t-.7)/2.8)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,up=Math.sin(Math.PI*e);
+      av.style.transform='translate('+(-dx+2*dx*e)+'px,'+(4-up*2+Math.sin(t*6)*2.5)+'px) rotate('+(-Math.cos(Math.PI*e)*13*Math.sin(Math.PI*k))+'deg) scale('+(.76+.36*up)+')';
+      for(var q=0;q<cl.length;q++)cl[q].style.transform='translateX('+(-e*(24+q*16))+'px)';}
+    function fr(ts){if(over||!ov.isConnected)return;if(t0===null)t0=ts;var t=(ts-t0)/1000;pose(t);
+      if(!snd){snd=1;try{noise(0,3.4,.09,300,700);tone(92,0,3.4,'sawtooth',.03,128);}catch(x){}}if(snd===1&&t>3.5){snd=2;try{dingdong();}catch(x){}}
+      requestAnimationFrame(fr);}
+    if(!still)pose(0);
+  }
   /* welcome flag banner removed in v3.0.7 (replaced by Leo cabin loader in gate.js) */
-  function endWel(){if(welDone)return;welDone=true;wq.splice(0).forEach(function(f){setTimeout(f,fromGameReturn?60:120);});if(pend!==null){var q=pend;pend=null;var gq=pendG;pendG=false;setTimeout(function(){plate(q,gq);},220);}}
+  function endWel(){if(welDone)return;if(fromAct>=0){var fa=fromAct;fromAct=-1;try{xfer(fa,endWel);return;}catch(e){var xo=D.getElementById('bl-xfer');if(xo)xo.remove();}}welDone=true;wq.splice(0).forEach(function(f){setTimeout(f,fromGameReturn?60:120);});if(pend!==null){var q=pend;pend=null;var gq=pendG;pendG=false;setTimeout(function(){plate(q,gq);},220);}}
   var fxIn=false;try{var fv=localStorage.getItem('bl-tfx')||'';localStorage.removeItem('bl-tfx');fxIn=!fromGameReturn&&/^in:\d+$/.test(fv)&&Date.now()-(+fv.slice(3))<20000;if(!fromGameReturn&&!fxIn&&!localStorage.getItem('bl-gm-intro1'))fxIn=true;}catch(e){}
   if(fxIn&&!reduced()&&!fxOff()){try{localStorage.setItem('bl-gm-intro1','1');}catch(e){}fxRunV('in',endWel);return;}
   endWel();

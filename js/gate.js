@@ -1174,7 +1174,7 @@ function gameTourMaybe(){
   try{if(localStorage.getItem(gameTourKey())||localStorage.getItem('bl-game')!=='1')return;}catch(e){return;}
   var n=0;(function wait(){
     if(n++>60)return;
-    if(!gameShown()||document.getElementById('bl-tour')||document.querySelector('.sk-ov,.g-hov,.dz-pop')||document.getElementById('bl-fx')){setTimeout(wait,500);return;}
+    if(!gameShown()||document.getElementById('bl-tour')||document.querySelector('.sk-ov,.g-hov,.dz-pop')||document.getElementById('bl-fx')||document.getElementById('bl-xfer')){setTimeout(wait,500);return;}
     setTimeout(function(){if(gameShown()&&!document.getElementById('bl-tour'))gameTour(false);},700);})();
 }
 function tourMaybe(){

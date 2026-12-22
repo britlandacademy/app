@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.9.9',d:['22 de dezembro','22 de diciembre'],t:['O app mostra o que ficou para trás','La app muestra lo que quedó atrás'],p:['Lesson Check, Grammar e Workbook agora andam juntos. O app alterna uma lição antiga com a lição da sua aula, e no Game Mode o Leo leva você de avião até a linha certa. Na tela inicial, as três linhas mostram em que lição você está em cada atividade.','Lesson Check, Grammar y Workbook ahora avanzan juntos. La app alterna una lección antigua con la de tu clase, y en Game Mode Leo te lleva en avión a la línea correcta. En la pantalla de inicio, las tres líneas muestran en qué lección estás en cada actividad.'],c:'en'},
 {v:'3.9.8',d:['22 de dezembro','22 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.9.7',d:['22 de dezembro','22 de diciembre'],t:['Planos mais fáceis de comparar','Planes más fáciles de comparar'],p:['A tela de planos agora mostra o Fluency Club para 1 ou 2 pessoas e os horários de turma com vaga.','La pantalla de planes ahora muestra Fluency Club para 1 o 2 personas y los horarios de grupo con plaza.']},
 {v:'3.9.6',d:['22 de dezembro','22 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},

@@ -14,9 +14,9 @@ var IC={
 IC.rp=IC.lc;
 var AR='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:auto;flex:none;color:#d9ae3a"><path d="M5 12h13M13 7l5 5-5 5"/></svg>';
 var TX={
-  en:{head:'YOUR TASK FOR TODAY',of:'{0} OF {1} DONE',tap:'Tap to start',all:'All done for today!',allp:'You did every activity of Lesson {0}.',toRf:'TO REINFORCE',u1:'1 UNIT',uN:'{0} UNITS',uSub:'Unit {0} · level {1} of 3 · 5 exercises',about:'about {0} min',total:'Total for today: about {0} min',missed:'Missed class',ls:'Lesson '},
-  pt:{head:'SUA TAREFA DE HOJE',of:'{0} DE {1} FEITAS',tap:'Toque para começar',all:'Tudo feito por hoje!',allp:'Você fez todas as atividades da Lição {0}.',toRf:'PARA REFORÇAR',u1:'1 UNIDADE',uN:'{0} UNIDADES',uSub:'Unidade {0} · nível {1} de 3 · 5 exercícios',about:'cerca de {0} min',total:'Total de hoje: cerca de {0} min',missed:'Aula perdida',ls:'Lição '},
-  es:{head:'TU TAREA DE HOY',of:'{0} DE {1} HECHAS',tap:'Toca para empezar',all:'¡Todo hecho por hoy!',allp:'Hiciste todos los repasos hasta la Lección {0}.',toRf:'PARA REFORZAR',u1:'1 UNIDAD',uN:'{0} UNIDADES',uSub:'Unidad {0} · nivel {1} de 3 · 5 ejercicios',about:'unos {0} min',total:'Total de hoy: unos {0} min',missed:'Clase perdida',ls:'Lección '}};
+  en:{head:'YOUR TASK FOR TODAY',of:'{0} OF {1} DONE',tap:'Tap to start',all:'All done for today!',allp:'You did every activity of Lesson {0}.',toRf:'TO REINFORCE',u1:'1 UNIT',uN:'{0} UNITS',uSub:'Unit {0} · level {1} of 3 · 5 exercises',about:'about {0} min',total:'Total for today: about {0} min',missed:'Missed class',old:'To catch up',ls:'Lesson '},
+  pt:{head:'SUA TAREFA DE HOJE',of:'{0} DE {1} FEITAS',tap:'Toque para começar',all:'Tudo feito por hoje!',allp:'Você fez todas as atividades da Lição {0}.',toRf:'PARA REFORÇAR',u1:'1 UNIDADE',uN:'{0} UNIDADES',uSub:'Unidade {0} · nível {1} de 3 · 5 exercícios',about:'cerca de {0} min',total:'Total de hoje: cerca de {0} min',missed:'Aula perdida',old:'Para colocar em dia',ls:'Lição '},
+  es:{head:'TU TAREA DE HOY',of:'{0} DE {1} HECHAS',tap:'Toca para empezar',all:'¡Todo hecho por hoy!',allp:'Hiciste todos los repasos hasta la Lección {0}.',toRf:'PARA REFORZAR',u1:'1 UNIDAD',uN:'{0} UNIDADES',uSub:'Unidad {0} · nivel {1} de 3 · 5 ejercicios',about:'unos {0} min',total:'Total de hoy: unos {0} min',missed:'Clase perdida',old:'Para ponerte al día',ls:'Lección '}};
 function langOf(es){if(es)return 'es';var l=(window.I18N&&I18N.lang)||'en';return TX[l]?l:'en';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function itemName(name,T){return String(name||'').replace(/^(Lesson Check|Grammar Exercises|Workbook)\s*·\s*Lesson\s+(\d+)$/,function(_,a,n){return a+' · '+T.ls+n;});}
@@ -26,7 +26,7 @@ function html(task){
   var lg=langOf(task.es),T=TX[lg],it=task.items,dn=it.filter(function(x){return x.done;}).length,nx=it.filter(function(x){return !x.done;})[0];
   var h='<div class="k" style="display:flex;justify-content:space-between;gap:10px"><span>'+T.head+'</span>'+(nx&&it.length>1?'<span style="color:#d9ae3a">'+T.of.replace('{0}',dn).replace('{1}',it.length)+'</span>':'')+'</div>';
   var MIN={lc:5,gr:10,wb:10,rp:5};
-  var sub=nx?(nx.sub==='Missed class'?T.missed:(nx.sub||T.tap)):'';
+  var sub=nx?(nx.sub==='Missed class'?T.missed:nx.sub==='Catch up'?T.old:(nx.sub||T.tap)):'';
   var nm=nx?(task.es?nx.name:itemName(nx.name,T)):'';
   if(nx)h+='<a class="song" href="'+esc(nx.href)+'"><span class="ic2">'+(IC[nx.k]||IC.lc)+'</span><span><b>'+esc(nm)+'</b><small>'+esc(sub)+'</small>'+(task.es?'':'<small class="tc-min" data-min="'+(MIN[nx.k]||5)+'" style="display:block;color:#d9ae3a">'+CK+'<span>'+esc(T.about.replace('{0}',MIN[nx.k]||5))+'</span></small>')+'</span>'+AR+'</a>';
   else h+='<a class="song" href="'+esc(task.allHref||'lessons.html')+'"><span class="ic2">'+IC.ok+'</span><span><b>'+T.all+'</b><small>'+T.allp.replace('{0}',task.L)+'</small></span>'+AR+'</a>';

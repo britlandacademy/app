@@ -41,10 +41,19 @@ function item(it,n){
     return ok?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
   },lock:function(){radios.forEach(function(r){r.disabled=true;});}};
 }
+/* every station is now a new page: the items already fetched wait in the browser, so the group is there from the first question.
+   Items shown in the last 2 days are not repeated. */
+var KEY='bl-rf-next',SEEN='bl-rf-seen';
+function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function wr(k,v){try{if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);}catch(e){}}
+function myId(){try{var p=W.Gate&&Gate.profile;p=typeof p==='function'?Gate.profile():p;return (p&&p.id)||'';}catch(e){return '';}}
+function seen(){var s=rd(SEEN)||{},n={},k;for(k in s)if(Date.now()-s[k]<1728e5)n[k]=s[k];return n;}
+function mark(a){var s=seen();a.forEach(function(x){s[x.id]=Date.now();});wr(SEEN,s);}
+function saved(){var s=rd(KEY),u=myId();return s&&u&&s.u===u&&Date.now()-s.t<864e5&&s.a&&s.a.length?s.a:null;}
 function prefetch(){
   if(!en()||busy||!sbOk())return;busy=true;
   try{Promise.resolve(Gate.sb.rpc('grammar_reinforce_pick',{p_n:3})).then(function(r){busy=false;
-    var a=r&&!r.error&&Array.isArray(r.data)?r.data.filter(function(x){return x&&x.opts&&x.opts.length>1;}):[];cache=a.length?a:null;},function(){busy=false;});}catch(e){busy=false;}
+    var sn=seen(),a=r&&!r.error&&Array.isArray(r.data)?r.data.filter(function(x){return x&&x.opts&&x.opts.length>1&&!sn[x.id];}):[];cache=a.length?a:null;wr(KEY,cache?{u:myId(),t:Date.now(),a:cache}:null);},function(){busy=false;});}catch(e){busy=false;}
 }
 function groupOf(items){
   var first=items[0];
@@ -55,7 +64,7 @@ function wrap(){
   if(!W.Duo||!Duo.start||Duo.start.__rf)return false;
   var orig=Duo.start;
   Duo.start=function(o){
-    try{if(en()&&!isCheck&&o&&o.groups&&!o.nolives&&!(W.Review&&Review.params&&Review.params())&&cache&&cache.length){var items=cache;cache=null;o.groups=o.groups.concat([groupOf(items)]);setTimeout(prefetch,4000);}}catch(e){}
+    try{if(en()&&!isCheck&&o&&o.groups&&!o.nolives&&!(W.Review&&Review.params&&Review.params())&&((cache&&cache.length)||(cache=saved()))){var items=cache;cache=null;wr(KEY,null);mark(items);o.groups=o.groups.concat([groupOf(items)]);setTimeout(prefetch,4000);}}catch(e){}
     return orig.apply(this,arguments);};
   Duo.start.__rf=true;return true;
 }

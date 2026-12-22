@@ -227,7 +227,7 @@ textarea.wrt{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:
 <script src="js/obra.js" charset="utf-8"></script>
 <script src="js/metro.js" charset="utf-8"></script>
 <script src="js/stagebar.js" charset="utf-8"></script>
-<script src="js/duo.js" charset="utf-8"></script><script src="js/grammar-rf.js" charset="utf-8"></script>
+<script src="js/nextup.js" charset="utf-8"></script><script src="js/duo.js" charset="utf-8"></script><script src="js/grammar-rf.js" charset="utf-8"></script>
 <script src="js/review.js" charset="utf-8"></script>
 <script>
 Gate.start({kinds:['ex'],attempts:'ex'},function(ctx){
@@ -723,13 +723,22 @@ function mountLesson(L){
   lessonUI[L.id]={panel:panel,barFill:barFill,bar:bar,big:big,msg:msg,actions:actions};
   updateLesson(L);return panel;
 }
+/* what comes next (js/nextup.js): the same rule as the home card and Game Mode */
+let NU=null;
+function upNext(){
+  const p=NU&&NU.pick();if(!p)return null;
+  return el('button',{type:'button',class:'btn primary','data-noi18n':'1',onclick:()=>{if(p.k==='wb'&&BYID[p.l])showTab(String(p.l));else location.href=p.href;}},NextUp.label(p));
+}
+if(window.NextUp)NextUp.load(ctx,{stages:STAGES.map(t=>[t.from,t.to]),have:'ex'}).then(n=>{NU=n;if(n)LESSONS.forEach(L=>{if(lessonUI[L.id])updateLesson(L);});});
 function updateLesson(L){
   const u=lessonUI[L.id],st=lessonStats(L);
   u.barFill.style.width=st.pct+'%';u.bar.setAttribute('aria-valuenow',String(st.pct));
   u.big.textContent=st.pts+' of '+st.tot+' ('+st.pct+'%) · '+st.done+' of '+st.n+' sections checked';
   const nxt=LESSONS[LESSONS.indexOf(L)+1];u.actions.textContent='';
   {const PT=x=>(window.I18N&&I18N.ptx)?I18N.ptx(x):x;u.msg.textContent=st.done===0?PT('Do the four sections and press Check in each one.'):(st.complete?'Lesson '+L.id+' workbook completed! Well done.':PT('Keep going: '+(st.n-st.done)+' section'+(st.n-st.done>1?'s':'')+' left.'));}
-  if(nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Next: Lesson '+nxt.id));
+  const up=st.complete?upNext():null;
+  if(up)u.actions.append(up);
+  else if(nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Next: Lesson '+nxt.id));
 }
 
 /* ---------- tabs and history ---------- */

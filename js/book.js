@@ -24,6 +24,12 @@ var CSS='.bk{display:block!important}'+
 '@media(prefers-reduced-motion:reduce){.bk .bkshine{animation:none}}'+
 '.bk .bks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;align-items:start;flex:1 1 220px;max-width:340px}'+
 '@media(max-width:560px){.bk .bkn{flex-wrap:wrap}.bk .bkcv{width:84px}.bk .bks{flex:1 1 0;min-width:0}.bk .bkb{flex:1 1 100%}.bk .bkg strong{font-size:.74rem}}';
+CSS+='.bk .bkl{flex:1 1 0;min-width:0;max-width:320px;display:grid;gap:10px;align-self:center}.bk .bkln{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);border-radius:10px}.bk .bkln:focus-visible{outline:2px solid var(--hl);outline-offset:3px}'+
+'.bk .bkpr{flex:none;width:30px;height:32px;object-fit:contain}.bk .bkbx{flex:1;min-width:0;display:block}.bk .bkhd{display:flex;justify-content:space-between;gap:6px;font-size:.8rem;line-height:1.2}.bk .bkhd strong{color:var(--ink)}.bk .bkhd strong,.bk .bkhd b{white-space:nowrap}.bk .bkhd b{font-size:.92em}.bk .bklt{color:var(--hl)}.bk .bkls{color:var(--mut);font-weight:600}.bk .bkb a.bkgo{color:#1a1405!important}'+
+'.bk .bksv{display:block;line-height:0;margin-top:2px}.bk .bksv svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}'+
+'.bk .bkfl{stroke-dasharray:1 1.2;animation:bkfl .9s ease-out}@keyframes bkfl{from{stroke-dashoffset:1}}.bk .bkleo{transform-box:fill-box;transform-origin:50% 100%;animation:bkleo .5s cubic-bezier(.3,1.5,.5,1) .7s both}@keyframes bkleo{from{transform:scale(0)}}'+
+'.bk .still .bkfl,.bk .still .bkleo,html.fx-off .bk .bkfl,html.fx-off .bk .bkleo{animation:none}@media(prefers-reduced-motion:reduce){.bk .bkfl,.bk .bkleo{animation:none}}'+
+'.bk .bktr{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--ink);text-decoration:none;padding-left:40px}.bk .bktr b{color:var(--hl)}.bk .bktr .bktt{margin:0}';
 var COL={check:'#7fd29a',ex:'#f2c94c',wb:'#6aa8ff'};
 var K={b:{r:'mdrb',g:'mdgb',st:'#a8672a',tx:'#fff3df'},s:{r:'mdrs',g:'mdgs',st:'#76839a',tx:'#fff'},g:{r:'mdrg',g:'mdgg',st:'#a67c1a',tx:'#fff9d6'}};
 var UID=0;
@@ -74,6 +80,30 @@ function mount(o){
     else{d.innerHTML=ash(null);d.append(el('strong','',stLbl));
       if(r&&!r.taken_at){var a=el('a','bktt',T('Take test'));a.href='check.html?lt='+n;d.append(a);}else d.append(el('span','','—'));}
     return d;}
+  /* one metro line per activity: a dot per lesson (white = every part done), the big station is the first lesson still to do.
+     Leo's head stands on the activity that is furthest behind the class. o.lineDone(kind,l) says if a lesson is done; o.lineTop(kind) = last lesson open */
+  function lines(n,still){
+    if(!o.lineDone||!ST[n-1])return null;
+    var lo=ST[n-1][0],hi=Math.min(ST[n-1][1],upto),w=el('div','bkl'+(still?' still':'')),L=[],px=es?'../':'';if(hi<lo)return null;
+    KINDS.forEach(function(a){var tp=Math.min(hi,o.lineTop?o.lineTop(a.kind):hi),x=0,l;for(l=lo;l<=tp;l++)if(!o.lineDone(a.kind,l)){x=l;break;}L.push({a:a,top:tp,nx:x,at:x||Math.max(tp,lo)});});
+    var cl=o.lineClass?o.lineClass():0,late=null;L.forEach(function(q){if(q.nx&&q.nx<cl&&(!late||q.nx<late.nx))late=q;});
+    var N=hi-lo+1,X=function(l){return N<2?12:12+(l-lo)*(174/(N-1));},big=N>12?8.5:9.5,r=N>14?2.6:N>8?3.4:4.5;
+    L.forEach(function(q){var c=COL[q.a.kind]||'#f2c94c',row=el('a','bkln'),im=new Image(),x=X(q.at),s='',l;
+      row.href=q.a.href+(q.a.href.indexOf('?')<0?'?':'&')+'stage='+n+'&lesson='+q.at;
+      row.setAttribute('aria-label',q.a.label+' \u00b7 '+T((es?'Lecci\u00f3n ':'Lesson ')+q.at)+(q===late?' \u00b7 '+T('To catch up'):''));
+      im.src=px+'img/leo/p-'+({check:'stamp',ex:'bulb',wb:'book'}[q.a.kind]||'stamp')+'.webp';im.alt='';im.className='bkpr';im.decoding='async';
+      s='<svg viewBox="0 0 200 30" aria-hidden="true"><path d="M12 15H'+(N<2?12:186)+'" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/><path class="bkfl" pathLength="1" d="M12 15H'+(x+.01)+'" stroke="'+c+'" stroke-width="6" stroke-linecap="round"/>';
+      for(l=lo;l<=hi;l++){if(l===q.at)continue;var d=l<=q.top&&o.lineDone(q.a.kind,l);s+='<circle cx="'+X(l)+'" cy="15" r="'+r+'" fill="'+(d?'#fff':'var(--card)')+'" stroke="'+(d?c:'var(--mut)')+'" stroke-width="'+(r<3?1.6:2.3)+'"'+(d?'':' stroke-opacity=".55"')+'/>';}
+      s+='<circle cx="'+x+'" cy="15" r="'+big+'" fill="#fff" stroke="'+c+'" stroke-width="2.5"/><text x="'+x+'" y="'+(q.at>99?17.8:18.6)+'" text-anchor="middle" font-size="'+(q.at>99?7.6:10)+'" font-weight="800" fill="#12234a">'+q.at+'</text>';
+      if(q===late)s+='<image class="bkleo" href="'+px+'img/leo/head.webp" x="'+(x-15)+'" y="0" width="30" height="30"/>';
+      var bx=el('span','bkbx'),hd=el('span','bkhd');hd.append(el('strong','',q.a.label));hd.append(el('b',q===late?'bklt':'bkls',T((es?'Lecci\u00f3n ':'Lesson ')+q.at)));
+      var g=el('span','bksv');g.innerHTML=s+'</svg>';bx.append(hd,g);row.append(im,bx);w.append(row);});
+    return w;}
+  /* Stage test under the lines: result, or the button when the teacher has opened it */
+  function testRow(n,r){var d=el(r.taken_at?'a':'div','bktr'),lb=es?T('Stage test'):'Stage test';
+    if(r.taken_at){d.href='account.html#journey';d.append(el('strong','',lb),el('b','',r.total?Math.round(100*r.score/r.total)+'%':'\u2014'));}
+    else{var a=el('a','bktt',T('Take test'));a.href='check.html?lt='+n;d.append(el('strong','',lb),a);}
+    return d;}
   function certOf(n){if(!CERTS)return null;for(var i=0;i<CERTS.length;i++)if(+CERTS[i].stage===n)return CERTS[i];return null;}
   function loadJs(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s);});}
   function ribbon(row){var b=el('button','bkrib','\ud83c\udfc5 '+T('Certificate'));b.type='button';b.setAttribute('aria-label',T('Download certificate'));
@@ -84,12 +114,14 @@ function mount(o){
   function render(still){
     if(!ST[chosen-1])chosen=real;var n=chosen,sk=skipped(n);box.textContent='';box.classList.add('bk');
     var top=el('div','bkn'),stk=el('div','bks'),rings=[],cv=new Image();cv.src=Covers.src(n,es);cv.alt=es?'Libro del Estudiante \u00b7 Etapa '+n:"Student's Book \u00b7 Stage "+n;cv.width=90;cv.height=128;cv.className='cvr bkcv';cv.decoding='async';var cw=cv,cr=certOf(n);if(cr){cw=el('div','bkcw');cw.append(cv,ribbon(cr));}top.append(cw);
-    KINDS.forEach(function(a){var s=st(a.kind,n),d=el('a','bkg'),r=el('div','bkr'+(sk?' dash':'')),b=el('b','',sk?'—':'0%');r.append(b);d.append(r);
+    var ln=sk?null:lines(n,still);
+    if(!ln)KINDS.forEach(function(a){var s=st(a.kind,n),d=el('a','bkg'),r=el('div','bkr'+(sk?' dash':'')),b=el('b','',sk?'—':'0%');r.append(b);d.append(r);
       d.href=href(a,n);d.setAttribute('aria-label',a.label);d.style.cssText='text-decoration:none;color:inherit;display:block';d.append(el('strong','',a.label));
       d.append(el('span','',sk?T('not done'):(s.avail?F('{0} of {1}',[Math.min(s.doneAv==null?s.done:s.doneAv,s.avail),s.avail]):'—')));stk.append(d);
       if(!sk&&s.avail)rings.push([d,Math.min(100,Math.round(100*Math.min(s.doneAv==null?s.done:s.doneAv,s.avail)/s.avail)),COL[a.kind]]);});
-    stk.append(stageTest(n));top.append(stk);
-    var bt=el('div','bkb'),go=el('a','bkgo',T('Continue'));go.href=href(KINDS[0],n);bt.append(go);
+    if(ln){top.append(ln);var tr=lt(n);if(tr&&(tr.taken_at||!es))ln.append(testRow(n,tr));}
+    else{stk.append(stageTest(n));top.append(stk);}
+    var bt=el('div','bkb'),go=el('a','bkgo',T('Continue'));go.href=(o.next&&o.next(n))||href(KINDS[0],n);bt.append(go);
     top.append(bt);
     if(sk)top.append(el('div','bknote','⏭ '+F('Skipped: you started at Stage {0}. You can still practise this book.',[startSt||real])));
     box.append(top);
@@ -120,7 +152,7 @@ function mount(o){
   if(o.sb){try{o.sb.from('certificates').select('id,student_name,stage,hours,exam_pct,distinction,completed_on').then(function(r){CERTS=(r&&!r.error&&r.data)||[];if(CERTS.length)render(true);},function(){});}catch(e){}
   try{var q=(window.Gate&&Gate.once)?Gate.once('level_tests',function(){var x=o.sb.from('level_tests').select('stage,taken_at,score,total,passed');return uid?x.eq('user_id',uid):x;}):o.sb.from('level_tests').select('stage,taken_at,score,total,passed');
     q.then(function(r){LT=(r&&!r.error&&r.data)||[];render(true);},function(){});}catch(e){}}
-  return {chosen:function(){return chosen;},real:real,hrefFor:function(a,n){return href(a,n||chosen);}};
+  return {refresh:function(){render(true);},chosen:function(){return chosen;},real:real,hrefFor:function(a,n){return href(a,n||chosen);}};
 }
 window.Book={mount:mount};
 })();
