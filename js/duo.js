@@ -372,8 +372,8 @@
     /* voz -> [sotaque, genero, idioma da fala]; as 22 vozes estao no R2 desde 17/12/2026 */
     var VO={};
     'en-gb en-us en-au en-ie en-ca en-nz en-in es-es es-mx es-ar es-co'.split(' ').forEach(function(k){var a=k.slice(3),l=k.slice(0,3)+a.toUpperCase();VO[k]=[a,'f',l];VO[k+'-m']=[a,'m',l];});
-    /* vozes infantis (genero 'k' = fora do sorteio comum): usadas pelos personagens criancas quando o sotaque sorteado e americano (a britanica, en-kb, entra aqui quando estiver gravada) */
-    var KID={us:'en-ku'};VO['en-ku']=['us','k','en-US'];
+    /* vozes infantis (genero 'k' = fora do sorteio comum): usadas pelos personagens criancas quando o sotaque sorteado e britanico (Maisie) ou americano (Ana) */
+    var KID={gb:'en-kb',us:'en-ku'};VO['en-kb']=['gb','k','en-GB'];VO['en-ku']=['us','k','en-US'];
     var ACC={gb:['British accent','Sotaque britânico','Acento británico'],us:['American accent','Sotaque americano','Acento estadounidense'],au:['Australian accent','Sotaque australiano','Acento australiano'],
       ie:['Irish accent','Sotaque irlandês','Acento irlandés'],ca:['Canadian accent','Sotaque canadense','Acento canadiense'],nz:['New Zealand accent','Sotaque neozelandês','Acento neozelandés'],in:['Indian accent','Sotaque indiano','Acento indio'],
       es:['Spanish accent (Spain)','Sotaque da Espanha','Acento de España'],mx:['Mexican accent','Sotaque mexicano','Acento mexicano'],ar:['Argentine accent','Sotaque argentino','Acento argentino'],co:['Colombian accent','Sotaque colombiano','Acento colombiano']};
@@ -444,7 +444,20 @@
         else if(c.classList&&c.classList.contains('dz-blank'))o+=' '+c.textContent+' ';
         else w(c);}});})(n);
       return o.replace(/\s+([.,;:!?])/g,'$1').replace(/\s+/g,' ').trim();}
+    /* pergunta com ___ + resposta certa = frase completa (mesma regra da funcao audio-list, que monta a lista do gerador) */
+    function filled(q,a){q=String(q||'').replace(/\[[^\]]*\]|\([^)]*\)/g,' ');a=String(a||'').replace(/\s+/g,' ').trim();
+      var B=/_{2,}/g,n=(q.match(B)||[]).length;if(!n||!a||/^ok$/i.test(a))return '';
+      if(n===1&&/[.?!]$/.test(a)&&a.split(' ').length>2)return '';
+      var p=n===1?[a]:a.split(/\s*(?:\.{3}|\u2026|\/)\s*/);if(p.length!==n)return '';
+      var t=q.split(/\n|\s[\u2014\u2013]\s/).filter(function(l){return /_{2,}/.test(l);}).join(' ')
+        .replace(/(^|[\s'"\u2018\u201c])[A-Z]:\s/g,'$1 ').replace(/[\u201c\u201d\u2018"]/g,' ').replace(/(^|\s)['\u2019]+/g,'$1').replace(/([.?!,])['\u2019]+/g,'$1').replace(/['\u2019](?=\s|$)/g,'');
+      var s=t.match(/[^.?!]+[.?!]*\s*/g)||[t],k=s.filter(function(x){return /_{2,}/.test(x);}).join('');
+      if(!/[a-z\u00e0-\u00ff]/i.test(k.replace(B,'')))return '';
+      var i=0;k=k.replace(B,function(){return ' '+p[i++]+' ';});if(i!==n||/_{2,}/.test(k))return '';
+      k=k.replace(/\s+/g,' ').replace(/\s+([.,;:!?])/g,'$1').replace(/([.?!])\1+$/,'$1').replace(/^[\s,;:.\-\u2013\u2014]+/,'').trim();
+      return k.split(' ').length>1&&k.length<=180?k.charAt(0).toUpperCase()+k.slice(1):'';}
     function candidates(root,it,r){var out=[],add=function(s){s=String(s||'').replace(/\s+/g,' ').trim().replace(/^[A-J]\)\s+/,'');if(s&&s.split(' ').length>1&&!/_{2,}/.test(s)&&out.indexOf(s)<0)out.push(s);};
+      if(r&&r.model)try{var lq=root.querySelector('.dz-q legend.q, .dz-q legend, .dz-q .q');if(lq&&!lq.querySelector('.cloze,input,select'))add(filled(lq.textContent,String(r.model).replace(/^[A-J]\)\s+/,'')));}catch(e){}
       if(r&&r.model)add(r.model);
       var a=it&&it.ans;if(a)[].concat(a).forEach(function(x){add(x);});
       try{var cl=root.querySelector('.dz-q .cloze, .dz-bub .cloze');if(cl)add(domText(cl));
