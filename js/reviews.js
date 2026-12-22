@@ -6,27 +6,26 @@
 var D=document;
 var TX={
  en:{done:function(n){return 'Stage '+n+' completed!';},cta:'Leave a review',tell:'Tell us',postTitle:'How are your classes going?',later:'Maybe later',notnow:'Not now',title:function(n){return 'How was Stage '+n+'?';},
-  nameLbl:'How should we show your name?',full:'Full name',initial:'First name + initial',anon:'Anonymous',send:'Send review',help:'Help me start',
-  yes:'Yes, share it',no:'No, keep it private',sending:'Sending...',thinking:'Writing a draft...',close:'Close',rate:function(i){return i+' of 5 stars';}},
+  nameLbl:'How should we show your name?',full:'Full name',initial:'First name + initial',anon:'Anonymous',send:'Send review',useIt:'Use this text',other:'Another suggestion',
+  yes:'Yes, share it',no:'No, keep it private',sending:'Sending...',close:'Close',rate:function(i){return i+' of 5 stars';}},
  es:{done:function(n){return '¡Etapa '+n+' completada!';},cta:'Dejar una opinión',tell:'Cuéntanos',postTitle:'¿Cómo van tus clases?',later:'Quizás luego',notnow:'Ahora no',title:function(n){return '¿Cómo fue la Etapa '+n+'?';},
-  nameLbl:'¿Cómo mostramos tu nombre?',full:'Nombre completo',initial:'Nombre + inicial',anon:'Anónimo',send:'Enviar opinión',help:'Ayúdame a empezar',
-  yes:'Sí, compartir',no:'No, gracias',sending:'Enviando...',thinking:'Escribiendo un borrador...',close:'Cerrar',rate:function(i){return i+' de 5 estrellas';}}
+  nameLbl:'¿Cómo mostramos tu nombre?',full:'Nombre completo',initial:'Nombre + inicial',anon:'Anónimo',send:'Enviar opinión',useIt:'Usar este texto',other:'Otra sugerencia',
+  yes:'Sí, compartir',no:'No, gracias',sending:'Enviando...',close:'Cerrar',rate:function(i){return i+' de 5 estrellas';}}
 };
 /* Warnings, encouragement and instructions are always in Portuguese (teacher's rule). */
 var PT={
  postT:'Do método, do professor, das aulas… conta pra gente! Leva 1 minuto.',
  happy:'Happiness is to be shared!',shareQ:'Podemos compartilhar a sua opinião com quem vem conhecer a escola?',
- ask:'O que está achando das aulas?',ask2:'Conta pra gente. Escreva do seu jeito.',ideasT:'Ideias para se inspirar',useAs:'Usar como base',
- quotes:['As aulas são leves e eu saio de cada uma sabendo mais do que quando entrei.','O método me fez perder o medo de falar. Já me viro em situações reais.','O professor explica com paciência e corrige na hora. Me sinto acolhido.','Estudo um pouco por dia no app e sinto a diferença na aula.'],
-
+ ask:'O que está achando das aulas?',ask2:'Conta pra gente. Escreva do seu jeito.',
  card:function(n){return 'Parabéns pelo Stage '+n+'! Quer deixar uma avaliação? Leva 1 minuto.';},
  consent:'Autorizo a Britland Academy a exibir esta avaliação no site da escola, com o nome escolhido acima. Posso pedir a remoção a qualquer momento.',
- hint:'Conte do seu jeito…',note:'O texto enviado será sempre o que você escrever ou aprovar.',
+ hint:'Conte do seu jeito…',wait:'Preparando uma sugestão com base na sua jornada…',
+ note:'O texto em cinza é só uma sugestão. Escreva por cima com as suas palavras ou toque no botão para usar e editar.',
  ideas:'Toque nas ideias da sua jornada para começar:',
  needStars:'Escolha de 1 a 5 estrelas.',needText:'Escreva pelo menos uma frase para a avaliação aparecer no site, ou desmarque a autorização.',
  thanks:'Obrigado! Sua avaliação foi enviada.',thanksLow:'Obrigado por contar. Sinto muito que não tenha sido como esperava; vou ler com atenção.',
- aiFail:'Não foi possível gerar o rascunho agora. Escreva do seu jeito.',aiLimit:'Você já usou a ajuda várias vezes hoje. Escreva do seu jeito.',
- aiNote:'Rascunho gerado a partir da sua jornada. Leia, edite e só envie se concordar.',sendFail:'Não foi possível enviar agora. Tente de novo em instantes.'
+ aiFail:'Não foi possível criar outra sugestão agora. Escreva do seu jeito.',aiLimit:'Você já viu várias sugestões hoje. Escreva do seu jeito.',
+ aiNote:'Agora leia, mude o que quiser e conte o que mais gostou. Só envie se concordar com o texto.',sendFail:'Não foi possível enviar agora. Tente de novo em instantes.'
 };
 var ES_=/\/espanol\//.test(location.pathname);
 var css='.rvc{margin:16px 0;background:#10224a;color:#f2f5fa;border:1px solid #27407a;border-top:4px solid #c9a13b;border-radius:16px;padding:18px 20px}'
@@ -42,21 +41,20 @@ var css='.rvc{margin:16px 0;background:#10224a;color:#f2f5fa;border:1px solid #2
 +'.rv-q{margin:0 0 12px;font-size:.93rem;line-height:1.45;text-align:center}.rv-q b{color:#e4c06a}'
 +'.rv-ch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;justify-content:center}.rv-c{padding:8px 14px;border-radius:99px;border:1px solid #c9a13b;background:#0b1733;color:#e4c06a;font:600 .82rem inherit;font-family:inherit;cursor:pointer;min-height:38px}'
 +'.rv-c.n{border-color:#27407a;color:#f2f5fa}.rv-c.on{background:#c9a13b;color:#1a1405;border-color:#c9a13b;font-weight:700}'
-+'.rv-ta{box-sizing:border-box;width:100%;min-height:104px;border-radius:20px;border:1px solid #27407a;background:#0b1733;color:#f2f5fa;padding:14px 16px;font:inherit;font-size:.95rem;resize:vertical}.rv-ta:focus{outline:2px solid #e4c06a}'
++'.rv-ta{box-sizing:border-box;width:100%;min-height:104px;border-radius:20px;border:1px solid #27407a;background:#0b1733;color:#f2f5fa;padding:14px 16px;font:inherit;font-size:.95rem;resize:vertical}.rv-ta:focus{outline:2px solid #e4c06a}.rv-ta::placeholder{color:#93a0bd;opacity:1}.rv-sg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rv-sg .rv-b{flex:1 1 180px;padding:10px 16px}.rv-sg[hidden]{display:none}'
 +'.rv-l{font:700 .7rem system-ui;letter-spacing:.12em;color:#e4c06a;margin:16px 0 8px;text-transform:uppercase}'
 +'.rv-ck{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:.8rem;color:#a9b6d3;line-height:1.45;cursor:pointer}.rv-ck input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;border-radius:6px;border:2px solid #c9a13b;background:transparent;margin:0;cursor:pointer;display:grid;place-items:center}.rv-ck input:checked{background:#c9a13b}.rv-ck input:checked:after{content:"";width:6px;height:11px;border:solid #1a1405;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}.rv-ck input:focus-visible{outline:3px solid #e4c06a;outline-offset:2px}'
 +'.rv-n{font-size:.78rem;color:#a9b6d3;margin:8px 2px 0;line-height:1.4}.rv-e{color:#ff9e94;font-size:.85rem;margin:8px 2px 0;min-height:1.2em}'
 +'.rv-f{display:flex;flex-direction:column;gap:6px;margin-top:6px}.rv-f .rv-b{width:100%}'
-+'.rv-qt{display:block;width:100%;text-align:left;border:0;border-left:3px solid #c9a13b;border-radius:0 10px 10px 0;background:#0d1d42;color:#e8edf8;padding:8px 12px;margin:0 0 8px;font:italic .92rem Georgia,serif;cursor:pointer}.rv-qt small{display:block;font:600 .72rem system-ui;color:#c9a13b;margin-top:4px;font-style:normal}.rv-qt:focus-visible{outline:2px solid #e4c06a}'
 +'.rv-sl{display:flex;justify-content:center;margin:-2px 0 8px}.rv-sl img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(201,161,59,.55))}'
 +'.rv-d{font-size:1rem;line-height:1.5}.rv-d .rv-q{font-size:1.02rem}.rv-d .rv-n{font-size:.86rem;color:#c3cee6}.rv-b{min-height:48px;font-size:1rem;transition:transform .12s,filter .15s}.rv-b:active{transform:scale(.97)}.rv-b:hover:not(:disabled){filter:brightness(1.08)}'
-+'.rv-f{margin-top:14px}.rv-f .rv-b{width:100%}.rv-ch .rv-c{flex:1 1 auto}@media(max-width:380px){.rvc .row .rv-b,.rv-f .rv-b{width:100%}.rv-qt{font-size:.88rem}}'
++'.rv-f{margin-top:14px}.rv-f .rv-b{width:100%}.rv-ch .rv-c{flex:1 1 auto}@media(max-width:380px){.rvc .row .rv-b,.rv-f .rv-b{width:100%}}'
 +'.rv-ov{animation:rvfade .25s ease-out}.rv-d{animation:rvup .38s cubic-bezier(.2,.9,.3,1)}@media(min-width:620px){.rv-d{animation:rvpop .34s cubic-bezier(.2,.9,.3,1)}}.rvc{animation:rvup2 .45s cubic-bezier(.2,.9,.3,1)}'
-+'.rv-st button.on svg{transform:scale(1.12)}.rv-st button:active svg{transform:scale(.9)}.rv-qt{transition:transform .12s,background .15s}.rv-qt:hover{background:#12265a}.rv-qt:active{transform:scale(.985)}.rv-sl img{animation:rvglow 2.6s ease-in-out infinite}'
++'.rv-st button.on svg{transform:scale(1.12)}.rv-st button:active svg{transform:scale(.9)}.rv-sl img{animation:rvglow 2.6s ease-in-out infinite}'
 +'@keyframes rvfade{from{opacity:0}to{opacity:1}}@keyframes rvup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@keyframes rvpop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}@keyframes rvup2{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}@keyframes rvglow{50%{filter:drop-shadow(0 0 16px rgba(228,192,106,.9))}}'
 +'html.fx-off .rv-ov,html.fx-off .rv-d,html.fx-off .rvc,html.fx-off .rv-sl img{animation:none}'
-+'.rv-hp{margin-top:10px}.rv-ok{text-align:center;padding:20px 4px}.rv-ok p{margin:0 0 16px;line-height:1.5}'
-+'@media(prefers-reduced-motion:reduce){.rv-st svg,.rv-b,.rv-qt{transition:none}.rv-ov,.rv-d,.rvc,.rv-sl img{animation:none!important}}';
++'.rv-ok{text-align:center;padding:20px 4px}.rv-ok p{margin:0 0 16px;line-height:1.5}'
++'@media(prefers-reduced-motion:reduce){.rv-st svg,.rv-b{transition:none}.rv-ov,.rv-d,.rvc,.rv-sl img{animation:none!important}}';
 var star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
 var spark='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>';
 function el(t,c,h){var e=D.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
@@ -89,19 +87,29 @@ function openForm(ctx,pend,j,done){
     b.onclick=function(){rating=i;sb.forEach(function(x,k){x.classList.toggle('on',k<i);x.setAttribute('aria-checked',k===i-1?'true':'false');});};sb.push(b);st.appendChild(b);})(i);
   d.appendChild(st);
   if(F.chips.length){var ch=el('div','rv-ch');F.chips.forEach(function(c){var b=el('button','rv-c',esc(c.t));b.type='button';
-    b.onclick=function(){var v=ta.value;if(v.indexOf(c.ins)<0){ta.value=(v&&!/\s$/.test(v)?v+' ':v)+c.ins;}b.classList.add('on');ta.focus();};ch.appendChild(b);});d.appendChild(ch);}
+    b.onclick=function(){var v=ta.value;if(v.indexOf(c.ins)<0){ta.value=(v&&!/\s$/.test(v)?v+' ':v)+c.ins;}b.classList.add('on');fit();paint();ta.focus();};ch.appendChild(b);});d.appendChild(ch);}
   var ta=el('textarea','rv-ta');ta.maxLength=600;ta.placeholder=PT.hint;ta.setAttribute('aria-label',PT.hint);d.appendChild(ta);
-  var hb=el('button','rv-b o rv-hp',spark+' '+esc(T.help));hb.type='button';d.appendChild(hb);
+  /* AI suggestion: shown in grey (placeholder), so it is never sent unless the student taps "use" or writes. */
+  var sg=el('div','rv-sg'),ub=el('button','rv-b o',esc(T.useIt)),ob=el('button','rv-b g',spark+' '+esc(T.other));ub.type='button';ob.type='button';sg.appendChild(ub);sg.appendChild(ob);sg.hidden=true;d.appendChild(sg);
   var note=el('p','rv-n',esc(PT.note));d.appendChild(note);
-  d.appendChild(el('div','rv-l',esc(PT.ideasT)));
-  PT.quotes.forEach(function(q){var b=el('button','rv-qt');b.type='button';b.appendChild(el('span','',esc('\u201c'+q+'\u201d')));b.appendChild(el('small','',esc(PT.useAs)));
-    b.onclick=function(){ta.value=q;ta.focus();};d.appendChild(b);});
-  hb.onclick=async function(){if(hb.disabled)return;hb.disabled=true;var old=hb.innerHTML;hb.innerHTML=spark+' '+esc(T.thinking);
-    try{var r=await ctx.sb.functions.invoke('review-help',{body:{stage:stage}});var txt=r&&r.data&&r.data.text;
-      if(txt){ta.value=ta.value&&ta.value.trim()?ta.value.replace(/\s+$/,'')+' '+txt:txt;ai=true;aiText=txt;note.textContent=PT.aiNote;ta.focus();}
-      else{var code=r&&r.error&&r.error.context&&r.error.context.status;err.textContent=code===429?PT.aiLimit:PT.aiFail;}
-    }catch(e){err.textContent=PT.aiFail;}
-    hb.disabled=false;hb.innerHTML=old;};
+  var sug='',fromAi=false,sKey='bl-rv-sug-'+(ctx.es?'es':'en')+'-'+ctx.uid+'-'+stage;
+  function fit(){var v=ta.value;if(!v)ta.value=ta.placeholder;ta.style.height='auto';var h=ta.scrollHeight+4;if(!v)ta.value='';ta.style.height=Math.max(104,h)+'px';}
+  function paint(){sg.hidden=!sug||!!ta.value.trim();}
+  function show(t,isAi){sug=t;fromAi=isAi;ta.placeholder=t||PT.hint;fit();paint();}
+  async function suggest(first){
+    if(ob.disabled)return;ob.disabled=ub.disabled=true;err.textContent='';ta.setAttribute('aria-busy','true');
+    var old=sug,oldAi=fromAi;ta.placeholder=PT.wait;
+    var txt='',code=0;
+    try{var r=await Promise.race([ctx.sb.functions.invoke('review-help',{body:{stage:stage}}),new Promise(function(_,no){setTimeout(no,25000);})]);
+      txt=r&&r.data&&r.data.text||'';code=r&&r.error&&r.error.context&&r.error.context.status||0;}catch(e){}
+    ob.disabled=ub.disabled=false;ta.removeAttribute('aria-busy');
+    if(txt){lsSet(sKey,txt);show(txt,true);}
+    else if(first)show(F.chips.slice(0,2).map(function(c){return c.ins;}).join('').trim(),false);
+    else{show(old,oldAi);err.textContent=code===429?PT.aiLimit:PT.aiFail;}
+  }
+  ta.addEventListener('input',function(){fit();paint();});
+  ub.onclick=function(){if(!sug)return;ta.value=sug;if(fromAi){ai=true;aiText=sug;}note.textContent=PT.aiNote;fit();paint();ta.focus();};
+  ob.onclick=function(){suggest(false);};
   var err=el('div','rv-e');err.setAttribute('role','alert');d.appendChild(err);
   var fo=el('div','rv-f'),sd=el('button','rv-b',esc(T.send)),nn=el('button','rv-b g',esc(T.notnow));sd.type='button';nn.type='button';fo.appendChild(sd);fo.appendChild(nn);d.appendChild(fo);
   ov.appendChild(d);D.body.appendChild(ov);var prevOv=D.body.style.overflow;D.body.style.overflow='hidden';
@@ -137,6 +145,7 @@ function openForm(ctx,pend,j,done){
     if(txt.length>=60)askShare();else save(false);
   };
   setTimeout(function(){sb[0].focus();},50);
+  var kept=lsGet(sKey);if(kept)show(kept,true);else suggest(true);
 }
 
 async function mount(box,ctx){
