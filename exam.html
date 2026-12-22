@@ -138,8 +138,7 @@ html.fx-off .vq-spk.on .w{animation:none;opacity:1}
 .dp{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .dp .vq-spk{width:64px;height:64px;margin:0;border-width:2px}.dp .vq-spk svg{width:34px;height:34px}
 .dp .tx{flex:1 1 200px;min-width:0}.dp .tx b{display:block;color:var(--navy)}.dp .tx span{color:var(--muted);font-size:.92rem}
-.vtest{margin-top:14px;padding:12px 14px;background:#fbf4de;border:1.5px solid var(--gold2);border-radius:10px}
-.vtest p{margin:0 0 8px}
+.xnext.wide{display:flex;align-items:center;justify-content:center;text-decoration:none}
 
 .ox-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.ox-bar select{min-height:44px;border:2px solid var(--line2);border-radius:10px;background:#fff;padding:0 10px;font:inherit;color:var(--ink);max-width:100%}
 .ox-bar .xnext{min-height:44px;padding:8px 16px}.ox-tot{margin-left:auto;font-weight:800;color:var(--navy)}
@@ -172,14 +171,20 @@ html.fx-off .vq-spk.on .w{animation:none;opacity:1}
 <body>
 <div id="app"></div>
 <script src="js/config.js" charset="utf-8"></script>
-<script src="js/gate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/examvoice.js" charset="utf-8"></script>
+<script src="js/gate.js" charset="utf-8"></script><script src="js/dialog.js" data-lang="en" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/examvoice.js" charset="utf-8"></script><script src="js/exam-pt.js" charset="utf-8"></script>
 <script>
 Gate.start({kinds:[],bare:true},function(ctx){
 'use strict';
-const sb=Gate.sb,el=Gate.el,app=document.getElementById('app');
+const sb=Gate.sb,raw=Gate.el,app=document.getElementById('app');
 const NAME=(ctx.profile&&ctx.profile.name)||'';
 const STAGE_PARAM=parseInt(new URLSearchParams(location.search).get('stage'),10)||0;
 let MOCK=null,PLACE='',vqn=0,vheard={},dstate='idle';const QS=new URLSearchParams(location.search);let stage=0,items=null,answers={},part=0,t0=0,endIn=0,tick=null,dirty=false,saving=false,sent=false,lastSave=0;
+/* Stages 1 e 2: avisos e botões em português (js/exam-pt.js). Conteúdo da prova usa raw(), que nunca traduz. */
+let LV=0;
+const ptOn=()=>{const n=stage||LV;return (n===1||n===2)&&!QS.get('teach')&&!QS.get('paper');};
+const tr=x=>typeof x==='string'&&ptOn()?BL_XPT(x):x;
+const el=(tag,props,...kids)=>{if(props&&ptOn()&&(props['aria-label']||props.title)){props=Object.assign({},props);['aria-label','title'].forEach(k=>{if(props[k])props[k]=tr(props[k]);});}return raw(tag,props,...kids.map(tr));};
+async function level(){try{const r=await sb.from('plan_progress').select('stage').eq('user_id',ctx.user.id).maybeSingle();LV=Number(r.data&&r.data.stage)||0;}catch(e){}}
 const PART_NAME={oralx:'Oral exam',dictation:'Dictation',yesno:'Yes / No quiz',oral:'Listening',gap:'Gap fill',mc:'Multiple choice',err:'Error correction'};
 function clear(){app.textContent='';}
 function mmss(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
@@ -188,23 +193,23 @@ function left(){return Math.max(0,Math.round(endIn-(performance.now()-t0)/1000))
 /* ---------- plain screens ---------- */
 function screen(children){clear();app.append(el('main',{style:'padding-bottom:30px'},...children));window.scrollTo(0,0);}
 function logo(){return el('div',{class:'lock',role:'img','aria-label':'Britland Academy'},el('img',{src:'img/britland-shield.svg',alt:''}),BLWordmark({cls:'nm',center:true,k:5.94,base:''}));}
-function mockLink(){return el('a',{class:'btnl',href:'exam.html?mock=1',style:'background:#fff;color:var(--navy);border-color:var(--navy)'},'Mock tests');}
+function mockTop(){return el('p',{style:'margin:14px 0 18px'},el('a',{class:'xnext wide',href:'exam.html?mock=1'},'Mock tests'));}
 function leave(){return el('a',{class:'btnl',href:'index.html'},'Back to the activities');}
 
 async function home(){
   if(QS.get('paper'))return paperBegin();
   if(QS.get('teach'))return teachBegin();
-  if(QS.get('mock')){const ms=parseInt(QS.get('stage'),10),mt=QS.get('test');return (ms&&mt==='A')?mockIntro(ms,mt):mockHome();}
+  if(QS.get('mock')){const ms=parseInt(QS.get('stage'),10),mt=QS.get('test');if(!ms)await level();return (ms&&mt==='A')?mockIntro(ms,mt):mockHome();}
   const r=await sb.from('exam_release').select('stage').order('stage');
-  const rel=(r.data||[]).map(x=>x.stage);
-  if(!rel.length){screen([el('div',{class:'scr center'},logo(),el('h1',{},'No exam is open yet'),el('p',{},'Your teacher will open the Stage Exam for you when you have finished the Lesson Checks of your Stage.'),el('p',{},'In the meantime, you can practise with a mock test.'),el('p',{style:'display:flex;gap:10px;flex-wrap:wrap;justify-content:center'},mockLink(),leave()))]);return;}
+  const rel=(r.data||[]).map(x=>x.stage);await level();if(!LV&&rel.length)LV=Math.max(...rel);
+  if(!rel.length){screen([el('div',{class:'scr center'},logo(),mockTop(),el('h1',{},'No exam is open yet'),el('p',{},'Your teacher will open the Stage Exam for you when you have finished the Lesson Checks of your Stage.'),el('p',{},'In the meantime, you can practise with a mock test.'),el('p',{style:'display:flex;gap:10px;flex-wrap:wrap;justify-content:center'},leave()))]);return;}
   if(STAGE_PARAM&&rel.includes(STAGE_PARAM))return openStage(STAGE_PARAM);
   const sts={};for(const n of rel)sts[n]=(await sb.rpc('exam_state',{p_stage:n})).data||{};
   const run=rel.find(n=>sts[n].state==='running');if(run)return openStage(run); // prova em andamento (recarregou a página): continua de onde parou
   const box=el('div',{});
   for(const n of rel){const st=sts[n];
     box.append(el('p',{style:'display:flex;justify-content:space-between;align-items:center;gap:10px'},el('b',{},'Stage '+n+(st.recovery?' Recovery exam':' Exam')),el('span',{},st.state==='done'?'Submitted':(st.state==='running'?'In progress':'Ready')),el('a',{class:'btnl',href:'exam.html?stage='+n},st.state==='done'?'Open':'Start')));}
-  screen([el('div',{class:'scr'},logo(),el('h1',{},'Your exams'),box,el('p',{style:'display:flex;gap:10px;flex-wrap:wrap'},mockLink(),leave()))]);
+  screen([el('div',{class:'scr'},logo(),mockTop(),el('h1',{},'Your exams'),box,el('p',{},leave()))]);
 }
 async function openStage(n){
   stage=n;
@@ -247,14 +252,14 @@ function onTick(){
   const s=left(),t=document.getElementById('tm'),box=document.getElementById('tbox');
   if(t){t.textContent=mmss(s);}if(box)box.classList.toggle('low',s<=300);
   if(dirty&&performance.now()-lastSave>10000){lastSave=performance.now();save();}
-  const tl=document.getElementById('tlab');if(tl)tl.textContent=s<=0?'Time is up':'Time left';
+  const tl=document.getElementById('tlab');if(tl)tl.textContent=tr(s<=0?'Time is up':'Time left');
 
 }
 async function save(p){
   if(MOCK){dirty=false;return;}
   if(saving||sent)return;saving=true;dirty=false;
   const r=await sb.rpc('exam_save',{p_stage:stage,p_answers:answers,p_part:p==null?part:p});
-  const sv=document.getElementById('sv');if(sv)sv.textContent=r.error?'Not saved: check your connection':'Saved';
+  const sv=document.getElementById('sv');if(sv)sv.textContent=tr(r.error?'Not saved: check your connection':'Saved');
   if(r.error)dirty=true;saving=false;
 }
 function shell(){
@@ -295,13 +300,13 @@ function stat(p){
 function setA(p,n,v){
   if(p.id==='dictation')answers.dictation=v;
   else{answers[p.id]=answers[p.id]||{};if(v===''||v==null)delete answers[p.id][n];else answers[p.id][n]=v;}
-  dirty=true;const sv=document.getElementById('sv');if(sv)sv.textContent='Saving…';
+  dirty=true;const sv=document.getElementById('sv');if(sv)sv.textContent=tr('Saving…');
   refreshChips(p);
 }
 function draw(){
   ExamVoice.stop();
   const p=items.parts[part];
-  document.getElementById('sub').textContent='Part '+(part+1)+' of '+items.parts.length+' · '+(PART_NAME[p.id]||p.id);
+  document.getElementById('sub').textContent=tr('Part '+(part+1)+' of '+items.parts.length+' · '+(PART_NAME[p.id]||p.id));
   const st=document.getElementById('steps');st.textContent='';
   items.parts.forEach((x,i)=>st.append(el('li',{class:i<part?'done':(i===part?'cur':''),'aria-current':i===part?'step':null},el('i',{},i<part?'✓':String(i+1)),el('span',{},PART_NAME[x.id]||x.id))));
   const m=document.getElementById('main');m.textContent='';
@@ -312,8 +317,8 @@ function draw(){
     const wc=el('span',{},'0 words');
     function words(){const t=ta.value.trim();return t?t.split(/\s+/).length:0;}
     if(MOCK&&MOCK.voice)m.append(dictPanel(p));
-    ta.value=answers.dictation||'';wc.textContent=words()+' words';
-    ta.addEventListener('input',()=>{setA(p,1,ta.value);wc.textContent=words()+' words';});
+    ta.value=answers.dictation||'';wc.textContent=tr(words()+' words');
+    ta.addEventListener('input',()=>{setA(p,1,ta.value);wc.textContent=tr(words()+' words');});
     m.append(ta,el('div',{class:'cnt'},wc,el('span',{},'Write everything you hear.')));
     setTimeout(()=>ta.focus({preventScroll:true}),50);
   }else if(MOCK&&MOCK.voice&&(p.id==='yesno'||p.id==='oral')){
@@ -343,7 +348,7 @@ function question(p,n){
     else{const sp=el('span',{class:'stem'});String(it.q).split(/_{2,}/).forEach((t,i,a)=>{sp.append(t);if(i<a.length-1)sp.append(el('span',{class:'blank'}));});top.append(sp);}
     card.append(top);
     const o=el('div',{class:'opts',role:'radiogroup','aria-label':'Question '+n});
-    Object.keys(it.opts).forEach(k=>{const b=el('button',{type:'button',class:'opt',role:'radio','data-v':k,'aria-checked':String(cur===k)},el('b',{},k.toUpperCase()),el('span',{},it.opts[k]));b.addEventListener('click',()=>pick(k));o.append(b);});
+    Object.keys(it.opts).forEach(k=>{const b=el('button',{type:'button',class:'opt',role:'radio','data-v':k,'aria-checked':String(cur===k)},raw('b',{},k.toUpperCase()),raw('span',{},it.opts[k]));b.addEventListener('click',()=>pick(k));o.append(b);});
     card.append(o);
   }else if(p.id==='gap'){
     const it=p.items.find(i=>i.n===n);
@@ -354,7 +359,7 @@ function question(p,n){
   }else if(p.id==='err'){
     const it=p.items.find(i=>i.n===n);
     top.append(el('span',{class:'stem'},'Find the mistake and correct the sentence.'));card.append(top);
-    card.append(el('div',{class:'src'},it.text));
+    card.append(raw('div',{class:'src'},it.text));
     const i=el('input',{type:'text',class:'inp','aria-label':'Corrected sentence '+n,autocomplete:'off',autocapitalize:'off',spellcheck:'false'});
     i.value=cur!=null?cur:it.text;
     i.addEventListener('input',()=>{setA(p,n,i.value);card.classList.toggle('ans',isAns(p,n));});
@@ -444,7 +449,7 @@ function confirmNext(last){
     stay.addEventListener('click',closeModal);
     go.addEventListener('click',async()=>{go.disabled=true;closeModal();part+=1;await save(part);draw();});
     openModal([el('h2',{},'Finish Part '+(part+1)+'?'),
-      el('p',{},el('b',{},s.done+' of '+s.total),' answered. ',s.blank.length?blankText(s)+'.':el('span',{class:'good'},'All answered.')),
+      el('p',{},el('b',{},s.done+' of '+s.total),' answered. ',s.blank.length?tr(blankText(s))+'.':el('span',{class:'good'},'All answered.')),
       el('div',{class:'warn'},'You cannot come back to this part.'),
       el('p',{},'Next: ',el('b',{},nextP.title)),
       el('div',{class:'btns'},stay,go)]);
@@ -469,7 +474,7 @@ async function send(){
   const r=await sb.rpc('exam_submit',{p_stage:stage,p_answers:answers});
   if(r.error&&!/already submitted/i.test(r.error.message)){
     sent=false;document.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=false);
-    await BL_DLG.alert('Could not send the exam: '+r.error.message+'\nCheck your connection and try again.',{title:'Exam not sent',ok:'Try again'});tick=setInterval(onTick,500);return;}
+    await BL_DLG.alert(tr('Could not send the exam: '+r.error.message+'\nCheck your connection and try again.'),{title:tr('Exam not sent'),ok:tr('Try again')});tick=setInterval(onTick,500);return;}
   const s=await sb.rpc('exam_state',{p_stage:stage});finished(s.data||{state:'done'});
 }
 function finished(st){
@@ -527,21 +532,17 @@ async function mockViewLast(n,t,at){
 }
 function mockIntro(n,t){
   stage=n;MOCK={test:t,stage:n};
-  const go=el('button',{type:'button',class:'xnext'},'With my teacher'),gov=el('button',{type:'button',class:'xnext ghost'},'On my own, with voice');
+  const go=el('button',{type:'button',class:'xnext ghost'},'With my teacher'),gov=el('button',{type:'button',class:'xnext'},'On my own, with voice');
   go.addEventListener('click',()=>{go.disabled=true;gov.disabled=true;mockBegin(n,t,false);});
   gov.addEventListener('click',()=>{go.disabled=true;gov.disabled=true;mockBegin(n,t,true);});
-  const tst=el('button',{type:'button',class:'xnext ghost',style:'min-height:40px;padding:6px 16px'},'Testar voz'),msg=el('p',{style:'margin:8px 0 0'});
-  tst.addEventListener('click',()=>{const i=ExamVoice.info();ExamVoice.test();
-    msg.textContent=!i.supported?'Este navegador não tem voz. Use o Chrome ou o Edge, ou escolha a opção com o professor.':i.count?'Voz do aparelho: '+i.name+'. A prova toca áudios gravados quando existirem; se não existirem, usa esta voz.':'Nenhuma voz em inglês encontrada neste aparelho. Instale uma: no Windows, Configurações > Hora e idioma > Fala; no Android, Configurações > Idioma > Saída de texto para fala; no iPhone, Ajustes > Acessibilidade > Conteúdo Falado > Vozes. Se não ouvir nada, escolha a opção com o professor.';});
   screen([el('div',{class:'scr'},logo(),el('h1',{class:'center'},'Stage '+n+' Mock '+t+(MOCK_ED==='2nd'?' · 2nd edition':'')),
+    el('p',{style:'display:grid;gap:10px;margin:14px 0 18px'},gov,go),
     el('ul',{},
-      el('li',{},'Same parts and timer as the Stage Exam. The timer starts when you press a button below.'),
+      el('li',{},'Same parts and timer as the Stage Exam. The timer starts when you press a button above.'),
       el('li',{},'You go from one part to the next and ',el('b',{},'you cannot go back'),' to a finished part.'),
       el('li',{},el('b',{},'With my teacher:'),' your teacher reads the dictation and the listening questions aloud.'),
       el('li',{},el('b',{},'On my own, with voice:'),' the app reads them to you. Each question is read twice and each part of the dictation three times. There is no replay.'),
-      el('li',{},'At the end you see your score for each part and the correct answers. You can try again later.')),
-    el('div',{class:'vtest'},el('p',{},'Antes de escolher a opção com voz, teste o som do seu aparelho.'),tst,msg),
-    el('p',{class:'center',style:'display:flex;gap:10px;justify-content:center;flex-wrap:wrap'},go,gov))]);
+      el('li',{},'At the end you see your score for each part and the correct answers. You can try again later.')))]);
 }
 async function teachBegin(){
   const n=parseInt(QS.get('stage'),10),t=QS.get('test')||'X',ed=QS.get('ed')||'3rd';
@@ -568,8 +569,8 @@ async function teachBegin(){
     else if(k.accept){answers[k.id]={};Object.keys(k.accept).forEach(q=>{answers[k.id][q]=(k.accept[q]||[])[0]||'';});}
   });
   shell();draw();
-  const sv=document.getElementById('sv');if(sv)sv.textContent='Answers shown';
-  const tl=document.getElementById('tlab');if(tl)tl.textContent='Time';const tm=document.getElementById('tm');if(tm)tm.textContent=String(minutes)+' min';
+  const sv=document.getElementById('sv');if(sv)sv.textContent=tr('Answers shown');
+  const tl=document.getElementById('tlab');if(tl)tl.textContent=tr('Time');const tm=document.getElementById('tm');if(tm)tm.textContent=String(minutes)+' min';
 }
 /* Troca as perguntas ligadas a lugares (cidades, vilas) pelas do lugar onde o aluno mora (profiles.ref_city). Sem cidade, vale o texto do livro. */
 async function mockPlace(d,n,t){
@@ -601,7 +602,7 @@ async function mockBegin(n,t,voice){
   items=d.items;answers={};part=0;t0=performance.now();endIn=d.minutes*60;
   window.addEventListener('beforeunload',e=>{if(!sent){e.preventDefault();e.returnValue='';}});
   shell();draw();tick=setInterval(onTick,500);onTick();
-  const sv=document.getElementById('sv');if(sv)sv.textContent='Mock test';
+  const sv=document.getElementById('sv');if(sv)sv.textContent=tr('Mock test');
 }
 /* ---------- voice mode ---------- */
 const SPK='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h8l10-8v28l-10-8H6z"/><path class="w w1" d="M31 17c3 3 3 11 0 14"/><path class="w w2" d="M36 11c6 6 6 20 0 26"/></svg>';
@@ -628,17 +629,17 @@ function vqShow(p,n){
     ExamVoice.stop();sp.classList.remove('on');const now=(answers[p.id]||{})[n];
     if(now===v){setA(p,n,'');o.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-checked','false'));return;}
     setA(p,n,v);o.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.v===v)));
-    const nx=ns[i+1];if(nx!=null)setTimeout(()=>{if(vqn===n)vqShow(p,nx);},450);else st.textContent='Last question. Check the numbers below, then go to the next part.';
+    const nx=ns[i+1];if(nx!=null)setTimeout(()=>{if(vqn===n)vqShow(p,nx);},450);else st.textContent=tr('Last question. Check the numbers below, then go to the next part.');
   }
   if(p.id==='yesno')[['Yes','Yes'],['No','No'],['?','?']].forEach(([v,tx])=>{const b=el('button',{type:'button',class:'opt'+(v==='?'?' unsure':''),role:'radio','data-v':v,'aria-checked':String(cur===v),'aria-label':v==='?'?'I did not understand the question':null,title:v==='?'?'I did not understand the question':null},tx);b.addEventListener('click',()=>pick(v));o.append(b);});
-  else{const it=p.items.find(x=>x.n===n);Object.keys(it.opts).forEach(kk=>{const b=el('button',{type:'button',class:'opt',role:'radio','data-v':kk,'aria-checked':String(cur===kk)},el('b',{},kk.toUpperCase()),el('span',{},it.opts[kk]));b.addEventListener('click',()=>pick(kk));o.append(b);});}
+  else{const it=p.items.find(x=>x.n===n);Object.keys(it.opts).forEach(kk=>{const b=el('button',{type:'button',class:'opt',role:'radio','data-v':kk,'aria-checked':String(cur===kk)},raw('b',{},kk.toUpperCase()),raw('span',{},it.opts[kk]));b.addEventListener('click',()=>pick(kk));o.append(b);});}
   box.textContent='';box.append(el('div',{class:'vq'},el('div',{class:'vq-n'},'Question '+n+' of '+ns.length),sp,st,o));
   document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('cur',parseInt(c.dataset.n,10)===n));
   const done=vheard[k]||0;
-  if(done>=2){st.textContent='This question was read twice. Choose your answer.';return;}
+  if(done>=2){st.textContent=tr('This question was read twice. Choose your answer.');return;}
   sp.classList.add('on');
-  ExamVoice.readQ({text:vtext(p,n),url:vurl(idv)},2-done,s=>{st.textContent='Reading '+(done+s)+' of 2';},my).then(ok=>{
-    if(ok){vheard[k]=2;sp.classList.remove('on');st.textContent='Read twice. Choose your answer.';}
+  ExamVoice.readQ({text:vtext(p,n),url:vurl(idv)},2-done,s=>{st.textContent=tr('Reading '+(done+s)+' of 2');},my).then(ok=>{
+    if(ok){vheard[k]=2;sp.classList.remove('on');st.textContent=tr('Read twice. Choose your answer.');}
   });
 }
 function dictPanel(p){
@@ -649,17 +650,17 @@ function dictPanel(p){
   cs=cs.map(c=>({text:c.text,urlP:c.id?vurl(c.id+'p'):null,urlS:c.id?vurl(c.id+'s'):null}));
   const sp=spk(),t1=el('b',{},'The dictation'),t2=el('span',{},cs.length+' parts. Each part is read three times: normal, slow, normal. Write what you hear. There is no replay.');
   const go=el('button',{type:'button',class:'xnext'},'Start the dictation'),ps=el('button',{type:'button',class:'xnext ghost',hidden:true},'Pause');
-  if(dstate==='done'){go.hidden=true;t1.textContent='The dictation has finished';t2.textContent='Check your text before going to the next part.';}
-  else if(dstate==='run'||dstate==='paused'){go.hidden=true;t2.textContent='The dictation was interrupted. Write what you remember.';}
+  if(dstate==='done'){go.hidden=true;t1.textContent=tr('The dictation has finished');t2.textContent=tr('Check your text before going to the next part.');}
+  else if(dstate==='run'||dstate==='paused'){go.hidden=true;t2.textContent=tr('The dictation was interrupted. Write what you remember.');}
   go.addEventListener('click',async()=>{
     go.hidden=true;ps.hidden=false;dstate='run';sp.classList.add('on');const my=ExamVoice.begin();let on=true;
-    ps.onclick=()=>{if(on){ExamVoice.pause();ps.textContent='Go on';on=false;dstate='paused';}else{ExamVoice.resume();ps.textContent='Pause';on=true;dstate='run';}};
+    ps.onclick=()=>{if(on){ExamVoice.pause();ps.textContent=tr('Go on');on=false;dstate='paused';}else{ExamVoice.resume();ps.textContent=tr('Pause');on=true;dstate='run';}};
     for(let i=0;i<cs.length;i++){
-      t1.textContent='Part '+(i+1)+' of '+cs.length;
-      const ok=await ExamVoice.readChunk(cs[i],s=>{t2.textContent='Reading '+s+' of 3 ('+(s===2?'slow':'normal')+')';},my);
+      t1.textContent=tr('Part '+(i+1)+' of '+cs.length);
+      const ok=await ExamVoice.readChunk(cs[i],s=>{t2.textContent=tr('Reading '+s+' of 3 ('+(s===2?'slow':'normal')+')');},my);
       if(!ok)return;
     }
-    dstate='done';sp.classList.remove('on');ps.hidden=true;t1.textContent='The dictation has finished';t2.textContent='Check your text before going to the next part.';
+    dstate='done';sp.classList.remove('on');ps.hidden=true;t1.textContent=tr('The dictation has finished');t2.textContent=tr('Check your text before going to the next part.');
   });
   return el('div',{class:'dp'},sp,el('div',{class:'tx'},t1,t2),go,ps);
 }
@@ -681,7 +682,7 @@ function mockFinished(g){
   MOCK.keys.parts.forEach(kpart=>{
     const ip=items.parts.find(x=>x.id===kpart.id)||{};
     kids.push(el('h2',{style:'margin:18px 0 6px;color:var(--navy)'},ip.title||kpart.id));
-    if(kpart.id==='dictation'){kids.push(el('p',{},el('b',{},'Correct text: '),kpart.text),el('p',{},el('b',{},'Your text: '),answers.dictation||'(blank)'));return;}
+    if(kpart.id==='dictation'){kids.push(el('p',{},el('b',{},'Correct text: '),raw('span',{},kpart.text)),el('p',{},el('b',{},'Your text: '),answers.dictation?raw('span',{},answers.dictation):'(blank)'));return;}
     const show=(k,v)=>{const o=((ip.items||[]).find(i=>i.n===Number(k))||{}).opts;return o&&o[v]?v.toUpperCase()+') '+o[v]:(v||'—');};
     Object.keys(kpart.keys||kpart.accept).sort((a,b)=>a-b).forEach(n=>{
       const ok=okItem(kpart,n,answers)>0,a=(answers[kpart.id]||{})[n];
@@ -691,9 +692,9 @@ function mockFinished(g){
       else{mine=a||'—';right=kpart.accept[n][0];}
       const it=(ip.items||[]).find(i=>i.n===Number(n));
       kids.push(el('div',{style:'border-top:1px solid var(--line);padding:6px 0'},
-        el('div',{},el('b',{},n+'. '),it&&(it.q||it.text)?String(it.q||it.text):''),
+        raw('div',{},raw('b',{},n+'. '),it&&(it.q||it.text)?String(it.q||it.text):''),
         el('div',{class:ok?'good':'msg-bad'},(ok?'Correct: ':'Your answer: ')+mine),
-        ok?null:el('div',{},'Correct answer: ',el('b',{},right))));
+        ok?null:el('div',{},'Correct answer: ',raw('b',{},right))));
     });
   });
   const again=el('a',{class:'btnl',href:'exam.html?mock=1&ed='+MOCK_ED+'&stage='+stage+'&test='+MOCK.test},'Try again'),list=el('a',{class:'btnl',href:'exam.html?mock=1&ed='+MOCK_ED,style:'background:#fff;color:var(--navy);border-color:var(--navy)'},'All mock tests');
