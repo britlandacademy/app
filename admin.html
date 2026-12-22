@@ -2018,7 +2018,7 @@ function certDialog(p,st,c,res,cert){
   const why=[];
   if(c.miss.length)why.push('faltam os '+LCK(crsOf(p))+' das '+LSN(crsOf(p))+' '+c.miss.join(', '));
   if(c.avg==null||c.avg<0.7)why.push('média dos '+LCK(crsOf(p))+': '+(c.avg==null?'sem notas':Math.round(c.avg*100)+'% (mínimo 70%)'));
-  if(def&&!sub)why.push('prova ainda não feita');else if(sub&&(pct==null||pct<70))why.push('prova com '+(pct==null?'—':pct+'%')+' (mínimo 70%)');
+  if(def&&!sub)why.push('prova ainda não feita');else if(sub&&(pct==null||pct<60))why.push('prova com '+(pct==null?'—':pct+'%')+' (mínimo 60%)');
   const ov=el('div',{class:'ovl',role:'dialog','aria-modal':'true'}),d=el('div',{class:'dlg'});ov.append(d);
   const close=()=>ov.remove();ov.addEventListener('click',e=>{if(e.target===ov)close();});
   d.append(el('h3',{},cert?'Certificado '+(cert.revoked?'revogado':'emitido'):'Emitir certificado'),el('p',{class:'sm'},(p.name||p.email)+' · '+(crsOf(p)==='es'?'Espanhol':'Inglês')+' · '+SW(crsOf(p))+' '+st));
@@ -2093,7 +2093,7 @@ function examCard(p,st){
     const recuperar=async()=>{if(!await BL_DLG.confirm('Liberar a recuperação do Estágio '+st+' para '+p.name+'? É o Simulado B, e vale a maior das duas notas. O aluno recebe o aviso no app e no WhatsApp.',{danger:false,title:'Prova de recuperação',ok:'Liberar'}))return false;
       const r=await sb.rpc('exam_recovery_release',{p_user:p.id,p_stage:st});if(fail(r))return false;$('xdet').textContent='';await loadExams();exMsg('Recuperação liberada para '+p.name+'.','ok');};
     const more=[];
-    if(sub&&!res.recovery&&crsOf(p)==='en'&&(!cx.ok||cx.pct<70))more.push({t:'Liberar recuperação',ic:'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',fn:recuperar});
+    if(sub&&!res.recovery&&crsOf(p)==='en'&&!cx.ok)more.push({t:'Liberar recuperação',ic:'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',fn:recuperar});
     if(res)more.push({t:res.recovery?'Apagar recuperação':'Apagar prova',ic:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',d:1,fn:apagar});
     if(more.length){const mn=el('div',{class:'mn',role:'menu'}),mb=el('button',{type:'button',class:'ghost mnb','aria-haspopup':'menu','aria-expanded':'false'},'Mais ações');
       mb.insertAdjacentHTML('beforeend',' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>');

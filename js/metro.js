@@ -289,7 +289,7 @@ function mount(c,o){
     var b=h('div','gate'),hd=h('b'),ul=h('ul');hd.textContent='🔒 '+tx.stage+' '+st.stage+' · '+tx.gTitle;b.append(hd);
     function li(en,pt,es){var l=h('li');l.textContent=ES?es:en;if(!ES&&pt){var e=h('em');e.textContent=pt;l.append(e);}ul.append(l);}
     var lst=function(a){return a.slice(0,14).join(', ')+(a.length>14?'…':'');};
-    if(st.exreq&&!st.exok)li('Pass the Stage exam with 70% or more.','Passe na prova do Stage com 70% ou mais.','Aprueba el examen de la Etapa con un 70 % o más.');
+    if(st.exreq&&!st.exok)li('Pass the Stage exam with 60% or more.','Passe na prova do Stage com 60% ou mais.','Aprueba el examen de la Etapa con un 60 % o más.');
     if(st.avg<0.7)li('Lesson Check average: '+Math.round(st.avg*100)+'% (minimum 70%). Redo lessons: '+lst(st.redo||[]),'Média dos Lesson Checks: '+Math.round(st.avg*100)+'% (mínimo 70%). Refaça as lições: '+lst(st.redo||[]),'Promedio de los repasos: '+Math.round(st.avg*100)+' % (mínimo 70 %). Repite las lecciones: '+lst(st.redo||[]));
     if((st.gram||[]).length)li((ES?'Check':'Grammar')+' exercises missing in lessons: '+lst(st.gram),'Faltam exercícios nas lições: '+lst(st.gram),'Faltan ejercicios en las lecciones: '+lst(st.gram));
     if((st.wb||[]).length)li('Workbook sections missing in lessons: '+lst(st.wb),'Faltam seções do Workbook nas lições: '+lst(st.wb),'');

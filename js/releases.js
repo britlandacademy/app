@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.8.1',d:['21 de dezembro','21 de diciembre'],t:['Nota mínima da prova','Nota mínima del examen'],p:['Agora você passa na prova com 60% ou mais do total de pontos.','Ahora apruebas el examen con un 60 % o más del total de puntos.']},
 {v:'3.8.0',d:['21 de dezembro','21 de diciembre'],t:['Prova de recuperação','Examen de recuperación'],p:['Se a nota da prova ficar baixa, o professor pode liberar uma segunda prova, e vale a maior das duas notas.','Si la nota del examen es baja, el profesor puede habilitar un segundo examen y cuenta la nota más alta.'],c:'en'},
 {v:'3.7.4',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
 {v:'3.7.3',d:['17 de dezembro','17 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
