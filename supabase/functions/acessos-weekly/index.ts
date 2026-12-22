@@ -57,8 +57,8 @@ Deno.serve(async (req) => {
   const now = Date.now(), monday = new Date(now - ((new Date(now - 3 * 3600e3).getUTCDay() + 6) % 7) * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
   if (!force) { const { data } = await db.from("site_insights").select("id").eq("week_start", monday).maybeSingle(); if (data) return out({ skip: "ja gerado" }); }
   const since = new Date(now - 7 * 864e5).toISOString(), before = new Date(now - 14 * 864e5).toISOString();
-  const { data: a } = await db.from("site_visits").select("*").gte("created_at", since).limit(5000);
-  const { data: b } = await db.from("site_visits").select("*").gte("created_at", before).lt("created_at", since).limit(5000);
+  const { data: a } = await db.from("site_visits").select("*").eq("bot", false).gte("created_at", since).limit(5000);
+  const { data: b } = await db.from("site_visits").select("*").eq("bot", false).gte("created_at", before).lt("created_at", since).limit(5000);
   const cur = summarize(a || []), prev = summarize(b || []);
   let body = "";
   if (!Deno.env.get("GEMINI_API_KEY")) body = "Sem chave da IA configurada. Resumo da semana: " + JSON.stringify(cur);
