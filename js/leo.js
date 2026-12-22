@@ -75,8 +75,7 @@ var QUICK={
   {en:'Payments',pt:'Pagamentos',es:'Pagos'},
   {en:'My exam',pt:'Minha prova',es:'Mi examen'},
   {en:'When is the school break?',pt:'Quando é o recesso?',es:'¿Cuándo es el receso?'},
-  {en:'How do I pay the monthly fee?',pt:'Como pago a mensalidade?',es:'¿Cómo pago la mensualidad?'},
-  {en:'How do I reschedule a lesson?',pt:'Como remarco uma aula?',es:'¿Cómo cambio una clase?'}
+  {en:'How do I pay the monthly fee?',pt:'Como pago a mensalidade?',es:'¿Cómo pago la mensualidad?'}
  ],
  warmup:[
   {en:'Start 3-question warm-up',pt:'Começar aquecimento de 3 perguntas',es:'Empezar calentamiento de 3 preguntas'}
@@ -168,7 +167,25 @@ function loadEscola(){
     if(fresh){try{localStorage.setItem('leo-seen-team',JSON.stringify(seen.slice(-60)));}catch(e){}jump(tx('yay'));}},function(){});}
 function loadVip(){var m=mode;sb.functions.invoke('leo-chat',{body:{action:'history',mode:m}}).then(function(h){var xs=h&&h.data&&h.data.items;if(mode!==m)return;
   clearChat();(xs||[]).forEach(function(x){if(x.role==='user')add('me',x.content||'');else add('leo',x.content||'',FACE.vip);});scrollChat();},function(){});}
-function drawQuick(){var q=$('quick');if(!q)return;q.classList.toggle('wrap',mode==='escola');var base=(QUICK[mode]||[]).slice(),pq=(pedFocus&&pedFocus.hasMemory)?PED_QUICK[mode]:null;if(pq){if(mode==='warmup')base.push(pq);else base.unshift(pq);}q.innerHTML='';var acts=(mode==='escola'&&window.LeoActs)?LeoActs.chips():[];acts.forEach(function(a){var b=document.createElement('button');b.type='button';b.className='qchip qact';b.textContent=a.label;b.onclick=function(){if(!busy)a.run();};q.appendChild(b);});if(!base.length&&!acts.length){q.hidden=true;return;}q.hidden=false;base.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);};q.appendChild(b);});}
+function drawQuick(){var q=$('quick');if(!q)return;q.classList.toggle('wrap',mode==='escola');var base=(QUICK[mode]||[]).slice(),pq=(pedFocus&&pedFocus.hasMemory)?PED_QUICK[mode]:null;if(pq){if(mode==='warmup')base.push(pq);else base.unshift(pq);}q.innerHTML='';var acts=(mode==='escola'&&window.LeoActs)?LeoActs.chips():[];acts.forEach(function(a){var b=document.createElement('button');b.type='button';b.className='qchip qact';b.textContent=a.label;b.onclick=function(){if(!busy){a.run();foldQuick(false);}};q.appendChild(b);});if(!base.length&&!acts.length){q.hidden=true;return;}q.hidden=false;base.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='qchip';b.textContent=L(it);b.onclick=function(){askText(b.textContent);foldQuick(false);};q.appendChild(b);});foldQuick(false);}
+/* Celular, "Duvidas da escola": cinco atalhos principais em duas linhas; o resto abre no "Mais". No computador ficam todos. */
+var QMORE={en:['More','Less'],pt:['Mais','Menos'],es:['Más','Menos']},QNARROW=window.matchMedia?matchMedia('(max-width:640px)'):{matches:false};
+function foldQuick(open){var q=$('quick');if(!q||q.hidden)return;
+  var old=q.querySelector('.qmore'),had=old&&document.activeElement===old;if(old)old.remove();
+  var all=[].slice.call(q.children);all.forEach(function(b,i){if(!b.dataset.i)b.dataset.i=i;b.hidden=false;});
+  all.sort(function(a,b){return a.dataset.i-b.dataset.i;}).forEach(function(b){q.appendChild(b);});
+  if(mode!=='escola'||!QNARROW.matches||all.length<6)return;
+  var acts=q.querySelectorAll('.qact'),find=function(o){return all.filter(function(b){return b.textContent===L(o);})[0];},Q=QUICK.escola;
+  var main=[acts[0],find(Q[0]),find(Q[2]),find(Q[1]),acts[1]].filter(Boolean);
+  main.concat(all.filter(function(b){return main.indexOf(b)<0;})).forEach(function(b){q.appendChild(b);b.hidden=!open&&main.indexOf(b)<0;});
+  var m=document.createElement('button');m.type='button';m.className='qchip qmore';m.setAttribute('aria-expanded',open?'true':'false');
+  m.innerHTML='<span>'+(QMORE[LG]||QMORE.pt)[open?1:0]+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(open?'M6 9l6 6 6-6':'M6 15l6-6 6 6')+'"/></svg>';
+  m.onclick=function(){foldQuick(!open);};q.appendChild(m);
+  /* palavras mais longas em outro idioma: tira do fim ate caber em duas linhas */
+  if(!open)while(main.length>2&&m.offsetTop-main[0].offsetTop>main[0].offsetHeight*1.8)main.pop().hidden=true;
+  if(had)m.focus();}
+if(QNARROW.addEventListener)QNARROW.addEventListener('change',function(){foldQuick(false);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){var m=document.querySelector('#quick .qmore');if(!m||m.getAttribute('aria-expanded')==='false')foldQuick(false);});
 function updatePoseTag(){var pt=$('poseTag');if(pt&&mode)pt.textContent=tx('modeLbl')+L(modeObj(mode)[1]);}
 function applyChrome(){
   LG=getLang();

@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.9.4',d:['22 de dezembro','22 de diciembre'],t:['Mais espaço na conversa com o Leo','Más espacio en la conversación con Leo'],p:['No celular, os atalhos mais usados ficam em duas linhas. Toque em Mais para ver os outros.','En el móvil, los atajos más usados ocupan dos líneas. Toca Más para ver los demás.'],c:'en'},
 {v:'3.9.3',d:['22 de dezembro','22 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.9.2',d:['21 de dezembro','21 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'es'},
 {v:'3.9.1',d:['21 de dezembro','21 de diciembre'],t:['Frases completas na gramática do Game Mode','Frases completas en la gramática de Game Mode'],p:['Ao acertar uma pergunta de gramática com lacuna, você ouve a frase inteira. No sotaque britânico, o menino e a menina agora também falam com voz de criança.','Al acertar una pregunta de gramática con hueco, escuchas la frase entera. Con acento británico, el niño y la niña ahora también hablan con voz infantil.'],c:'en'},

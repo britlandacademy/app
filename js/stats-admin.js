@@ -310,11 +310,14 @@
     tabs.append(el('button', { type: 'button', class: 'ghost', onclick: function () { D = null; if (window.ServicesTab) ServicesTab.refresh(); run(); } }, 'Atualizar'));
     BOX.append(tabs);
     if (!D) { BOX.append(el('p', { class: 'hint' }, 'Carregando…')); return; }
+    SEEN = X.profiles().length;
     try { flat(SUB === 'uso' ? usage() : SUB === 'neg' ? business() : SUB === 'alerta' ? alerts() : SUB === 'ia' ? ia() : SUB === 'serv' && window.ServicesTab ? ServicesTab.view(X) : overview()).forEach(function (n) { BOX.append(n); }); }
     catch (e) { BOX.append(el('p', { class: 'msg bad' }, 'Não consegui montar esta parte: ' + e.message)); }
   }
   function run() { render(); load().then(render); }
+  var SEEN = 0; // alunos que ja tinham chegado quando a tela foi montada (aberta direto pelo endereco, a lista chega depois)
   window.StatsTab = {
+    refresh: function () { if (BOX && D && X.profiles().length !== SEEN) render(); },
     mount: function (box, ctx) { BOX = box; X = ctx; if (!D) run(); else render(); },
     sub: function (s) { SUB = s; if (BOX && D) render(); },
     explain: explain

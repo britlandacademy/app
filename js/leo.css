@@ -242,3 +242,8 @@ html:not([data-theme="light"]) .lback{background:var(--chip);border-color:var(--
 
 /* school questions: quick pills wrap */
 .quick-bar.wrap{flex-wrap:wrap;max-height:36vh;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}.quick-bar.wrap .qchip{font-size:.82rem;min-height:34px;padding:4px 10px}
+
+/* atalhos do Leo no celular: principais em duas linhas + "Mais" */
+.qchip[hidden]{display:none}
+.qmore{display:inline-flex;align-items:center;gap:4px}.qmore svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(max-width:640px){.quick-bar.wrap .qchip{padding:4px 9px}}

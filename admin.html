@@ -484,7 +484,7 @@ function loadProfiles(){
   return loadGroups().then(()=>sb.from('profiles').select('*').order('created_at',{ascending:true}).then(r=>{
     if(r.error)throw r.error;PROFILES=r.data||[];
     return Promise.all([sb.from('subs').select('id,user_id,plan,amount,currency,due_day,pay_method,active').eq('active',true),sb.from('autopay').select('user_id,gateway,brand,last4,active').eq('active',true)]).then(q=>{SUBS=(q[0]&&q[0].data)||[];APAY=(q[1]&&q[1].data)||[];},()=>{SUBS=[];APAY=[];}).then(()=>sb.from('prime').select('user_id,months,since_year,via,ends_at').eq('status','active').then(r=>{PRIMES={};((r&&r.data)||[]).forEach(x=>{PRIMES[x.user_id]=x;});},()=>{PRIMES={};})).then(()=>
-    (window.ContractAdmin?ContractAdmin.load(sb):Promise.resolve()).then(()=>{renderPend();renderStu();renderMat();if(typeof renderPlan==="function")renderPlan();renderWho();if(typeof renderHome==='function')renderHome();}));
+    (window.ContractAdmin?ContractAdmin.load(sb):Promise.resolve()).then(()=>{renderPend();renderStu();renderMat();if(typeof renderPlan==="function")renderPlan();renderWho();if(typeof renderHome==='function')renderHome();if(window.StatsTab)StatsTab.refresh();}));
   }));
 }
 let SUBS=[],APAY=[];
