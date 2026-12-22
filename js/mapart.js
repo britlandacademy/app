@@ -17,7 +17,7 @@ var BIRD='<g transform="translate(0,0)"><g class="wa"><g transform="translate(-1
 '.bla .bl-nl{display:none}:root:not([data-theme="light"]) .bla .bl-nl{display:block}'+
 ''+
 '@keyframes blzb{to{transform:translate(var(--dx),var(--dy))}}.bla .zbt{animation:blzb 60s ease-in-out infinite alternate}'+
-'.bla .zg{fill:#7fb069;fill-opacity:.38}.bla .zw{fill:#8fbad0;fill-opacity:.6}.bla .zr{fill:none;stroke:#8fbad0;stroke-opacity:.6;stroke-linecap:butt;stroke-linejoin:round}.bla .zt{font:italic 600 8.5px system-ui,sans-serif;letter-spacing:.3px;fill:#9db8a4}.bla .zt.w{fill:#a9cfe2}:root[data-theme="light"] .bla .zt{fill:#3c6647}:root[data-theme="light"] .bla .zt.w{fill:#2a6482}'+
+'.bla .zg{fill:#7fb069;fill-opacity:.38}.bla .zw{fill:#8fbad0;fill-opacity:.6}.bla .zr{fill:none;stroke:#8fbad0;stroke-opacity:.6;stroke-linecap:butt;stroke-linejoin:round}.bla .zc circle{fill:#fffaf0;stroke:#b9a878;stroke-width:1.2}.bla .zc,.bla .zc *{filter:none!important}.bla .zc .n{fill:#c8102e}.bla .zc .s{fill:#8b93a8}.bla .zc text{font:700 9px system-ui,sans-serif;fill:#c9d3ea}:root[data-theme="light"] .bla .zc text{fill:#33415f}.bla .zt{font:italic 600 8.5px system-ui,sans-serif;letter-spacing:.3px;fill:#9db8a4}.bla .zt.w{fill:#a9cfe2}:root[data-theme="light"] .bla .zt{fill:#3c6647}:root[data-theme="light"] .bla .zt.w{fill:#2a6482}'+
 'html.fx-off .bla *{animation:none!important}@media(prefers-reduced-motion:reduce){.bla *{animation:none!important}}';
 function el(t,a,p){var e=D.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
 function rnd(s){var x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x);}
@@ -25,38 +25,40 @@ function put(g,it,x,y,H,o){o=o||{};var w=it[0],h=it[1],sc=H/h,out=el('g',{'class
   var inn=el('g',{transform:'translate('+(x-w*sc/2)+','+(y-H)+')'+(o.flip?' translate('+(w*sc)+',0) scale(-1,1)':'')},out);
   el('path',{d:it[2],transform:'scale('+sc+')',fill:o.fill||'#14204a','fill-opacity':o.op||.8,'fill-rule':'evenodd'},inn);return out;}
 function seedOf(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%9973;}
-/* real places along a real line (o.zone, see GEO in metro.js). London, Victoria line: outlines of the Thames, the reservoirs, the parks and the canal
-   from OpenStreetMap (c) OpenStreetMap contributors, ODbL, already projected to this map (x 0-340). The app shows the credit on the map. */
-var RW=["-2 1546 21 1542 67 1554 86 1553 101 1548 121 1540 145 1512 160 1481 170 1452 179 1330 185 1286 189 1282 188 1276 198 1250 209 1234 226 1223 248 1214 289 1212 292 1216 342 1212 370 1220 370 1243 333 1241 290 1241 271 1246 267 1243 232 1258 219 1273 210 1298 195 1427 186 1474 174 1514 164 1521 165 1528 155 1542 121 1568 96 1579 88 1585 64 1581 23 1571 -1 1570 -5 1573 -30 1579 -30 1553", "204 64 201 54 208 -20 219 -20 217 9 214 31 206 61", "203 104 204 73 211 45 214 39 215 47 210 81 210 109 204 110", "206 135 205 126 206 118 215 113 218 125 219 156 213 165 210 165 210 139", "122 329 122 350 121 362 118 369 114 365 112 354 116 329 121 323", "132 294 133 316 129 325 124 326 123 315 128 295 130 291", "208 186 210 168 218 160 224 196 207 222 203 208", "207 162 208 173 206 197 201 208 202 192 205 165", "197 144 200 136 204 155 203 172 200 190 200 207 196 157", "206 160 201 133 201 122 205 123 210 137 210 152", "188 181 193 157 195 160 202 231 199 251 193 222", "193 277 189 273 182 204 184 186 190 228 196 261", "210 97 211 78 215 51 215 35 220 -8 220 61 216 104", "-30 1018 -19 1006 -30 1022", "103 1319 119 1311 128 1304 135 1304 137 1308 134 1319 127 1324 117 1325 105 1324 93 1329 81 1338 71 1341 71 1335"],
-RP=["92 262 87 273 87 296 85 296 84 385 87 391 94 365 105 317 100 255", "190 1503 191 1533 200 1526 208 1514 198 1505", "117 455 122 470 130 485 128 461 132 431 126 402 115 420 116 447", "184 332 179 309 187 286 197 336 192 346 186 347", "273 -20 278 -15 277 2 274 7 275 52 271 52 267 -17 270 -20", "-30 1260 -20 1275 -21 1299 -12 1309 -30 1316", "-23 1663 2 1646 5 1640 -2 1571 -30 1578 -30 1666", "72 1313 50 1266 0 1313 -1 1319 56 1325 74 1319", "123 104 119 91 113 78 114 54 124 51 128 66 123 74", "-30 804 -22 808 -13 809 -20 766 -8 766 7 779 19 828 23 862 25 999 -30 1034", "315 1605 292 1611 292 1582 301 1581", "272 1601 265 1580 286 1542 299 1553 281 1608", "164 583 143 553 159 561 184 588 203 631 171 603", "194 48 196 12 193 8 195 -17 196 -20 204 -20 192 90", "80 1319 131 1280 138 1287 141 1306 137 1319 135 1337 73 1348 68 1338 71 1334 70 1328", "48 1358 45 1362 38 1378 31 1376 19 1377 9 1357 -10 1335 -11 1331 1 1324 45 1326 48 1334", "166 1381 175 1382 172 1422 169 1418 166 1393"],
-RC="-30 759 -17 755 -14 738 -1 716 18 706 29 697 50 707 79 715 106 741 135 760 158 789 179 779 234 788 323 809 364 812 369 807";
+/* real places along real lines (o.zone = the stretches of the route that follow one, see GEO in metro.js). The data is in the city's file (mapart-<K>.js, "zones"):
+   outlines of rivers, lakes, parks and canals from OpenStreetMap (c) OpenStreetMap contributors, ODbL, already projected to this map (x 0-340, y from the
+   top of the stretch). rot = how much the map was turned so the line runs down the phone (the compass shows north). The app shows the credit on the map. */
 function pts(s){var a=s.split(' '),r=[];for(var i=0;i<a.length;i+=2)r.push([+a[i],+a[i+1]]);return r;}
 function inP(P,x,y){var c=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 function segD(P,x,y){var m=1e9;for(var i=1;i<P.length;i++){var a=P[i-1],b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))),u=a[0]+t*dx-x,v=a[1]+t*dy-y;m=Math.min(m,Math.sqrt(u*u+v*v));}return m;}
-var RWP=null;
-var ZONES={L:{road:1142,rot:'rotate(-6.5 52 1152)',
- lms:[{of:function(d){return d.lm;},x:172,y:1323,h:86,alone:1},{of:function(d){return d.lms[2];},x:240,y:1316,h:58}],
- wet:function(x,y){RWP=RWP||RW.map(pts);return segD(pts(RC),x,y)<12||RWP.some(function(P){return inP(P,x,y)||segD(P.concat([P[0]]),x,y)<9;});},
- /* names on the map: no random trees over them */
- busy:function(x,y){return x>185&&((y>165&&y<285)||(y>780&&y<840)||(y>1405&&y<1475)||(y>1600&&y<1675));},
- draw:function(g,d){
-  var T=function(x,y,t,w,an){el('text',{'class':'zt'+(w?' w':''),x:x,y:y,'text-anchor':an||'middle'},g).textContent=t;};
-  RP.forEach(function(q){el('path',{'class':'zg',d:'M'+q+'Z'},g);});
-  el('path',{'class':'zr',d:'M'+RC,'stroke-width':6},g);
-  RW.forEach(function(q){el('path',{'class':'zw',d:'M'+q+'Z'},g);});
-  ['M340 1226C290 1228 238 1226 214 1262C190 1300 192 1360 184 1420','M182 1440C176 1480 168 1508 140 1538C110 1566 60 1572 -6 1556'].forEach(function(q,i){el('path',{'class':'rip',style:'animation-delay:'+(-i*1.4)+'s',d:q,fill:'none',stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:.5},g);});
-  T(228,254,'Walthamstow Wetlands',1,'start');T(136,474,'Clissold Park',0,'start');T(334,796,'Regent\u2019s Canal',1,'end');T(3,1058,'Regent\u2019s Park',0,'start');T(208,1432,'River Thames',1,'start');T(290,1624,'Kennington Park');
-  [[95,300,30],[93,345,26],[122,452,30],[196,590,24],[12,905,32],[14,965,34],[26,1010,28],[14,1300,24],[100,1318,22],[128,1306,22],[20,1380,24],[286,1590,30],[304,1604,24],[296,470,34],[268,520,30],[40,560,32],[300,930,30],[284,1010,34]].forEach(function(q,i){var tk=Object.keys(d.tr);put(g,d.tr[tk[i%tk.length]],q[0],q[1],q[2],{cls:'swy',delay:-i*.7,fill:'#2f5a45',op:.78});});
+function zWet(z,x,y){z.wp=z.wp||z.water.map(pts);z.cp=z.cp||z.canal.map(pts);z.sp=z.sp||(z.sea||[]).map(pts);var sea=false;z.sp.forEach(function(P){if(inP(P,x,y))sea=!sea;});return sea||z.sp.some(function(P){return segD(P,x,y)<9;})||z.cp.some(function(P){return segD(P,x,y)<12;})||z.wp.some(function(P){return inP(P,x,y)||segD(P.concat([P[0]]),x,y)<9;});}
+function zBusy(z,x,y){return z.busy.some(function(b){return x>b[0]-24&&x<b[2]+24&&y>b[1]-2&&y-46<b[3];});}
+function zDraw(z,g,d,si){
+  z.park.forEach(function(q){el('path',{'class':'zg',d:'M'+q+'Z'},g);});
+  /* sea: outer edge and islands in one path */
+  if(z.sea&&z.sea.length)el('path',{'class':'zw','fill-rule':'evenodd',d:z.sea.map(function(q){return'M'+q+'Z';}).join('')},g);
+  z.canal.forEach(function(q){el('path',{'class':'zr',d:'M'+q,'stroke-width':6},g);});
+  z.water.forEach(function(q){el('path',{'class':'zw',d:'M'+q+'Z'},g);});
+  z.rip.forEach(function(q,i){el('path',{'class':'rip',style:'animation-delay:'+(-i*1.4)+'s',d:q.charAt(0)==='M'?q:'M'+q,fill:'none',stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:.5},g);});
+  z.names.forEach(function(q){el('text',{'class':'zt'+(q[3]?' w':''),x:q[0],y:q[1],'text-anchor':'middle'},g).textContent=q[2];});
+  var tk=Object.keys(d.tr);z.trees.forEach(function(q,i){put(g,d.tr[tk[(i+si)%tk.length]],q[0],q[1],q[2],{cls:'swy',delay:-(i%9)*.7,fill:'#2f5a45',op:.78});});
   /* boats stay on the water: each one goes slowly back and forth along a straight reach of the river */
-  [['b_sail1',191,1366,27,-10,86,52],['b_row',262,1231,11,66,-3,64],['b_canoe',30,1564,11,48,6,58]].forEach(function(q,i){var it=d.bt[q[0]];if(!it)return;var w=el('g',{'class':'zbt',style:'--dx:'+q[4]+'px;--dy:'+q[5]+'px;animation-duration:'+q[6]+'s;animation-delay:'+(-i*17)+'s'},g);put(w,it,q[1],q[2],q[3],{cls:'bob',delay:-i*1.3,op:.85});
+  z.boats.forEach(function(q,i){var it=d.bt[q[0]];if(!it)return;var w=el('g',{'class':'zbt',style:'--dx:'+q[4]+'px;--dy:'+q[5]+'px;animation-duration:'+(52+i*7)+'s;animation-delay:'+(-i*17)+'s'},g);put(w,it,q[1],q[2],q[3],{cls:'bob',delay:-i*1.3,op:.85});
    var nl=el('g',{'class':'bl-nl'},w);el('circle',{cx:q[1],cy:q[2]-q[3],r:1.6,fill:'#fff'},nl);el('circle',{cx:q[1],cy:q[2]-q[3],r:5,fill:'#fff',opacity:.18},nl);});
- }}};
+  if(z.rot&&z.cmp){var c=el('g',{transform:'translate('+z.cmp[0]+' '+z.cmp[1]+')','class':'zc'},g);el('circle',{r:15},c);var a=el('g',{transform:'rotate('+z.rot+')'},c);el('path',{'class':'n',d:'M0 -11L4 1L0 -1.5L-4 1Z'},a);el('path',{'class':'s',d:'M0 11L4 1L0 -1.5L-4 1Z'},a);var t=el('text',{x:Math.sin(z.rot*Math.PI/180)*21,y:-Math.cos(z.rot*Math.PI/180)*21+3,'text-anchor':'middle'},c);t.textContent='N';}
+}
+/* the stretches of this route, one after the other */
+function zonesOf(o,d){if(!o.zone||!d.zones)return null;var S=o.zone.segs.map(function(s){return{z:d.zones[s.g.id],y:s.y0,e:s.end};}).filter(function(s){return s.z;});if(!S.length)return null;
+  function at(y){for(var i=0;i<S.length;i++)if(y>=S[i].y&&y<S[i].e)return S[i];return null;}
+  var lms=[],roads=[];S.forEach(function(s){s.z.lms.forEach(function(q){lms.push({of:function(){return q[0]==='lm'?d.lm:d.lms[q[0]];},x:q[1],y:q[2]+s.y,h:q[3],alone:1});});var r=s.z.road;if(r)roads.push([r[0]+s.y,'rotate('+r[1]+' '+r[2]+' '+(r[3]+s.y)+')']);});
+  return{lms:lms,roads:roads,wet:function(x,y){var s=at(y);return!!s&&zWet(s.z,x,y-s.y);},busy:function(x,y){var s=at(y);return!!s&&zBusy(s.z,x,y-s.y);},
+   draw:function(g){S.forEach(function(s,i){zDraw(s.z,el('g',{transform:'translate(0 '+s.y+')'},g),d,i*2);});}};}
 W.BL_ART={add:function(k,d){CITY[k]=d;},has:function(k){return!!CITY[k];},
 draw:function(svg,o){
   var d=CITY[o.key];if(!d)return null;
   if(!D.getElementById('bl-art-css')){var st=D.createElement('style');st.id='bl-art-css';st.textContent=CSS;D.head.appendChild(st);}
   var g=el('g',{'class':'bla','aria-hidden':'true','pointer-events':'none'}),route=o.route,VH=o.VHL,sd=seedOf(o.key),n=0;
-  svg.appendChild(g);var WK=[],Z=o.zone&&ZONES[o.key]||null,ZE=Z?o.zone.end:0;if(Z)Z.draw(g,d);
+  svg.appendChild(g);var WK=[],Z=zonesOf(o,d),ZE=Z?o.zone.end:0;if(Z)Z.draw(g);
   function far(x,y,r){for(var i=0;i<route.length;i++){var dx=route[i][0]-x,dy=route[i][1]-y;if(dx*dx+dy*dy<r*r)return false;}
     /* the route is a polyline: also test the midpoints */
     for(var j=1;j<route.length;j++){var mx=(route[j][0]+route[j-1][0])/2-x,my=(route[j][1]+route[j-1][1])/2-y;if(mx*mx+my*my<r*r)return false;}return true;}
@@ -65,9 +67,9 @@ draw:function(svg,o){
     var ic=el('g',{transform:'translate(0,'+(y0+rnd(sd+n*5)*120)+') scale('+sc+')'},gc);el('path',{d:ck[2],fill:'#fff','fill-opacity':.8,'fill-rule':'evenodd'},ic);}
   /* rivers (boats) and streets (traffic) crossing the map, drawn behind the route */
   var bands=[],hasB=d.btl&&d.btl.length,hasV=d.vehl&&d.vehl.length;
-  if(hasB||hasV){var BYS=Z?[[Z.road,1]]:[];for(var b0=0,b1=(Z?ZE+190:330)+rnd(sd)*80;b1<VH-120;b0++,b1+=560+rnd(sd+b0)*160)BYS.push([b1,0]);
+  if(hasB||hasV){var BYS=Z?Z.roads.slice():[];for(var b0=0,b1=(Z?ZE+190:330)+rnd(sd)*80;b1<VH-120;b0++,b1+=560+rnd(sd+b0)*160)BYS.push([b1,0]);
     for(var bi=0;bi<BYS.length;bi++){var by=BYS[bi][0],isR=!BYS[bi][1]&&hasB&&(!hasV||bi%2===0),hh=isR?50:20;bands.push({y:by,h:hh,r:isR});
-    var bz=BYS[bi][1],bg=el('g',bz&&Z.rot?{transform:Z.rot}:{},g);
+    var bz=BYS[bi][1],bg=el('g',bz?{transform:bz}:{},g);
     if(isR){var pt='M0 '+by,pb='',xx;for(xx=0;xx<=340;xx+=20)pt+=' L'+xx+' '+(by+Math.sin(xx/38+bi)*4).toFixed(1);for(xx=340;xx>=0;xx-=20)pb+=' L'+xx+' '+(by+hh+Math.sin(xx/38+bi+1)*4).toFixed(1);
       el('path',{d:pt+pb+'Z',fill:'#8fbad0','fill-opacity':.55},bg);
       for(var rl=0;rl<2;rl++)el('path',{'class':'rip',style:'animation-delay:'+(-rl*1.4)+'s',d:'M8 '+(by+14+rl*20)+' C90 '+(by+2+rl*20)+' 150 '+(by+30+rl*20)+' 240 '+(by+18+rl*20)+' S330 '+(by+8+rl*20)+' 345 '+(by+16+rl*20),fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round',opacity:.6},bg);
