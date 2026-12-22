@@ -399,7 +399,7 @@ function mount(c,o){
   }
   function plate(i,gold){
     var sq=SEQ[i],isR=sq&&sq.t==='R',C=cityAt(BC,sq?(isR?sq.to:sq.l)-1:0);if(sq&&!isR)i=sq.l-1;else if(isR)i=0;
-    var ink=C.ink==='#fff'?'#fff':'#1a1a1a',svg=ARTS[(C.arts&&!gs(C,i)&&C.arts[i%C.arts.length])||C.art].replace(/#fff/g,ink).replace(/@C/g,C.color),pl=ES?lang():(ul()==='es'?'es':'pt'),tr=C.tr[pl]||C.tr.pt||'';
+    var ink=C.ink==='#fff'?'#fff':'#1a1a1a',svg=ARTS[(C.arts&&!gs(C,i)&&C.arts[i%C.arts.length])||C.art].replace(/#fff/g,ink).replace(/@C/g,C.color),pl=ES?(ul()==='pt'?'pt':'en'):(ul()==='es'?'es':'pt'),tr=C.tr[pl]||C.tr.pt||'';
     signEl.innerHTML='<div class="plate">'+(gold?'<div class="sdone">'+tx.stdone+'</div>':'')+'<small>'+C.city.toUpperCase()+' · '+(gs(C,sq?(isR?sq.to:sq.l)-1:-1)?C.line.toUpperCase():tx.here)+'</small><div class="art" style="background:'+C.color+'"><svg viewBox="0 0 150 150" aria-hidden="true">'+svg+'</svg></div><div class="pbar"></div><div class="lm"></div><span class="tg"></span><div class="ph"></div><div class="pt"></div></div>';
     signEl.querySelector('.pbar').textContent=isR?lmOf(sq).n:stn(i);var gz=isR?null:gs(C,i),sp=gz?(gz.sp[i]||C.sp[C.stn.indexOf(stn(i))]):!isR&&C.sp&&C.sp[i%C.stn.length];if(isR){signEl.querySelector('.ph').textContent='“'+tx.review+'”';tr=tx.rvPlate;}else if(sp){tr=pl==='pt'?sp[1]:sp[2];signEl.querySelector('.ph').textContent='“'+sp[0]+'”';}else signEl.querySelector('.ph').textContent='“'+C.phrase+'”';signEl.querySelector('.pt').textContent=tr;
     if(!isR){var nm0=stn(i),artEl=signEl.querySelector('.art'),mine=plate.k=(plate.k||0)+1,sd=STD[C.city]&&STD[C.city][nm0];
