@@ -16,6 +16,7 @@ var BIRD='<g transform="translate(0,0)"><g class="wa"><g transform="translate(-1
 '.bla .rip{stroke-dasharray:14 22;animation:blrp 3s linear infinite}@keyframes blrp{to{stroke-dashoffset:-72}}'+
 '.bla .bl-nl{display:none}:root:not([data-theme="light"]) .bla .bl-nl{display:block}'+
 ''+
+'@keyframes blzb{to{transform:translate(var(--dx),var(--dy))}}.bla .zbt{animation:blzb 60s ease-in-out infinite alternate}'+
 '.bla .zg{fill:#7fb069;fill-opacity:.38}.bla .zw{fill:#8fbad0;fill-opacity:.6}.bla .zr{fill:none;stroke:#8fbad0;stroke-opacity:.6;stroke-linecap:butt;stroke-linejoin:round}.bla .zt{font:italic 600 8.5px system-ui,sans-serif;letter-spacing:.3px;fill:#9db8a4}.bla .zt.w{fill:#a9cfe2}:root[data-theme="light"] .bla .zt{fill:#3c6647}:root[data-theme="light"] .bla .zt.w{fill:#2a6482}'+
 'html.fx-off .bla *{animation:none!important}@media(prefers-reduced-motion:reduce){.bla *{animation:none!important}}';
 function el(t,a,p){var e=D.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
@@ -24,30 +25,31 @@ function put(g,it,x,y,H,o){o=o||{};var w=it[0],h=it[1],sc=H/h,out=el('g',{'class
   var inn=el('g',{transform:'translate('+(x-w*sc/2)+','+(y-H)+')'+(o.flip?' translate('+(w*sc)+',0) scale(-1,1)':'')},out);
   el('path',{d:it[2],transform:'scale('+sc+')',fill:o.fill||'#14204a','fill-opacity':o.op||.8,'fill-rule':'evenodd'},inn);return out;}
 function seedOf(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%9973;}
-/* real places along a real line (o.zone, see GEO in metro.js), each on the side of the line where it really is. London, Victoria line:
-   wetlands, parks, Regent's Canal, Euston Road, the Thames, and only the monuments that stand along this stretch */
-var TH=[[-20,1352],[40,1332],[100,1290],[185,1228],[246,1150],[270,1070],[272,990],[284,925],[312,892],[370,876]],CN=[[-20,382],[60,396],[150,400],[240,388],[370,404]];
-function segD(P,x,y){var m=1e9;for(var i=1;i<P.length;i++){var a=P[i-1],b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy))),u=a[0]+t*dx-x,v=a[1]+t*dy-y;m=Math.min(m,Math.sqrt(u*u+v*v));}return m;}
-function curve(P){var d='M'+P[0][0]+' '+P[0][1];for(var i=1;i<P.length-1;i++){d+=' Q'+P[i][0]+' '+P[i][1]+' '+(P[i][0]+P[i+1][0])/2+' '+(P[i][1]+P[i+1][1])/2;}return d+' L'+P[P.length-1][0]+' '+P[P.length-1][1];}
-var ZONES={L:{road:668,
- lms:[{of:function(d){return d.lms[1];},x:300,y:848,h:68},{of:function(d){return d.lm;},x:233,y:1092,h:104,alone:1},{of:function(d){return d.lms[2];},x:314,y:1058,h:54}],
- wet:function(x,y){return segD(TH,x,y)<26||segD(CN,x,y)<12||(Math.abs(x-272)<44&&Math.abs(y-196)<30);},
+/* real places along a real line (o.zone, see GEO in metro.js). London, Victoria line: outlines of the Thames, the reservoirs, the parks and the canal
+   from OpenStreetMap (c) OpenStreetMap contributors, ODbL, already projected to this map (x 0-340). The app shows the credit on the map. */
+var RW=["-2 1546 21 1542 67 1554 86 1553 101 1548 121 1540 145 1512 160 1481 170 1452 179 1330 185 1286 189 1282 188 1276 198 1250 209 1234 226 1223 248 1214 289 1212 292 1216 342 1212 370 1220 370 1243 333 1241 290 1241 271 1246 267 1243 232 1258 219 1273 210 1298 195 1427 186 1474 174 1514 164 1521 165 1528 155 1542 121 1568 96 1579 88 1585 64 1581 23 1571 -1 1570 -5 1573 -30 1579 -30 1553", "204 64 201 54 208 -20 219 -20 217 9 214 31 206 61", "203 104 204 73 211 45 214 39 215 47 210 81 210 109 204 110", "206 135 205 126 206 118 215 113 218 125 219 156 213 165 210 165 210 139", "122 329 122 350 121 362 118 369 114 365 112 354 116 329 121 323", "132 294 133 316 129 325 124 326 123 315 128 295 130 291", "208 186 210 168 218 160 224 196 207 222 203 208", "207 162 208 173 206 197 201 208 202 192 205 165", "197 144 200 136 204 155 203 172 200 190 200 207 196 157", "206 160 201 133 201 122 205 123 210 137 210 152", "188 181 193 157 195 160 202 231 199 251 193 222", "193 277 189 273 182 204 184 186 190 228 196 261", "210 97 211 78 215 51 215 35 220 -8 220 61 216 104", "-30 1018 -19 1006 -30 1022", "103 1319 119 1311 128 1304 135 1304 137 1308 134 1319 127 1324 117 1325 105 1324 93 1329 81 1338 71 1341 71 1335"],
+RP=["92 262 87 273 87 296 85 296 84 385 87 391 94 365 105 317 100 255", "190 1503 191 1533 200 1526 208 1514 198 1505", "117 455 122 470 130 485 128 461 132 431 126 402 115 420 116 447", "184 332 179 309 187 286 197 336 192 346 186 347", "273 -20 278 -15 277 2 274 7 275 52 271 52 267 -17 270 -20", "-30 1260 -20 1275 -21 1299 -12 1309 -30 1316", "-23 1663 2 1646 5 1640 -2 1571 -30 1578 -30 1666", "72 1313 50 1266 0 1313 -1 1319 56 1325 74 1319", "123 104 119 91 113 78 114 54 124 51 128 66 123 74", "-30 804 -22 808 -13 809 -20 766 -8 766 7 779 19 828 23 862 25 999 -30 1034", "315 1605 292 1611 292 1582 301 1581", "272 1601 265 1580 286 1542 299 1553 281 1608", "164 583 143 553 159 561 184 588 203 631 171 603", "194 48 196 12 193 8 195 -17 196 -20 204 -20 192 90", "80 1319 131 1280 138 1287 141 1306 137 1319 135 1337 73 1348 68 1338 71 1334 70 1328", "48 1358 45 1362 38 1378 31 1376 19 1377 9 1357 -10 1335 -11 1331 1 1324 45 1326 48 1334", "166 1381 175 1382 172 1422 169 1418 166 1393"],
+RC="-30 759 -17 755 -14 738 -1 716 18 706 29 697 50 707 79 715 106 741 135 760 158 789 179 779 234 788 323 809 364 812 369 807";
+function pts(s){var a=s.split(' '),r=[];for(var i=0;i<a.length;i+=2)r.push([+a[i],+a[i+1]]);return r;}
+function inP(P,x,y){var c=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function segD(P,x,y){var m=1e9;for(var i=1;i<P.length;i++){var a=P[i-1],b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))),u=a[0]+t*dx-x,v=a[1]+t*dy-y;m=Math.min(m,Math.sqrt(u*u+v*v));}return m;}
+var RWP=null;
+var ZONES={L:{road:1142,rot:'rotate(-6.5 52 1152)',
+ lms:[{of:function(d){return d.lm;},x:172,y:1323,h:86,alone:1},{of:function(d){return d.lms[2];},x:240,y:1316,h:58}],
+ wet:function(x,y){RWP=RWP||RW.map(pts);return segD(pts(RC),x,y)<12||RWP.some(function(P){return inP(P,x,y)||segD(P.concat([P[0]]),x,y)<9;});},
+ /* names on the map: no random trees over them */
+ busy:function(x,y){return x>185&&((y>165&&y<285)||(y>780&&y<840)||(y>1405&&y<1475)||(y>1600&&y<1675));},
  draw:function(g,d){
-  var E=function(c,x,y,rx,ry,r){return el('ellipse',{'class':c,cx:x,cy:y,rx:rx,ry:ry,transform:'rotate('+(r||0)+' '+x+' '+y+')'},g);};
   var T=function(x,y,t,w,an){el('text',{'class':'zt'+(w?' w':''),x:x,y:y,'text-anchor':an||'middle'},g).textContent=t;};
-  E('zw',262,190,24,11,-20);E('zw',290,206,20,9,10);E('zw',284,182,12,6,0);T(334,232,'Walthamstow Wetlands',1,'end');
-  E('zg',262,292,58,28,-8);E('zw',280,296,13,5,0);T(268,332,'Finsbury Park');
-  el('path',{'class':'zr',d:curve(CN),'stroke-width':8},g);T(334,418,'Regent\u2019s Canal',1,'end');
-  E('zg',4,600,46,46,0);E('zw',12,606,15,6,-25);T(6,648,'Regent\u2019s Park',0,'start');
-  el('path',{'class':'zg',d:'M-5 862L40 858Q46 900 40 946L-5 950Z'},g);E('zw',14,912,22,5,-28);T(6,964,'Hyde Park',0,'start');
-  el('path',{'class':'zg',d:'M98 966L176 958Q186 976 172 996L100 1004Z'},g);
-  E('zg',158,1070,42,15,0);E('zw',158,1070,26,4,0);T(158,1097,'St James\u2019s Park');
-  E('zg',226,1512,48,24,0);T(226,1548,'Brockwell Park');
-  el('path',{'class':'zr',d:curve(TH),'stroke-width':36},g);
-  [[-6,-9],[8,-2]].forEach(function(q,i){el('path',{'class':'rip',style:'animation-delay:'+(-i*1.4)+'s',d:curve(TH.map(function(p){return[p[0]+q[0],p[1]+q[1]];})),fill:'none',stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:.5},g);});
-  T(206,1254,'River Thames',1,'start');
-  [[268,312,30],[296,284,34],[24,592,34],[110,990,26],[158,984,28],[134,1072,22],[186,1072,22],[204,1514,34],[248,1520,38]].forEach(function(q,i){var tk=Object.keys(d.tr);put(g,d.tr[tk[i%tk.length]],q[0],q[1],q[2],{cls:'swy',delay:-i*.7,fill:'#2f5a45',op:.78});});
-  [['b_row',52,1332,24,1],['b_sail1',255,1132,30,0],['b_canoe',277,968,20,1]].forEach(function(b,i){var it=d.bt[b[0]];if(it)put(g,it,b[1],b[2],b[3]*it[1]/it[0],{cls:'bob',delay:-i*1.3,op:.85,flip:!!b[4]});});
+  RP.forEach(function(q){el('path',{'class':'zg',d:'M'+q+'Z'},g);});
+  el('path',{'class':'zr',d:'M'+RC,'stroke-width':6},g);
+  RW.forEach(function(q){el('path',{'class':'zw',d:'M'+q+'Z'},g);});
+  ['M340 1226C290 1228 238 1226 214 1262C190 1300 192 1360 184 1420','M182 1440C176 1480 168 1508 140 1538C110 1566 60 1572 -6 1556'].forEach(function(q,i){el('path',{'class':'rip',style:'animation-delay:'+(-i*1.4)+'s',d:q,fill:'none',stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:.5},g);});
+  T(228,254,'Walthamstow Wetlands',1,'start');T(136,474,'Clissold Park',0,'start');T(334,796,'Regent\u2019s Canal',1,'end');T(3,1058,'Regent\u2019s Park',0,'start');T(208,1432,'River Thames',1,'start');T(290,1624,'Kennington Park');
+  [[95,300,30],[93,345,26],[122,452,30],[196,590,24],[12,905,32],[14,965,34],[26,1010,28],[14,1300,24],[100,1318,22],[128,1306,22],[20,1380,24],[286,1590,30],[304,1604,24],[296,470,34],[268,520,30],[40,560,32],[300,930,30],[284,1010,34]].forEach(function(q,i){var tk=Object.keys(d.tr);put(g,d.tr[tk[i%tk.length]],q[0],q[1],q[2],{cls:'swy',delay:-i*.7,fill:'#2f5a45',op:.78});});
+  /* boats stay on the water: each one goes slowly back and forth along a straight reach of the river */
+  [['b_sail1',191,1366,27,-10,86,52],['b_row',262,1231,11,66,-3,64],['b_canoe',30,1564,11,48,6,58]].forEach(function(q,i){var it=d.bt[q[0]];if(!it)return;var w=el('g',{'class':'zbt',style:'--dx:'+q[4]+'px;--dy:'+q[5]+'px;animation-duration:'+q[6]+'s;animation-delay:'+(-i*17)+'s'},g);put(w,it,q[1],q[2],q[3],{cls:'bob',delay:-i*1.3,op:.85});
+   var nl=el('g',{'class':'bl-nl'},w);el('circle',{cx:q[1],cy:q[2]-q[3],r:1.6,fill:'#fff'},nl);el('circle',{cx:q[1],cy:q[2]-q[3],r:5,fill:'#fff',opacity:.18},nl);});
  }}};
 W.BL_ART={add:function(k,d){CITY[k]=d;},has:function(k){return!!CITY[k];},
 draw:function(svg,o){
@@ -65,7 +67,7 @@ draw:function(svg,o){
   var bands=[],hasB=d.btl&&d.btl.length,hasV=d.vehl&&d.vehl.length;
   if(hasB||hasV){var BYS=Z?[[Z.road,1]]:[];for(var b0=0,b1=(Z?ZE+190:330)+rnd(sd)*80;b1<VH-120;b0++,b1+=560+rnd(sd+b0)*160)BYS.push([b1,0]);
     for(var bi=0;bi<BYS.length;bi++){var by=BYS[bi][0],isR=!BYS[bi][1]&&hasB&&(!hasV||bi%2===0),hh=isR?50:20;bands.push({y:by,h:hh,r:isR});
-    var bg=el('g',{},g);
+    var bz=BYS[bi][1],bg=el('g',bz&&Z.rot?{transform:Z.rot}:{},g);
     if(isR){var pt='M0 '+by,pb='',xx;for(xx=0;xx<=340;xx+=20)pt+=' L'+xx+' '+(by+Math.sin(xx/38+bi)*4).toFixed(1);for(xx=340;xx>=0;xx-=20)pb+=' L'+xx+' '+(by+hh+Math.sin(xx/38+bi+1)*4).toFixed(1);
       el('path',{d:pt+pb+'Z',fill:'#8fbad0','fill-opacity':.55},bg);
       for(var rl=0;rl<2;rl++)el('path',{'class':'rip',style:'animation-delay:'+(-rl*1.4)+'s',d:'M8 '+(by+14+rl*20)+' C90 '+(by+2+rl*20)+' 150 '+(by+30+rl*20)+' 240 '+(by+18+rl*20)+' S330 '+(by+8+rl*20)+' 345 '+(by+16+rl*20),fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round',opacity:.6},bg);
@@ -75,11 +77,11 @@ draw:function(svg,o){
         /* big ships (s_*, not the tug): a few small lit windows along the hull, steady (no flicker) */
         if(bd[0].charAt(0)==='s'&&bd[0]!=='s_tug'){var nW=bW>=90?5:4;for(var wi=0;wi<nW;wi++)el('circle',{cx:-bW*.34+wi*(bW*.68/(nW-1)),cy:bY-bH*(.34+rnd(sd+wi*4.3+q0)*.22),r:1.3,fill:'#ffd35c',opacity:.85},bn2);}
         el('ellipse',{cx:0,cy:bY+4,rx:bW*.35,ry:2,fill:'#ffd35c',opacity:.35,'class':'glow'},bn2);}
-    }else{el('rect',{x:0,y:by,width:340,height:hh,fill:'#b9b29c','fill-opacity':.55},bg);el('line',{x1:0,x2:340,y1:by+hh/2,y2:by+hh/2,stroke:'#fff','stroke-width':1.5,'stroke-dasharray':'9 9',opacity:.55},bg);
+    }else{el('rect',{x:bz?-30:0,y:by,width:bz?410:340,height:hh,fill:'#b9b29c','fill-opacity':.55},bg);el('line',{x1:bz?-30:0,x2:bz?380:340,y1:by+hh/2,y2:by+hh/2,stroke:'#fff','stroke-width':1.5,'stroke-dasharray':'9 9',opacity:.55},bg);
       for(var q1=0;q1<3;q1++){var vk=d.vehl[(bi+q1+sd)%d.vehl.length],wv=el('g',{'class':'drv',style:'animation-delay:'+(-(q1*7+rnd(sd+q1)*6))+'s;animation-duration:'+(16+q1*5)+'s'+(q1%2?';animation-direction:reverse':'')},bg);var vW=vk[1],vH=vW*(d.veh[vk[0]][1]/d.veh[vk[0]][0]),vF=q1%2===0?1:-1,vY=by+hh-3;put(wv,d.veh[vk[0]],0,vY,vH,{op:.85,flip:q1%2===0});
         var vn=el('g',{'class':'bl-nl'},wv),fx0=vF*(vW/2);el('path',{d:'M'+fx0+' '+(vY-vH*.38)+' L'+(fx0+vF*16)+' '+(vY-vH*.62)+' L'+(fx0+vF*16)+' '+(vY-vH*.1)+'Z',fill:'#ffe9a0',opacity:.3},vn);
         el('circle',{cx:fx0-vF,cy:vY-vH*.38,r:1.5,fill:'#fff2b8'},vn);el('circle',{cx:-fx0+vF,cy:vY-vH*.38,r:1.3,fill:'#ff5b5b'},vn);}
-      var PK=Object.keys(PPL).filter(function(k){return k!=='p4'&&k!=='p13'&&k!=='p18'&&k!=='p20';});for(var wq=0;wq<4;wq++){var wy=wq%2?by+hh+13:by-1,ww=el('g',{'class':'wlk'},bg);WK.push([ww,(wq*23+rnd(sd+wq*3+bi)*30)*4,wq>1?-1:1]);put(wq>1?el('g',{transform:'scale(-1,1)'},ww):ww,PPL[PK[(wq*3+bi+sd)%PK.length]],0,wy,15,{cls:'bobw',op:.9});}}}}
+      var PK=Object.keys(PPL).filter(function(k){return k!=='p4'&&k!=='p13'&&k!=='p18'&&k!=='p20';});for(var wq=0;wq<4;wq++){if(bz&&wq%2)continue;var wy=wq%2?by+hh+13:by-1,ww=el('g',{'class':'wlk'},bg);WK.push([ww,(wq*23+rnd(sd+wq*3+bi)*30)*4,wq>1?-1:1]);put(wq>1?el('g',{transform:'scale(-1,1)'},ww):ww,PPL[PK[(wq*3+bi+sd)%PK.length]],0,wy,15,{cls:'bobw',op:.9});}}}}
   /* birds, high above */
   for(var by2=70,bn=0;by2<VH-40;by2+=480,bn++){var gb=el('g',{'class':'bfl',style:'animation-delay:'+(-rnd(sd+bn*4)*16)+'s;animation-duration:'+(14+rnd(sd+bn)*8)+'s'},g);var ib=el('g',{transform:'translate(0,'+(by2+rnd(sd+bn*2)*160)+') scale(.9)',opacity:.7},gb);ib.innerHTML=BIRD;}
   /* landmarks: the city's main one (with lights) plus other famous buildings, 2-3 per map, on the side away from the route */
@@ -102,7 +104,7 @@ draw:function(svg,o){
   /* trees, lamps, people and small props along the edges, kept clear of the route */
   var tk=Object.keys(d.tr),lk=Object.keys(d.lamp),pk=Object.keys(PPL),prk=Object.keys(d.prop),i=0;
   for(var y=90;y<VH-20;y+=46,i++){var r1=rnd(sd+i*7.3),r2=rnd(sd+i*3.1+1),r3=rnd(sd+i*5.9+2),left=r1<.5,x=left?(26+r2*34):(340-26-r2*34),yy=y+r3*16;
-    if(!far(x,yy-14,40)||(Z&&x<100&&yy<ZE+80)||(Z&&yy<ZE&&(x<100||Z.wet(x,yy)||Z.wet(x,yy-30))))continue;var onl=false;for(var q9=0;q9<LR.length;q9++)if(x>LR[q9][0]&&x<LR[q9][2]&&yy>LR[q9][1]&&yy<LR[q9][3])onl=true;if(onl)continue;var inb=false;for(var bk=0;bk<bands.length;bk++)if(yy>bands[bk].y-14&&yy<bands[bk].y+bands[bk].h+34)inb=true;if(inb)continue;
+    if(!far(x,yy-14,40)||(Z&&x<100&&yy<ZE+80)||(Z&&yy<ZE&&(x<100||Z.busy(x,yy)||Z.wet(x,yy)||Z.wet(x,yy-30))))continue;var onl=false;for(var q9=0;q9<LR.length;q9++)if(x>LR[q9][0]&&x<LR[q9][2]&&yy>LR[q9][1]&&yy<LR[q9][3])onl=true;if(onl)continue;var inb=false;for(var bk=0;bk<bands.length;bk++)if(yy>bands[bk].y-14&&yy<bands[bk].y+bands[bk].h+34)inb=true;if(inb)continue;
     var kind=rnd(sd+i*11.7+4);
     if(kind<.5){put(g,d.tr[tk[(i*3+sd)%tk.length]],x,yy,42+r3*22,{cls:'swy',delay:-(i*.7),fill:'#2f5a45',op:.78});}
     else if(kind<.68){put(g,d.lamp[lk[(i+sd)%lk.length]],x,yy,19);}

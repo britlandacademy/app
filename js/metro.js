@@ -95,12 +95,14 @@ var CITIES=ES?[
 
 /* ---------- real map: Stage 1 of the London line is the Victoria line, north to south, with every stop in its real order ----------
    k: L = lesson, R = Review at the landmark that is really there, T = a stop the train passes through (no lesson)
-   x follows the real longitude; the gaps between stops are evened out, like on any metro map. d = distance down from the stop before. */
+   x, y = real position (OpenStreetMap coordinates) through the projection used for the relief in mapart.js: near true shape from King's Cross south,
+   narrowed in the north-east to fit the phone, a little more room around Euston. lb = side of the label (l, r, b = below, d = right but lower), up = label raised. */
 var GEO={'London':{n:12,line:'Victoria line',color:'#0098D4',dk:'#00709d',ink:'#fff',stops:[
- {k:'L',n:'Walthamstow Central',x:282,d:0},{k:'T',n:'Blackhorse Road',x:246,d:52},{k:'L',n:'Tottenham Hale',x:213,d:50},{k:'T',n:'Seven Sisters',x:188,d:54},
- {k:'L',n:'Finsbury Park',x:137,d:62},{k:'T',n:'Highbury & Islington',x:141,d:62},{k:'L',n:'King’s Cross St Pancras',x:109,d:66},{k:'R',x:101,d:96},{k:'L',n:'Euston',x:92,d:94},
- {k:'L',n:'Warren Street',x:84,d:104},{k:'L',n:'Oxford Circus',x:79,d:96},{k:'L',n:'Green Park',x:77,d:112},{k:'R',x:78,d:96},{k:'L',n:'Victoria',x:74,d:98},
- {k:'L',n:'Pimlico',x:93,d:92},{k:'L',n:'Vauxhall',x:109,d:142},{k:'T',n:'Stockwell',x:110,d:60},{k:'L',n:'Brixton',x:124,d:62}],
+ {k:'L',n:'Walthamstow Central',x:274,y:156,lb:'b'},{k:'T',n:'Blackhorse Road',x:226,y:106,lb:'r'},{k:'L',n:'Tottenham Hale',x:185,y:87,lb:'l'},{k:'T',n:'Seven Sisters',x:152,y:162,lb:'l'},
+ {k:'L',n:'Finsbury Park',x:82,y:393},{k:'T',n:'Highbury & Islington',x:205,y:636,lb:'l'},{k:'L',n:'King’s Cross St Pancras',x:177,y:857,lb:'l',up:24},{k:'R',x:143,y:889,lb:'l',up:12},
+ {k:'L',n:'Euston',x:108,y:920,lb:'d'},{k:'L',n:'Warren Street',x:76,y:1016},{k:'L',n:'Oxford Circus',x:52,y:1152,lb:'d'},{k:'L',n:'Green Park',x:45,y:1267},
+ {k:'R',x:49,y:1336},{k:'L',n:'Victoria',x:44,y:1402},{k:'L',n:'Pimlico',x:98,y:1498},{k:'L',n:'Vauxhall',x:171,y:1539,lb:'r'},
+ {k:'T',n:'Stockwell',x:187,y:1719,lb:'l'},{k:'L',n:'Brixton',x:241,y:1846,lb:'l'}],
  sp:[["Walthamstow Market runs for about a kilometre along the High Street.","O Walthamstow Market se estende por cerca de um quilômetro na High Street.","El mercado de Walthamstow ocupa cerca de un kilómetro de la High Street."],
  ["Walthamstow Wetlands, near this station, is one of the largest urban wetlands in Europe.","O Walthamstow Wetlands, perto desta estação, é um dos maiores pântanos urbanos da Europa.","Walthamstow Wetlands, cerca de esta estación, es uno de los mayores humedales urbanos de Europa."],
  ["Finsbury Park opened in 1869 and still has a boating lake.","O Finsbury Park abriu em 1869 e até hoje tem um lago com barcos.","Finsbury Park abrió en 1869 y todavía tiene un lago con barcas."],
@@ -175,6 +177,7 @@ var CSS=
 '#bl-metro .tab{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;font:700 11.5px sans-serif;color:var(--mu);background:transparent;border:2px solid transparent;border-radius:12px;cursor:pointer;padding:4px 6px;transition:transform .12s}#bl-metro .tab b{font-size:22px;line-height:1.1}#bl-metro .tab:active{transform:translateY(3px) scale(.96)}#bl-metro .tab.q{border-color:#ff9e94;color:#ffd0ca}#bl-metro .tab[aria-selected=true]{border-color:#4fc3f7;background:var(--n1);color:#fff}'+
 '#bl-metro h3{font:700 11.5px sans-serif;letter-spacing:.14em;color:var(--mu);text-transform:uppercase;margin:16px 0 8px}'+
 '#bl-metro .acts{display:flex;gap:4px;padding:4px;margin:8px 0 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--n2)}:root[data-theme="light"] #bl-metro .acts{background:rgba(29,42,72,.06);border-color:rgba(29,42,72,.12)}#bl-metro .act{flex:1;min-width:0;min-height:36px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 8px;border:1.5px solid transparent;border-radius:999px;background:transparent;color:var(--mu);cursor:pointer;text-align:center;transition:transform .1s,background .15s,border-color .15s,color .15s}#bl-metro .act i{position:static;flex:none;width:8px;height:8px;border-radius:50%;background:var(--ac)}#bl-metro .act b{font:700 12.5px/1.1 sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bl-metro .act small{display:none}#bl-metro .act:active{transform:scale(.96)}#bl-metro .act.on{border-color:var(--ac);background:var(--n1);color:var(--cr)}'+
+'#bl-metro .osm{display:none;position:relative;z-index:2;width:max-content;margin:-19px 9px 5px auto;padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.72);color:#33415f;font:500 9px/12px system-ui,sans-serif;text-decoration:none}#bl-metro.geo .osm{display:block}:root:not([data-theme="light"]) #bl-metro .osm{background:rgba(10,24,56,.7);color:#c9d3ea}'+
 '#bl-metro .mapscroll{height:min(64vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px;scrollbar-width:none}#bl-metro .mapscroll::-webkit-scrollbar{display:none}#bl-metro .mapscroll svg{display:block}'+
 '#bl-metro .ph0{text-align:center;margin-top:8px}#bl-metro .big{width:116px;height:116px;border-radius:50%;margin:0 auto;border:6px solid var(--lc);box-shadow:0 0 0 4px #fff,0 0 28px color-mix(in srgb,var(--lc) 55%,transparent);overflow:hidden;background:#fff;padding:0;display:block}#bl-metro .big svg,#bl-metro .big img{width:100%;height:100%;display:block;object-fit:cover}'+
 '#bl-metro h2.nm{margin:12px 0 0;font:700 21px Georgia,serif}#bl-metro .sub{font:700 10px sans-serif;letter-spacing:.14em;color:var(--go);margin-top:4px;text-transform:uppercase}'+
@@ -216,7 +219,7 @@ var CSS=
 ':root:not([data-theme="light"]) #bl-metro .bla path[fill="#8fbad0"]{filter:none;fill:#1b3a6b}'+
 ':root:not([data-theme="light"]) #bl-metro .bla .glow,:root:not([data-theme="light"]) #bl-metro .bla .torch{filter:drop-shadow(0 0 4px #ffd35c)}'+
 ':root:not([data-theme="light"]) #bl-metro .mapscroll{background:transparent}'+
-':root:not([data-theme="light"]) #bl-metro .bla path.zr{filter:none;stroke:#1b3a6b;stroke-opacity:1}:root:not([data-theme="light"]) #bl-metro .bla .zw{fill:#1b3a6b;fill-opacity:1}:root:not([data-theme="light"]) #bl-metro .bla .zg{filter:none;fill:#24503a;fill-opacity:.75}'+
+':root:not([data-theme="light"]) #bl-metro .bla path.zr{filter:none;stroke:#1b3a6b;stroke-opacity:1}:root:not([data-theme="light"]) #bl-metro .bla path.zw{filter:none;fill:#1b3a6b;fill-opacity:1}:root:not([data-theme="light"]) #bl-metro .bla .zg{filter:none;fill:#24503a;fill-opacity:.75}'+
 /* real map: no invented river in the page background */
 ':root[data-theme="light"] #bl-metro.geo{background-image:linear-gradient(rgba(120,100,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,100,60,.07) 1px,transparent 1px);background-size:28px 28px,28px 28px}'+
 '@media (prefers-reduced-motion:reduce){#bl-metro *{animation:none!important;transition:none!important}}';
@@ -466,8 +469,8 @@ function mount(c,o){
     var g=gs(BC,0),n=0,i,k,y=84,L=0,pts=[],ls=[],st=[];if(!g||!o.stages||!o.stages[0]||o.stages[0][0]!==1||o.stages[0][1]!==g.n)return;
     g.stops.forEach(function(q){if(q.k!=='T')n++;});if(N<n)return;
     for(i=0,k=0;i<g.stops.length;i++){var q=g.stops[i];if(q.k!=='T'&&SEQ[k].t!==q.k)return;
-      y+=q.d;if(i){var a=pts[pts.length-1];L+=Math.sqrt((q.x-a[0])*(q.x-a[0])+(y-a[1])*(y-a[1]));}
-      pts.push([q.x,y]);st.push({x:q.x,y:y,k:q.k,n:q.n,i:q.k==='T'?-1:k});if(q.k!=='T'){ls.push(L);k++;}}
+      y=q.y;if(i){var a=pts[pts.length-1];L+=Math.sqrt((q.x-a[0])*(q.x-a[0])+(y-a[1])*(y-a[1]));}
+      pts.push([q.x,y]);st.push({x:q.x,y:y,k:q.k,n:q.n,lb:q.lb,up:q.up||0,i:q.k==='T'?-1:k});if(q.k!=='T'){ls.push(L);k++;}}
     var z={g:g,st:st,n:n,last:y,end:y+70,L:L};
     if(N>n){var rest=genLong(sd+7,gp[N-1]-gp[n]+160),dx=rest[0][0]-pts[pts.length-1][0],join=Math.sqrt(dx*dx+110*110);
       rest.forEach(function(p){pts.push([p[0],+(p[1]+y+76).toFixed(1)]);});
@@ -526,17 +529,17 @@ function mount(c,o){
     var NW=[];try{var nk='bl-metro-new-'+A.key,s0=JSON.parse(localStorage.getItem(nk)||'null');
       if(!s0||typeof s0.o!=='number'||!s0.ids)s0={o:openN,ids:[]};else if(openN>s0.o){for(var z=s0.o;z<openN;z++)s0.ids.push(z);s0.o=openN;}
       s0.ids=s0.ids.filter(function(z,y,arr){return arr.indexOf(z)===y&&z<openN&&!sDone(A,SEQ[z]);});localStorage.setItem(nk,JSON.stringify(s0));NW=s0.ids;}catch(e){}
-    if(GZ){var lt0=D.documentElement.getAttribute('data-theme')==='light';GZ.st.forEach(function(q){if(q.k!=='T')return;var r0=q.x<175,g1=el('g',{transform:'translate('+q.x+' '+q.y+')','pointer-events':'none'},mapEl);
+    if(GZ){var lt0=D.documentElement.getAttribute('data-theme')==='light';GZ.st.forEach(function(q){if(q.k!=='T')return;var r0=q.lb?q.lb==='r':q.x<175,g1=el('g',{transform:'translate('+q.x+' '+q.y+')','pointer-events':'none'},mapEl);
       el('circle',{r:4.5,fill:'#fff',stroke:'#10224a','stroke-width':1.6},g1);
       var t1=el('text',{x:r0?13:-13,y:3.2,'text-anchor':r0?'start':'end','font-size':8.5,'font-weight':600,fill:lt0?'#5a647a':'#9aa2b5','letter-spacing':'.3'},g1);t1.textContent=q.n;});}
     for(var i=0;i<N;i++){
-      var sq=SEQ[i],isR=sq.t==='R',LC=cityAt(BC,(isR?sq.to:sq.l)-1),l=i+1,p=pt(lens[i]),right=p.x<175,locked=l>openN||(cur&&l>cur),isCur=l===cur,isDone=!locked&&!isCur&&(cur?l<cur:true),rr=isCur?24:11;
+      var sq=SEQ[i],isR=sq.t==='R',LC=cityAt(BC,(isR?sq.to:sq.l)-1),l=i+1,p=pt(lens[i]),zs=GZ&&GZ.st.filter(function(q){return q.i===i;})[0],lb=(zs&&zs.lb)||'',right=lb?(lb==='r'||lb==='d'):p.x<175,locked=l>openN||(cur&&l>cur),isCur=l===cur,isDone=!locked&&!isCur&&(cur?l<cur:true),rr=isCur?24:11,ldy=lb==='b'?rr+(isCur?42:24):lb==='d'?24:zs?-zs.up:0;
       var nm=isR?lmOf(sq).n:stn(sq.l-1),sn=isR?(A.rstars?A.rstars(sq.id):0):(A.stars?A.stars(sq.l):0);
       var g=el('g',{transform:'translate('+p.x.toFixed(1)+' '+p.y.toFixed(1)+')','class':'stg',tabindex:0,role:'button','data-i':i},mapEl);
       g.setAttribute('aria-label',(isR?tx.review+' '+nm:tx.lesson+' '+sq.l+', '+nm)+(isDone?', ✓':isCur?', '+tx.here:', 🔒'));
       var inn=el('g',{'class':'in'},g);inn.style.animation='none';
       var MK=function(fill,stroke,sw){return isR?el('rect',{x:-rr*.82,y:-rr*.82,width:rr*1.64,height:rr*1.64,rx:3,transform:'rotate(45)',fill:fill,stroke:stroke,'stroke-width':sw},inn):el('circle',{r:rr,fill:fill,stroke:stroke,'stroke-width':sw},inn);};
-      el('rect',{x:right?-(rr+10):-(rr+10)-150,y:-38,width:rr+10+150,height:64,fill:'transparent'},inn);el('circle',{'class':'hit',r:rr+10,fill:'transparent'},inn);
+      el('rect',lb==='b'?{x:-75,y:-(rr+8),width:132,height:rr+30+ldy,fill:'transparent'}:{x:right?-(rr+10):-(rr+10)-(lb==='l'&&isR?95:150),y:-30+Math.min(0,ldy),width:rr+10+(lb==='l'&&isR?95:150),height:56+Math.abs(ldy)-(ldy<0?10:0),fill:'transparent'},inn);el('circle',{'class':'hit',r:rr+10,fill:'transparent'},inn);
       if(isCur){el('circle',{r:rr+7,fill:'#fff','class':'pulse'},inn);MK(LC.color,'#fff',6);el('image',{href:B+'img/lion-gold.png',x:-13,y:-15,width:26,height:30,'class':'lion'},inn);}
       else if(isDone){MK('#fff',LC.color,5);el('path',{d:'M-4 0L-1 3.5L5 -4',stroke:'#10224a','stroke-width':2.4,fill:'none','stroke-linecap':'round'},inn);
         if(sn>0){var SP='M0-4.6L1.35-1.5L4.7-1.2L2.2 1L2.9 4.3L0 2.6L-2.9 4.3L-2.2 1L-4.7-1.2L-1.35-1.5Z';
@@ -545,10 +548,10 @@ function mount(c,o){
       }
       else MK('#fff','#d8d2bd',5);
       if(isR&&isDone&&A.rpct&&A.rpct(sq.id)===1){var cr=el('path',{d:'M-9 4L-10-6L-4-1L0-9L4-1L10-6L9 4Z',transform:'translate(0 '+(-rr-20)+') scale(.8)',fill:'#e8b923',stroke:'#fff3b0','stroke-width':1.2,'stroke-linejoin':'round'},inn);cr.setAttribute('class','crown');}
-      var lx=right?rr+14:-(rr+14),an=right?'start':'end',dim=locked;
-      var X=function(txt,y,sz,w,col,ls){var t=el('text',{x:lx,y:y,'text-anchor':an,'font-size':sz,'font-weight':w,fill:col,'letter-spacing':ls||0},inn);t.textContent=txt;};
-      if(isCur){var tw=ES?104:96,rx=right?lx:lx-tw;el('rect',{x:rx,y:-34,width:tw,height:16,rx:8,fill:'#e8b923'},inn);var tg=el('text',{x:rx+tw/2,y:-22.5,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);tg.textContent=tx.here;}
-      if(cur&&l>cur&&l<=openN&&NW.indexOf(i)>=0){el('circle',{r:rr+6,fill:'none',stroke:'#e8b923','stroke-width':3,opacity:.85},inn);var tw2=ES?52:40,rx2=right?lx:lx-tw2;el('rect',{x:rx2,y:-34,width:tw2,height:16,rx:8,fill:'#e8b923'},inn);var t2=el('text',{x:rx2+tw2/2,y:-22.5,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);t2.textContent=ES?'NUEVA':'NEW';}
+      var lx=lb==='b'?-9:right?rr+14:-(rr+14),an=lb==='b'?'middle':right?'start':'end',dim=locked,rxf=function(w){return lb==='b'?-9-w/2:right?lx:lx-w;};
+      var X=function(txt,y,sz,w,col,ls){var t=el('text',{x:lx,y:y+ldy,'text-anchor':an,'font-size':sz,'font-weight':w,fill:col,'letter-spacing':ls||0},inn);t.textContent=txt;};
+      if(isCur){var tw=ES?104:96,rx=rxf(tw);el('rect',{x:rx,y:-34+ldy,width:tw,height:16,rx:8,fill:'#e8b923'},inn);var tg=el('text',{x:rx+tw/2,y:-22.5+ldy,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);tg.textContent=tx.here;}
+      if(cur&&l>cur&&l<=openN&&NW.indexOf(i)>=0){el('circle',{r:rr+6,fill:'none',stroke:'#e8b923','stroke-width':3,opacity:.85},inn);var tw2=ES?52:40,rx2=rxf(tw2);el('rect',{x:rx2,y:-34+ldy,width:tw2,height:16,rx:8,fill:'#e8b923'},inn);var t2=el('text',{x:rx2+tw2/2,y:-22.5+ldy,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#2a2000','letter-spacing':'.8'},inn);t2.textContent=ES?'NUEVA':'NEW';}
       var isLight=D.documentElement.getAttribute('data-theme')==='light';
       X(isR?tx.review.toUpperCase():tx.lesson+' '+sq.l,-6,13.5,700,dim?(isLight?'#5a647a':'#9aa2b5'):(isR?(isLight?'#8a6300':'#f0c36a'):(isLight?'#1d2a48':'#f4f1e8')),isR?'.8':0);
       if(l>openN){var sg=el('g',{transform:'translate('+(right?-(rr+20):(rr+20))+' -2)','class':'obra'},inn);el('rect',{x:-12,y:-9,width:24,height:18,rx:3,fill:'#f7c41f',stroke:'#1a1a1a','stroke-width':1.6},sg);el('path',{d:'M-12 -9L-4 -9L-12 -1ZM0 -9L8 -9L-12 9L-12 8ZM12 -9L12 -5L-4 9L-8 9Z',fill:'#1a1a1a',opacity:.85},sg);}
@@ -645,7 +648,7 @@ function mount(c,o){
     }
     /* the long "next Stage is locked" notice was removed from the map: it covered the stations (teacher's request) */
     if(!cur&&upto>0){var m=h('p');m.style.cssText='margin:6px 2px;font:600 13px sans-serif;color:#cdd6ea';m.textContent=tx.all;box.append(m);}
-    var sc=h('div','mapscroll');scEl=sc;box.append(sc);
+    var sc=h('div','mapscroll');scEl=sc;box.append(sc);var os=h('a','osm');os.href='https://www.openstreetmap.org/copyright';os.target='_blank';os.rel='noopener';os.textContent='\u00A9 OpenStreetMap';box.append(os);
     var svg=el('svg',{'class':'map',width:'100%',viewBox:'0 0 340 '+(N*S+120),role:'group','aria-label':C.city});mapEl=svg;sc.append(svg);
     scale=Math.min(1.3,(sc.clientWidth||340)/340);
     fitMap();
