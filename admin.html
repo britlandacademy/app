@@ -266,6 +266,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
   </div>
   <div class="hm-pane" id="hmP-pend" role="tabpanel" aria-labelledby="hmT-pend" hidden>
     <div id="reqBox" data-noi18n="1" hidden></div>
+    <div id="tnBox" data-noi18n="1" hidden></div>
     <div id="pdBox" data-noi18n="1" hidden></div>
     <div class="tp-attn" id="tpAttn" data-noi18n="1"><h2>Precisa de atenção hoje</h2><ul id="tpAttnList"><li style="list-style:none"><span class="bl-sk" style="height:22px;width:70%"></span></li><li style="list-style:none;margin-top:8px"><span class="bl-sk" style="height:22px;width:50%"></span></li></ul></div>
   </div>
@@ -432,7 +433,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
 <script src="js/agenda.js" charset="utf-8"></script>
-<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script><script src="js/trial.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
   Gate.sb=BL_UNIFY.wrap(Gate.sb);
@@ -2447,6 +2448,7 @@ let PDN=0;
 function goPend(id){avFold();go('home');setPane('pend');const show=()=>{const h=$(id);if(h)h.scrollIntoView({block:'start'});else if(window.PendingAdmin)PendingAdmin.empty('Nada para resolver aqui. Esse item já foi resolvido ou a semana passou.');};
   if(window.PendingAdmin)PendingAdmin.reload().then(show,show);}
 const DEST={pedidos:goPedidos,respostas:()=>goPend('pdResp'),sugestoes:()=>goPend('pdSug'),pendencias:()=>{avFold();go('home');setPane('pend');},
+  retornos:()=>{avFold();go('home');setPane('pend');const s=()=>{const e=$('tnRet');if(e)e.scrollIntoView({block:'start'});};if(window.BL_TRIAL)BL_TRIAL.reload().then(s,s);},
   fechar:()=>{avFold();NSEL='p0';const b=$('tpNext');if(b)delete b.dataset.ncUser;go('home');setPane('sala');loadPend().then(()=>renderNext(true));},
   'stats-ia':()=>{if(window.StatsTab)StatsTab.sub('ia');go('stats');}};
 function avDest(x){const k=String(x.key||'').split(':'),nm=id=>{const p=PROFILES.find(q=>q.id===id);return 'students'+(p&&(p.name||p.email)?'?q='+encodeURIComponent(p.name||p.email):'');};
@@ -2638,9 +2640,13 @@ function loadPend(){
     if(r.error||!r.data)return;const adm=new Set(PROFILES.filter(p=>p.is_admin).map(p=>p.id));
     const by={};r.data.forEach(l=>{if(l.user_id&&adm.has(l.user_id))return;const k=clKey(l);if(!by[k])by[k]=l;});
     const ks=Object.keys(by);if(!ks.length){PEND=[];return;}
-    return sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(ks.map(k=>by[k]))).then(c=>{if(c.error)return;const dn=clDoneFn(c.data);PEND=ks.filter(k=>!dn(by[k])).map(k=>by[k]);});
+    return tnLoad().then(()=>sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(ks.map(k=>by[k]))).then(c=>{if(c.error)return;const dn=clDoneFn(c.data);PEND=ks.filter(k=>!dn(by[k])&&!tnDone(by[k])).map(k=>by[k]);}));
   }).catch(()=>{});
 }
+/* aula experimental (TN) de quem ainda nao tem conta: o fechamento fica em trials, nao em class_log */
+let TND=0;
+function tnLoad(){return window.BL_TRIAL?BL_TRIAL.load(sb):Promise.resolve();}
+function tnDone(l){return !!(window.BL_TRIAL&&BL_TRIAL.closed(l));}
 function renderNext(force){renderNext0(force);const b=$('tpNext'),e=$('hmSalaEmpty');if(b&&e)e.hidden=!b.hidden;}
 function renderNext0(force){const b=$('tpNext');if(!b)return;if(!NEXT&&!PEND.length){b.hidden=true;return;}b.hidden=false;
   if(!(window.NextClass&&NextClass.render)){b.textContent='';return;}
@@ -2691,7 +2697,7 @@ function renderAvisos(h){
 }
 function renderHome(){
   const h=homeStats(),ul=$('tpAttnList'),cards=$('tpCards');if(!ul)return;
-  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend;TABS[TI('exams')][3]=()=>h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length+(h.lreq||0)+PDN);TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lcan;TABS[TI('leo')]&&(TABS[TI('leo')][3]=()=>LEO_OPEN);TABS[TI('social')][3]=()=>socSoon();renderToday();
+  const TI=k=>TABS.findIndex(t=>t[0]===k);TABS[TI('students')][3]=()=>h.pend;TABS[TI('exams')][3]=()=>h.rev;TABS[TI('home')]&&(TABS[TI('home')][3]=()=>PEND.length+(h.lreq||0)+PDN+TND);TABS[TI('pay')][3]=()=>h.over||0;TABS[TI('agenda')][3]=()=>h.lcan;TABS[TI('leo')]&&(TABS[TI('leo')][3]=()=>LEO_OPEN);TABS[TI('social')][3]=()=>socSoon();renderToday();
   buildTabs();markTabs();renderRings(h);renderMore(h);renderNext();
   renderAvisos(h);
   const rows=[];
@@ -2710,7 +2716,7 @@ function renderHome(){
     el('button',{type:'button',class:'ghost',onclick:()=>{if(!pr.id)return;sb.from('profiles').update({start_stage:x.from_stage}).eq('id',pr.id).then(r=>{if(r.error){exMsg('Erro ao desfazer: '+r.error.message,'bad');return;}pr.start_stage=x.from_stage;sb.from('placement_adjust').update({undone:true,seen:true}).eq('id',x.id).then(()=>{PLA=PLA.filter(y=>y.id!==x.id);renderHome();});});}},'Desfazer')));});
   low.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},'Entrou há pouco e está com '+x.pct+'% de acerto na primeira tentativa dos exercícios (últimas '+x.n+')')),el('button',{type:'button',class:'ghost',onclick:()=>go('students')},'Ver alunos'))));
   idl.slice(0,5).forEach(x=>ul.append(el('li',{},el('span',{},el('b',{},x.p.name||x.p.email),el('small',{},x.d>=999?'ainda não estudou':x.d+' dias sem estudar')),el('button',{type:'button',class:'ghost',onclick:e=>nudgeP(x.p,e.currentTarget)},'Enviar lembrete'))));
-  {const nn=(h.lreq||0)+PDN+rows.length+PLA.length+Math.min(low.length,5)+Math.min(idl.length,5)+(idl.length>5?1:0),hn=$('hmN');if(hn){hn.textContent=String(nn);hn.hidden=!nn;}}
+  {const nn=(h.lreq||0)+PDN+TND+rows.length+PLA.length+Math.min(low.length,5)+Math.min(idl.length,5)+(idl.length>5?1:0),hn=$('hmN');if(hn){hn.textContent=String(nn);hn.hidden=!nn;}}
   if(idl.length>5)ul.append(el('li',{},el('span',{},'+ '+(idl.length-5)+' aluno(s) sem estudar há mais de 7 dias'),el('button',{type:'button',class:'ghost',onclick:()=>go('today')},'Ver todos')));
   const C=[['students',String(h.stu),'Alunos','Aprovar, liberar lições, ver progresso',h.pend?h.pend+' pedido(s)':''],
     ['grades','','Notas das lições','Verificações, exercícios e caderno',''],
@@ -2726,9 +2732,9 @@ function renderHome(){
 function loadNext(){
   return sb.from('lessons').select('id,title,start_at,end_at').gte('end_at',new Date().toISOString()).order('start_at').limit(6).then(r=>{
     const rows=(!r.error&&r.data)||[];if(!rows.length){NEXT=null;renderNext(true);return;}
-    return sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(rows)).then(c=>{
+    return tnLoad().then(()=>sb.from('class_log').select('event_key,class_start').in('event_key',clKeys(rows))).then(c=>{
       const dn=clDoneFn(c.error?[]:c.data);
-      NEXT=rows.find(l=>!dn(l))||null;renderNext(true);
+      NEXT=rows.find(l=>!dn(l)&&!tnDone(l))||null;renderNext(true);
     });
   }).catch(()=>{});
 }
@@ -2740,6 +2746,7 @@ function loadHomeExtras(){
   sb.from('lesson_requests').select('id',{count:'exact',head:true}).eq('status','pending').neq('kind','cancel').gte('created_at',new Date(Date.now()-864e5).toISOString()).then(r=>{LREQ=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
   sb.from('lesson_requests').select('id',{count:'exact',head:true}).eq('kind','cancel').gte('created_at',new Date(Date.now()-864e5).toISOString()).then(r=>{LCAN=r.error?null:(r.count||0);renderHome();}).catch(()=>{});
   if(window.PendingAdmin){const pb=$('pdBox');if(!pb.dataset.on){pb.dataset.on='1';PendingAdmin.mount(pb,{sb:sb,profiles:()=>PROFILES,go:go,onCount:n=>{PDN=n;renderHome();},onDone:()=>{loadAvisos();if(window.Agenda&&Agenda.refresh)Agenda.refresh();}});}else if(HP!=='pend'||CUR!=='home')PendingAdmin.reload();}
+  if(window.BL_TRIAL){const tb=$('tnBox');if(!tb.dataset.on){tb.dataset.on='1';BL_TRIAL.mount(tb,{sb:sb,onCount:n=>{TND=n;renderHome();}});}else BL_TRIAL.reload();}
   loadAvisos();
   loadNext();
   loadLeoCount();

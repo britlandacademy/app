@@ -104,6 +104,7 @@ function tzTag(tz,iso){
       sg=(df>0?'+':'\u2212')+Math.abs(Math.round(df*2)/2).toString().replace('.',',')+' h';
     return {city:city,hm:hm,diff:sg,tz:tz};}catch(e){return null;}}
 function render(box,ev,deps,opts){opts=opts||{};
+  if(W.BL_TRIAL&&BL_TRIAL.is(ev.title)){BL_TRIAL.render(box,ev,deps,opts);return;} /* aula experimental (TN): js/trial.js */
   css();box.textContent='';var wrap=el('div','nc');box.appendChild(wrap);
   var name=function(id){var p=deps.profiles().filter(function(x){return x.id===id;})[0];return p?(p.display_name||p.name||p.email):'Aluno';};
   var start=new Date(ev.start_at);
