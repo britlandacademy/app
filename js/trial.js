@@ -5,9 +5,9 @@
 var D=document,TZ='America/Sao_Paulo',DAY=864e5,T={},LOADED=null,ZOOM='https://us06web.zoom.us/j/2447679341?pwd=U0xuSmU0ek15MGlEd0phWHdoMllUUT09';
 var RECESS=[['2026-12-18','2027-01-10'],['2027-07-01','2027-07-11']]; /* manter igual a supabase/functions/gcal-trial */
 var WD=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
-/* Fluency e VIP primeiro; o Essential so entra em aula que ja existe com alunos de mensalidade baixa (seats); preco: tabela do app (pricing), menos o Fluency de 1 pessoa, que ainda nao esta nela */
+/* Fluency e VIP primeiro; o Essential so entra em aula que ja existe com alunos de mensalidade baixa (seats); precos: tabela do app (pricing) */
 var PL={'vip-intensive':{n:'VIP Intensive',k:3,vip:1,t:'3 aulas individuais por semana'},'fluency-1':{n:'Fluency Club',o:'Fluency Club · 1 pessoa',k:2,vip:1,t:'2 aulas individuais por semana'},'fluency-2':{n:'Fluency Club em dupla',o:'Fluency Club · 2 pessoas',k:2,t:'2 aulas por semana, você e mais 1 aluno do mesmo nível'},essential:{n:'Essential',o:'Essential · em turma que já existe',k:1,join:1,t:'1 aula por semana, em turma de até 4 alunos'}};
-function priceOf(k,P){P=P||{};return k==='fluency-1'?(P.fluency1||{BRL:760,EUR:126,xfer:6.1}):k==='fluency-2'?P.dupla:(P.plans||{})[k];}
+function priceOf(k,P){P=P||{};return k==='fluency-1'?(P.plans||{})['fluency-club']:k==='fluency-2'?P.dupla:(P.plans||{})[k];}
 var S1=[[5,'Conversar em português','Objetivo, prazo e o que já tentou'],[5,'Explicar o método','Perguntas rápidas, ajuda na resposta e correção na hora'],[25,'Aula de verdade','Comece um pouco abaixo do teste e suba até travar'],[10,'Leitura e ditado','Curtos, para conhecer o ritmo da aula'],[5,'Fechar a aula 1','Diga o que vai bem, o que falta e confirme a aula 2']];
 var S2=[[10,'Revisar a aula 1','Mostre que as respostas já saem mais rápido'],[20,'Conteúdo novo',''],[5,'Mostrar o app','Abram juntos a lição de hoje'],[15,'Fechar o plano','Caminho até o objetivo, um plano só e horários fixos']];
 var I={ok:'<path d="M5 12l5 5 9-10"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',msg:'<path d="M4 5h16v11H9l-5 4z"/>',usr:'<circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3-6 7-6M17 13v7M13.5 16.5h7"/>',pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>'};

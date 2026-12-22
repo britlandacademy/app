@@ -2,7 +2,7 @@
    a tela de planos do app, o contrato e a cobrança. Um gatilho no banco mantem billing_plans em dia. */
 (function () {
   'use strict';
-  var PL = [['essential', 'Essential'], ['fluency-club', 'Fluency Club'], ['vip-intensive', 'VIP Intensive']];
+  var PL = [['essential', 'Essential'], ['fluency-club', 'Fluency Club (1 pessoa)'], ['vip-intensive', 'VIP Intensive']];
   var st = document.createElement('style');
   st.textContent = '.pr-g{display:grid;grid-template-columns:minmax(110px,1.2fr) repeat(3,minmax(70px,1fr));gap:8px 10px;align-items:center;margin:10px 0}' +
     '.pr-g b.h{font-size:.8rem;color:var(--muted)}.pr-g input{width:100%;min-height:40px;font:inherit;font-size:16px;padding:6px 8px;box-sizing:border-box}' +
@@ -45,14 +45,14 @@
         var out = { plans: {}, disc: {}, promo: {} }, bad = null;
         PL.forEach(function (p) { var f = F[p[0]], b = num(f.BRL.value), e = num(f.EUR.value), x = num(f.xfer.value);
           if (b == null || e == null || x == null || x >= e) bad = 'Confira os valores de ' + p[1] + ': o desconto precisa ser menor que o preço em euro.';
-          out.plans[p[0]] = { nome: p[1], BRL: b, EUR: e, xfer: x }; });
+          out.plans[p[0]] = Object.assign({}, D.plans[p[0]] || {}, { nome: p[1].replace(/ \(.*/, ''), BRL: b, EUR: e, xfer: x }); });
         var a = [num(fd.c6b.value), num(fd.c6e.value), num(fd.c12b.value), num(fd.c12e.value), num(fd.a6.value), num(fd.a12.value)];
         if (a.some(function (v) { return v == null || v > 50; })) bad = 'Os descontos precisam estar entre 0 e 50%.';
         out.disc = { cartao6_BRL: a[0], cartao6_EUR: a[1], cartao12_BRL: a[2], cartao12_EUR: a[3], avista3: (D.disc && D.disc.avista3) || 5, avista6: a[4], avista12: a[5] };
         var db = num(fdp.b.value), de = num(fdp.e.value), dx = num(fdp.x.value);
         if (db == null || de == null || dx == null || dx >= de) bad = 'Confira o preço da dupla: o desconto da transferência precisa ser menor que o preço no cartão.';
         out.dupla = { BRL: db, EUR: de, xfer: dx };
-        if (D.ref) out.ref = D.ref;
+        if (D.ref) out.ref = D.ref; if (D.legacy_xfer) out.legacy_xfer = D.legacy_xfer;
         var pb = num(fp.c6b.value), pa = num(fp.a6.value);
         if (fp.until.value) { if (pb == null || pa == null || pb > 50 || pa > 50) bad = 'Confira os percentuais da promoção (0 a 50%).'; out.promo = { until: untilOf(fp.until.value), cartao6_BRL: pb, avista6: pa }; }
         else out.promo = { until: '2000-01-01T03:00:00Z', cartao6_BRL: 0, avista6: 0 };

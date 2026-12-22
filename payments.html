@@ -237,12 +237,14 @@ function renderPrq(){
   const bd=el('tbody',{});
   PRQ.forEach(r=>{
     const sub=SUBS.find(x=>x.user_id===r.user_id);
-    const what=r.plano+' · '+(PERL[r.periodo]||r.periodo)+(r.desconto?' · '+r.desconto:'')+(r.codigo?' · código '+r.codigo:'');
+    const what=r.plano+' · '+(PERL[r.periodo]||r.periodo)+(r.desconto?' · '+r.desconto:'')+(r.codigo?' · código '+r.codigo:'')+(r.obs?' · '+r.obs:'');
     const tag=el('span',{class:'st '+(r.tipo==='troca'?'pending':'approved')},r.tipo==='troca'?'troca':'novo');
     const ok=el('button',{type:'button',class:'ghost'},'Marcar como feito');
     ok.addEventListener('click',async()=>{
-      if(window.BL_DLG&&!(await BL_DLG.confirm('Já criou ou ajustou a assinatura de '+nameOf(r.user_id)+'?',{title:'Pedido de plano'})))return;
+      const tur=r.slot&&r.slot.hm?['domingo','segunda','terça','quarta','quinta','sexta','sábado'][r.slot.wd]+' às '+r.slot.hm:'';
+      if(window.BL_DLG&&!(await BL_DLG.confirm('Já criou ou ajustou a assinatura de '+nameOf(r.user_id)+'?'+(tur?' Ao confirmar, o aluno entra na turma de '+tur+' (Brasília). Avise a turma antes.':''),{title:'Pedido de plano',danger:false})))return;
       ok.disabled=true;
+      if(tur){const j=await sb.rpc('essential_accept',{p_req:r.id});if(j.error||!j.data||!j.data.ok){ok.disabled=false;msg('prqmsg',j.data&&j.data.why==='full'?'Essa turma não tem mais vaga ou mudou de horário. Combine outro horário com o aluno.':'Não consegui colocar o aluno na turma.','bad');return;}}
       const u=await sb.from('plan_requests').update({status:'feito',handled_at:new Date().toISOString()}).eq('id',r.id);
       if(u.error){ok.disabled=false;msg('prqmsg','Não deu para marcar: '+u.error.message,'bad');return;}
       PRQ=PRQ.filter(x=>x.id!==r.id);renderPrq();msg('prqmsg','Pedido fechado.','ok');});

@@ -6,6 +6,19 @@
 var ORDER=['essential','fluency-club','vip-intensive'];
 
 var TX={
+  p1:{en:'1 pessoa',es:'1 persona'},p2:{en:'2 pessoas',es:'2 personas'},
+  p1s:{en:'A aula é só sua',es:'La clase es solo tuya'},p2s:{en:'Por pessoa, com um colega',es:'Por persona, con un compañero'},
+  from:{en:'a partir de ',es:'desde '},
+  tq:{en:'Prefere uma turma?',es:'¿Prefieres un grupo?'},
+  tv1:{en:' horário com vaga',es:' horario con plaza'},tvn:{en:' horários com vaga',es:' horarios con plaza'},
+  tpick:{en:'Escolha o seu horário (no fuso do seu aparelho)',es:'Elige tu horario (en la hora de tu dispositivo)'},
+  tnote:{en:'O professor confirma a vaga antes de qualquer cobrança.',es:'Tu profesor confirma la plaza antes de cualquier cobro.'},
+  tneed:{en:'Escolha um horário para continuar.',es:'Elige un horario para continuar.'},
+  goT:{en:'Pedir esta vaga',es:'Pedir esta plaza'},
+  goD:{en:'Pedir a minha dupla',es:'Pedir mi pareja'},
+  dnote:{en:'Nada é cobrado agora. O professor confirma um colega do seu nível e só então você paga.',es:'No se cobra nada ahora. Tu profesor confirma un compañero de tu nivel y solo entonces pagas.'},
+  dname:{en:'Nome do seu colega, se já tiver um',es:'Nombre de tu compañero, si ya lo tienes'},
+  stg:{en:'Estágio ',es:'Etapa '},
   pick:{en:'Escolha seu plano',es:'Elige tu plan'},
   change:{en:'Trocar de plano',es:'Cambiar de plan'},
   cur:{en:'Plano atual',es:'Plan actual'},
@@ -76,12 +89,12 @@ var META={
          es:'Acceso completo a la app: lecciones, audios, repaso inteligente y progreso'}],
     pace:{en:'1 estágio completo (25 aulas) em cerca de 6 meses',es:'1 etapa completa (25 clases) en unos 6 meses'}},
   'fluency-club':{
-    tag:{en:'Até 2 alunos',es:'Hasta 2 alumnos'},
+    tag:{en:'1 ou 2 alunos',es:'1 o 2 alumnos'},
     line:{en:'2 aulas por semana, para falar com confiança',es:'2 clases por semana, para hablar con confianza'},
     sub:{en:'Para falar com confiança de verdade no trabalho e em viagens.',
          es:'Para hablar con confianza en el trabajo y en los viajes.'},
-    li:[{en:'2 aulas ao vivo por semana (50 min), em dupla de até 2 alunos do seu nível',
-         es:'2 clases en vivo por semana (50 min), en pareja de hasta 2 alumnos de tu nivel'},
+    li:[{en:'2 aulas ao vivo por semana (50 min)',es:'2 clases en vivo por semana (50 min)'},
+        {en:'Só você ou com 1 colega do seu nível',es:'Solo tú o con 1 compañero de tu nivel'},
         {en:'2 sessões de conversação em grupo por mês',es:'2 sesiones de conversación en grupo al mes'},
         {en:'Acesso completo ao app, mais acompanhamento dos seus erros recorrentes',
          es:'Acceso completo a la app, más seguimiento de tus errores recurrentes'}],
@@ -254,7 +267,7 @@ function css(){
   '.pp-sum .r.d{color:var(--ok);font-weight:700}',
   '.pp-sum .r.t{font-weight:700;font-size:1.15rem;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}',
   '.pp-note{color:var(--muted);font-size:.85rem;margin:8px 0 0}',
-  '.pp-go{width:100%;min-height:50px;font-weight:700;margin:4px 0 0}',
+  '.pp-go{width:100%;min-height:50px;justify-content:center;border-radius:99px!important;font-weight:700;margin:4px 0 0}',
   '.pp-go[disabled]{opacity:.55}',
   '.pp-gd{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;gap:2px;margin:6px 0 0;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;min-height:48px;font:inherit}',
   '.pp-gd small{color:var(--muted);font-size:.8rem}',
@@ -284,6 +297,13 @@ function css(){
   '.pp-row[aria-pressed=true]{border-color:var(--accent)}',
   '.pp-row .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pp-row .p{font-weight:700;white-space:nowrap}',
   '.pp-pl:focus-visible,.pp-per button:focus-visible,.pp-feat:focus-visible,.pp-row:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:2px}',
+  '.pp-big{border:2px solid var(--line);border-radius:18px;background:var(--surface);padding:14px 16px;margin:10px 0 0;cursor:pointer}.pp-big.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}',
+  '.pp-bh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;width:100%;padding:0;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--ink)!important;font:inherit;text-align:left;min-height:44px}.pp-bh b{font:700 1.25rem var(--font-serif,Georgia,serif)}.pp-bh .v{font-weight:700;font-size:1.2rem;white-space:nowrap}.pp-bh .v small{font-weight:400;font-size:.8rem;color:var(--muted)}',
+  '.pp-big .pp-star{margin:0 0 6px;padding:2px 11px}.pp-big ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:.94rem}.pp-big li{display:flex;gap:8px;align-items:flex-start}.pp-big li svg{flex:none;margin-top:3px;color:var(--accent)}',
+  '.pp-q2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pp-q2 button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:11px 12px;border-radius:14px!important;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;min-height:0}.pp-q2 button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--surface))}.pp-q2 b,.pp-q2 span,.pp-q2 small{display:block}.pp-q2 span{font-weight:700;font-size:1.1rem;margin:2px 0}.pp-q2 small{color:var(--muted);font-size:.82rem;line-height:1.3}',
+  '.pp-tq{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:6px 4px;border:0!important;background:transparent!important;color:var(--ink)!important;font:inherit;text-align:left;min-height:48px}.pp-tq small{display:block;color:var(--muted);font-size:.86rem}.pp-tq svg{flex:none;transition:transform .2s}.pp-tq[aria-expanded=true] svg{transform:rotate(180deg)}html.fx-off .pp-tq svg{transition:none}',
+  '.pp-th{color:var(--muted);font-size:.84rem;font-weight:700;margin:10px 4px 6px}.pp-tv{display:flex;flex-wrap:wrap;gap:8px}.pp-tv button{min-height:44px;padding:0 14px;border-radius:99px!important;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.92rem}.pp-tv button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--surface))}',
+  '.pp-bh:focus-visible,.pp-q2 button:focus-visible,.pp-tq:focus-visible,.pp-tv button:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:2px}',
   '.pp-msg{font-weight:700;min-height:1.3em;color:var(--bad);margin:6px 0 0}'
   ].join('');document.head.append(s);
 }
@@ -299,7 +319,7 @@ function mount(box,o){
     .then(function(r){
       var rows=(r&&r.data)||[];
       if(r&&r.error||!rows.length){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));return;}
-      Promise.all([duplaCheck(sb),fxLoad(sb)]).then(function(a){wrap.removeAttribute('aria-busy');o.duplaOk=a[0];o.fx=a[1];draw(wrap,rows,sb,L,o);});
+      Promise.all([duplaCheck(sb),fxLoad(sb),seatLoad(sb)]).then(function(a){wrap.removeAttribute('aria-busy');o.duplaOk=a[0];o.fx=a[1];o.seats=a[2];draw(wrap,rows,sb,L,o);});
     },function(){wrap.removeAttribute('aria-busy');wrap.textContent='';wrap.append(el('p',{class:'bl-empty'},tx('nop',L)));});
 }
 
@@ -309,6 +329,14 @@ function fxLoad(sb){
     try{var q=sb.rpc('intl_fx');if(!q||!q.then){done(null);return;}q.then(function(r){var m={EUR:1};((r&&r.data)||[]).forEach(function(x){m[x.cur]=+x.per_eur;});done(m.USD?m:null);},function(){done(null);});}catch(e){done(null);}
   });
 }
+/* turmas com vaga (Essential): dia, hora e nivel, sem nome de ninguem; sem vaga, o plano nao aparece */
+function seatLoad(sb){
+  return new Promise(function(done){
+    try{var q=(sb.schema?sb.schema('public'):sb).rpc('essential_slots');if(!q||!q.then){done([]);return;}q.then(function(r){done((r&&!r.error&&r.data)||[]);},function(){done([]);});}catch(e){done([]);}
+  });
+}
+function seatLbl(s,L){var t=new Date(s.at),p=new Intl.DateTimeFormat(L==='es'?'es':'pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t),g=function(k){return (p.filter(function(x){return x.type===k;})[0]||{}).value||'';};
+  var d=g('weekday').replace('.','');return d.charAt(0).toUpperCase()+d.slice(1)+' '+g('hour').replace(/^0/,'')+'h'+(g('minute')==='00'?'':g('minute'));}
 function duplaCheck(sb){
   return new Promise(function(done){
     try{(sb.schema?sb.schema('public'):sb).from('promo_links').select('id').eq('kind','dupla').eq('active',true).limit(1)
@@ -333,8 +361,18 @@ function draw(wrap,rows,sb,L,o){
   if(!plans.length){wrap.append(el('p',{class:'hint'},TX.nop[L]||TX.nop.en));return;}
 
   var curFam=o.current?fam(o.current):null;
-  var i=0;plans.forEach(function(p,k){if(fam(p.slug)===(curFam||'fluency-club'))i=k;});
-  var sel=i,per='mensal',dupla=false,code='',open=false,busy=false,refMsg='';
+  /* plano atual com nome antigo (VIP, Grupo...) nao existe na tabela: abre no Fluency */
+  var i=0,i0=0,hit=false;plans.forEach(function(p,k){var f=fam(p.slug);if(f==='fluency-club')i0=k;if(curFam&&f===curFam){i=k;hit=true;}});if(!hit)i=i0;
+  var sel=i,per='mensal',code='',busy=false,refMsg='',seat=null,tOpen=false,mate='',SE=o.seats||[];
+  if(!SE.length&&curFam!=='essential'){var keep=fam(plans[sel].slug);plans=plans.filter(function(p){return fam(p.slug)!=='essential';});sel=0;plans.forEach(function(p,k){if(fam(p.slug)===keep)sel=k;});}
+  /* no Fluency a tela abre em 2 pessoas (dupla) para quem ainda nao tem plano */
+  var dupla=!curFam&&!!plans[sel]&&fam(plans[sel].slug)==='fluency-club'&&duplaVal(cur,true)!=null;
+  function isF(p){return fam(p.slug)==='fluency-club';}
+  function isE(p){return fam(p.slug)==='essential';}
+  function pick(k){if(sel===k)return;sel=k;per='mensal';dupla=isF(plans[k])&&!curFam&&duplaVal(cur,true)!=null;render();}
+  /* periodos do plano escolhido: a dupla e a turma sao mes a mes; os outros seguem a tabela (campo per) */
+  function PS(){var P=periods(cur,L),p=plans[sel],w=(PR.plans[fam(p.slug)]||{}).per;
+    if(dupla&&isF(p)||isE(p))w=['mensal'];return Array.isArray(w)?P.filter(function(x){return w.indexOf(x.k)>-1;}):P;}
   try{if(!code)code=(localStorage.getItem('bl_ref')||'').slice(0,20);}catch(e){}
 
   var body=el('div',{});
@@ -342,11 +380,10 @@ function draw(wrap,rows,sb,L,o){
   wrap.append(h3,body);
 
   function pct(){
-    var P=periods(cur,L),p=P.filter(function(x){return x.k===per;})[0]||P[0];
-    var q=plans[sel],full=q.valor_centavos/100,bf=cardPer(p.k)?cardUp(cur,full):full,pv=Math.round(bf*(1-p.off/100)*100)/100;
-    var dv=(dupla&&fam(q.slug)==='fluency-club')?duplaVal(cur,cardPer(p.k)):null;
-    if(dv!=null&&dv<pv-0.004)return{off:Math.round((1-dv/bf)*1000)/10,via:'dupla',p:p,val:dv};
-    return{off:p.off,via:'periodo',p:p,val:pv};
+    var P=PS(),p=P.filter(function(x){return x.k===per;})[0]||P[0];per=p.k;
+    var q=plans[sel],full=q.valor_centavos/100,card=cardPer(p.k),bf=card?cardUp(cur,full):full;
+    if(dupla&&isF(q)){var dv=duplaVal(cur,card);if(dv!=null)return{off:0,via:'dupla',p:p,val:dv,bf:dv};}
+    return{off:p.off,via:'periodo',p:p,val:Math.round(bf*(1-p.off/100)*100)/100,bf:bf};
   }
   function render(){
     body.textContent='';
@@ -356,34 +393,47 @@ function draw(wrap,rows,sb,L,o){
     if(!o.current){
       var ic=el('div',{class:'pp-card'});
       ic.append(el('p',{style:'margin:0 0 4px'},tx('subt',L)));
-      [['gq1','essential'],['gq2','fluency-club'],['gq3','vip-intensive']].forEach(function(g){
+      [['gq2','fluency-club'],['gq3','vip-intensive']].forEach(function(g){
         var k=-1;plans.forEach(function(q,j){if(fam(q.slug)===g[1])k=j;});if(k<0)return;
         var gb=el('button',{type:'button',class:'pp-gd','aria-pressed':k===sel?'true':'false'},[el('small',{},tx(g[0],L)),el('b',{},plans[k].nome)]);
-        gb.addEventListener('click',function(){if(sel!==k){sel=k;if(fam(plans[sel].slug)!=='fluency-club')dupla=false;render();}});
+        gb.addEventListener('click',function(){pick(k);});
         ic.append(gb);});
       ic.append(el('p',{class:'pp-free',style:'margin-top:10px'},tx('freeintro',L)));
       body.append(ic);}
 
-    /* lista de planos: um cartao por plano, o escolhido fica marcado */
-    var lc=el('div',{class:'pp-card'});
+    /* Fluency e VIP em cartoes grandes; o Essential fica em "Prefere uma turma?", so com os horarios que tem vaga */
+    var lc=el('div',{class:'pp-card'}),CK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
     lc.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('plan',L)));
-    plans.forEach(function(q,k){
-      var mq=META[fam(q.slug)]||{},b=el('button',{type:'button',class:'pp-pl','aria-pressed':k===sel?'true':'false'});
-      var nm=el('b',{},q.nome);
-      if(fam(q.slug)==='fluency-club')nm.append(el('span',{class:'pp-star'},tx('main',L)));
-      b.append(el('div',{class:'t'},[nm,el('span',{class:'pr'},money(cur,cardUp(cur,q.valor_centavos/100)))]),
-        el('small',{},mq.line?(mq.line[L]||mq.line.en):''),
-        el('span',{class:'tg'},mq.tag?(mq.tag[L]||mq.tag.en):''),el('span',{class:'rd'}));
-      b.addEventListener('click',function(){if(sel!==k){sel=k;if(fam(plans[sel].slug)!=='fluency-club')dupla=false;render();}});
-      lc.append(b);});
+    ['fluency-club','vip-intensive'].forEach(function(f){
+      var k=-1;plans.forEach(function(q,j){if(fam(q.slug)===f)k=j;});if(k<0)return;
+      var q=plans[k],mq=META[f],on=k===sel,one=cardUp(cur,q.valor_centavos/100),two=isF(q)?duplaVal(cur,true):null;
+      var c=el('div',{class:'pp-big'+(on?' on':'')});
+      if(isF(q))c.append(el('span',{class:'pp-star'},tx(curFam===f?'cur':'main',L)));else if(curFam===f)c.append(el('span',{class:'pp-star'},tx('cur',L)));
+      var h=el('button',{type:'button',class:'pp-bh','aria-pressed':on?'true':'false'},[el('b',{},q.nome),el('span',{class:'v'},[two!=null?el('small',{},tx('from',L)):null,money(cur,two!=null?Math.min(one,two):one),el('small',{},tx('month',L))])]);
+      c.addEventListener('click',function(){pick(k);});c.append(h);
+      var ul=el('ul',{});mq.li.concat([mq.pace]).forEach(function(x){var li=el('li',{});li.innerHTML=CK;li.append(el('span',{},x[L]||x.en));ul.append(li);});c.append(ul);
+      if(two!=null){var w=el('div',{class:'pp-q2'});
+        [[false,'p1','p1s',one],[true,'p2','p2s',two]].forEach(function(x){var b=el('button',{type:'button','aria-pressed':on&&dupla===x[0]?'true':'false'},[el('b',{},tx(x[1],L)),el('span',{},money(cur,x[3])),el('small',{},tx(x[2],L))]);
+          b.addEventListener('click',function(ev){ev.stopPropagation();sel=k;dupla=x[0];per='mensal';render();});w.append(b);});c.append(w);}
+      lc.append(c);});
+    var ek=-1;plans.forEach(function(q,j){if(isE(q))ek=j;});
+    if(ek>-1){var eq=plans[ek],opn=tOpen||ek===sel;
+      var tb=el('button',{type:'button',class:'pp-tq','aria-expanded':opn?'true':'false'},el('span',{},[el('b',{},tx('tq',L)),el('small',{},eq.nome+' · '+money(cur,cardUp(cur,eq.valor_centavos/100))+tx('month',L)+(SE.length?' · '+SE.length+tx(SE.length>1?'tvn':'tv1',L):''))]));
+      tb.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+      tb.addEventListener('click',function(){tOpen=!opn;if(!tOpen&&sel===ek){seat=null;var fk=0;plans.forEach(function(q,j){if(isF(q))fk=j;});pick(fk);}else render();});lc.append(tb);
+      if(opn){lc.append(el('div',{class:'pp-note',style:'margin:0 4px'},META.essential.li[0][L]||META.essential.li[0].en),el('div',{class:'pp-th'},tx('tpick',L)));
+        var by={};SE.forEach(function(x){(by[x.stage||0]=by[x.stage||0]||[]).push(x);});
+        Object.keys(by).forEach(function(st){if(+st)lc.append(el('div',{class:'pp-th'},tx('stg',L)+st));var v=el('div',{class:'pp-tv'});
+          by[st].forEach(function(x){var b=el('button',{type:'button','aria-pressed':seat===x?'true':'false'},seatLbl(x,L));b.addEventListener('click',function(){seat=x;sel=ek;dupla=false;per='mensal';render();});v.append(b);});lc.append(v);});
+        lc.append(el('p',{class:'pp-note',style:'margin:8px 4px 0'},tx('tnote',L)));}}
     body.append(lc);
 
     /* como pagar: o plano semestral em destaque, as outras formas compactas embaixo.
        A economia e sempre contra o "mes a mes" (no euro, o preco do cartao). */
     var hc=el('div',{class:'pp-card'});
     hc.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('how',L)));
-    var P=periods(cur,L),ref=cardUp(cur,full);
-    function priceOf(x){return Math.round((cardPer(x.k)?cardUp(cur,full):full)*(1-x.off/100)*100)/100;}
+    var P=PS(),solo=P.length<2,ref=pct().via==='dupla'?pct().bf:cardUp(cur,full);if(pct().via==='dupla')full=duplaVal(cur,false);
+    function priceOf(x){return Math.round((cardPer(x.k)?ref:full)*(1-x.off/100)*100)/100;}
     function saveOf(x){return x.k==='mensal'?0:(ref-priceOf(x))*(x.fid||x.months);}
     var F=P[P.length-1],fv=priceOf(F),fs=saveOf(F);
     var fb=el('button',{type:'button',class:'pp-feat','aria-pressed':per===F.k?'true':'false'});
@@ -400,9 +450,8 @@ function draw(wrap,rows,sb,L,o){
     else if(mf>=0.8)fb.append(el('span',{class:'pp-gift'},tx('almost',L)));
     fb.append(el('span',{class:'rd'}));
     fb.addEventListener('click',function(){per=F.k;render();});
-    hc.append(fb);
-    hc.append(el('div',{class:'pp-oth'},tx('others',L)));
-    P.slice(1,-1).concat([P[0]]).forEach(function(x){
+    if(!solo){hc.append(fb);hc.append(el('div',{class:'pp-oth'},tx('others',L)));}
+    (solo?P:P.slice(1,-1).concat([P[0]])).forEach(function(x){
       var v=priceOf(x),sv=saveOf(x);
       var b=el('button',{type:'button',class:'pp-row','aria-pressed':x.k===per?'true':'false'});
       var nm=el('span',{class:'n'},x.label);
@@ -416,17 +465,9 @@ function draw(wrap,rows,sb,L,o){
     /* dupla e indicacao: a dupla so existe no Fluency Club, que e o plano de ate 2 alunos */
     var pc=el('div',{class:'pp-card'});
     pc.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('duplaH',L)));
-    if(o.duplaOk&&fam(p.slug)==='fluency-club'){
-      var lb=el('label',{style:'display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:.95rem'});
-      var ck=el('input',{type:'checkbox',style:'min-height:0;width:20px;height:20px;margin-top:2px'});
-      if(dupla)ck.setAttribute('checked','checked');
-      ck.addEventListener('change',function(){dupla=ck.checked;render();});
-      lb.append(ck,el('span',{},(L==='es'
-        ?'Estudio con una pareja (precio especial para cada uno mientras los dos sigan activos)'
-        :'Estudo com uma dupla (valor especial para cada um enquanto os dois estiverem ativos)')));
-      pc.append(lb);
-      var dEur=cur==='EUR'?duplaVal('EUR',false):null,dv1=duplaVal(cur,true);
-      if(dv1!=null)pc.append(el('p',{class:'pp-note'},(L==='es'?'Cada alumno paga ':'Cada aluno paga ')+(cur==='EUR'&&dEur!=null?money(cur,dEur)+(L==='es'?'/mes por transferencia o ':'/mês por transferência ou ')+money(cur,dv1)+(L==='es'?'/mes con tarjeta':'/mês no cartão'):money(cur,dv1)+(L==='es'?'/mes':'/mês'))+(L==='es'?' mientras ambos estén activos en la pareja creada por el profesor.':' enquanto ambos estiverem ativos na dupla criada pelo professor.')));}
+    /* sem dupla ligada pelo professor: vira pedido, nada e cobrado antes de haver um colega */
+    var ask=isE(p)||(dupla&&isF(p)&&!o.duplaOk);
+    if(ask&&isF(p)){var mi=el('input',{type:'text',class:'pp-in',maxlength:'80',placeholder:tx('dname',L),'aria-label':tx('dname',L),value:mate});mi.addEventListener('input',function(){mate=mi.value;});pc.append(el('p',{class:'pp-note'},tx('dnote',L)),mi);}
     var inp=el('input',{type:'text',class:'pp-in',placeholder:tx('code',L),'aria-label':tx('code',L),value:code});
     var rm=el('div',{style:'font-size:.9rem;margin-top:6px;color:#1f7a3a'},refMsg);
     function chk(){var c=String(code||'').trim().toUpperCase();
@@ -443,12 +484,12 @@ function draw(wrap,rows,sb,L,o){
     body.append(pc,hc);
 
     /* resumo */
-    var r=pct(),P2=r.p,bf=cardPer(P2.k)?cardUp(cur,full):full,val=r.val,cut=bf-val;
+    var r=pct(),P2=r.p,bf=r.bf,val=r.val,cut=bf-val,nome=p.nome+(isF(p)&&duplaVal(cur,true)!=null?' · '+tx(dupla?'p2':'p1',L):'');
     var sm=el('div',{class:'pp-card pp-sum'});
     sm.append(el('div',{class:'pp-h',style:'margin-top:0'},tx('sum',L)));
-    sm.append(el('div',{class:'r'},[el('span',{},p.nome),el('span',{},money(cur,bf))]));
+    sm.append(el('div',{class:'r'},[el('span',{},nome),el('span',{},money(cur,bf))]));
     if(cut>0.004)sm.append(el('div',{class:'r d'},[
-      el('span',{},r.via==='dupla'?(L==='es'?'Pareja de estudio (':'Dupla (')+pc1(r.off)+'%)':P2.label+' ('+P2.off+'%)'),
+      el('span',{},P2.label+' ('+P2.off+'%)'),
       el('span',{},'−'+money(cur,cut))]));
     sm.append(el('div',{class:'r t'},[el('span',{},tx('total',L)),el('span',{},money(cur,val))]));
     if(P2.fid)sm.append(el('div',{class:'r'},[el('span',{},fidTx(P2.fid,L)),el('span',{},money(cur,val*P2.fid))]));
@@ -457,12 +498,13 @@ function draw(wrap,rows,sb,L,o){
       el('span',{},money(cur,val*P2.months))]));
     if(cur==='EUR'&&cardPer(P2.k))sm.append(el('p',{class:'pp-note'},tx('xfer',L)+money(cur,r.via==='dupla'?duplaVal(cur,false):full*(1-P2.off/100))+tx('month',L)));
     if(LOCALS[cur])sm.append(el('p',{class:'pp-note'},(L==='es'?'Precios en ':'Preços em ')+LOCALS[cur][L==='es'?'es':'pt']+(L==='es'?'. Pago por transferencia Wise.':'. Pagamento por transferência Wise.')));
+    if(seat&&isE(p))sm.append(el('div',{class:'r'},[el('span',{},seatLbl(seat,L)),el('span',{},seat.stage?tx('stg',L)+seat.stage:'')]));
     sm.append(el('p',{class:'pp-note'},tx('nostack',L)));
     sm.append(el('p',{class:'pp-note'},tx('first',L)));
     body.append(sm);
 
     /* troca de plano: subir vale na hora, descer vale no proximo ciclo */
-    var same=curFam&&fam(p.slug)===curFam,upg=null;
+    var same=curFam&&fam(p.slug)===curFam&&!(isF(p)&&dupla),upg=null;
     if(curFam&&!same){
       var ci=ORDER.indexOf(curFam),ni=ORDER.indexOf(fam(p.slug));
       upg=ni>ci;body.append(el('div',{class:'pp-rule'},tx(upg?'up':'down',L)));}
@@ -471,9 +513,9 @@ function draw(wrap,rows,sb,L,o){
     var msg=el('p',{class:'pp-msg','aria-live':'polite'});body.append(msg);
     var go=el('button',{type:'button'});
     if(same||busy)go.setAttribute('disabled','disabled');
-    go.addEventListener('click',function(){send(p,r,val,msg,go);});
+    go.addEventListener('click',function(){if(isE(p)&&!seat){msg.textContent=tx('tneed',L);return;}send(p,r,val,msg,go,ask,nome);});
     go.className='pp-go';
-    go.textContent=(same?tx('same',L):tx(o.current?'goc':'go',L)+' '+p.nome.split(' ')[0]+' · '+money(cur,val)+tx('month',L));
+    go.textContent=(same?tx('same',L):(ask?tx(isE(p)?'goT':'goD',L):tx(o.current?'goc':'go',L)+' '+p.nome.split(' ')[0])+' · '+money(cur,val)+tx('month',L));
     body.append(go);
     if(!o.current)body.append(el('p',{class:'pp-free'},tx('free',L)));
     var fq=el('div',{class:'pp-card',style:'margin-top:14px'});
@@ -482,27 +524,29 @@ function draw(wrap,rows,sb,L,o){
     body.append(fq);
   }
 
-  function send(p,r,val,msg,go){
+  function send(p,r,val,msg,go,ask,nome){
     if(busy)return;busy=true;go.setAttribute('disabled','disabled');msg.textContent='';
-    var P=periods(cur,L),P2=P.filter(function(x){return x.k===per;})[0]||P[0];
+    var P2=r.p;
     /* aluno sem plano: segue para o checkout dentro do app (js/checkout.js), passo a passo */
-    if(!o.current&&window.Checkout){
+    if(!o.current&&window.Checkout&&!ask){
       busy=false;go.removeAttribute('disabled');h3.hidden=true;
-      window.Checkout.open(body,{sb:sb,L:L,plan:p,per:per,period:P2,val:val,off:r.off,
-        offLabel:r.via==='dupla'?(L==='es'?'Pareja de estudio':'Dupla'):P2.label,
-        dupla:!!dupla&&fam(p.slug)==='fluency-club',code:code,desc:r.off?(r.via==='dupla'?'dupla':P2.k+'-'+P2.off):null,
+      window.Checkout.open(body,{sb:sb,L:L,plan:Object.assign({},p,{nome:nome,valor_centavos:Math.round(r.bf*100)}),per:per,period:P2,val:val,off:r.off,
+        offLabel:P2.label,
+        dupla:!!dupla&&fam(p.slug)==='fluency-club',code:code,desc:r.via==='dupla'?'dupla':r.off?P2.k+'-'+P2.off:null,
         profile:o.profile,base:o.base!=null?o.base:(L==='es'?'../':''),
         onBack:function(){h3.hidden=false;render();},
         onDone:function(){h3.hidden=false;if(o.onDone)o.onDone();}});
       return;}
     /* se o gateway ja estiver ligado, o aluno vai direto para o checkout */
-    if(p.ativo&&p.checkout_url&&per==='mensal'){
+    if(!ask&&p.ativo&&p.checkout_url&&per==='mensal'){
       try{window.open(p.checkout_url,'_blank','noopener');}catch(e){location.href=p.checkout_url;}
       busy=false;go.removeAttribute('disabled');return;}
     sb.from('plan_requests').insert({
-      slug:p.slug,plano:p.nome,periodo:per,moeda:cur,
+      slug:p.slug,plano:nome,periodo:per,moeda:cur,
+      obs:isE(p)&&seat?'Turma: '+seatLbl(seat,'pt')+(seat.stage?', Estágio '+seat.stage:'')+' (horário do aluno)':ask?'Precisa de dupla'+(mate.trim()?': '+mate.trim().slice(0,80):''):null,
+      slot:isE(p)&&seat?{wd:seat.wd,hm:seat.hm,stage:seat.stage||null}:null,
       valor_centavos:Math.round(val*100),
-      desconto:r.off?(r.via==='dupla'?'dupla':P2.k+'-'+P2.off):null,
+      desconto:r.via==='dupla'?'dupla':r.off?P2.k+'-'+P2.off:null,
       codigo:code?String(code).slice(0,40):null,
       tipo:o.current?'troca':'novo'
     }).then(function(q){

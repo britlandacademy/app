@@ -318,7 +318,7 @@ async function pays0(flash){
     revolut:'<path d="M20.9133 6.9566C20.9133 3.1208 17.7898 0 13.9503 0H2.424v3.8605h10.9782c1.7376 0 3.177 1.3651 3.2087 3.043.016.84-.2994 1.633-.8878 2.2324-.5886.5998-1.375.9303-2.2144.9303H9.2322a.2756.2756 0 0 0-.2755.2752v3.431c0 .0585.018.1142.052.1612L16.2646 24h5.3114l-7.2727-10.094c3.6625-.1838 6.61-3.2612 6.61-6.9494zM6.8943 5.9229H2.424V24h4.4704z"/>',iban:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>',proof:'<path d="M4 12l16-8-6 16-3-7z"/>'};
   /* Wise e Revolut: mostra o link de pagamento da escola e, depois, o envio do comprovante */
   /* preco da transferencia (Wise, Revolut, IBAN) em EUR: parcelas de plano novo no cartao (55/180/390) pagam o preco da tabela (50/168/360); as demais pagam o valor da parcela (sem desconto) */
-  const XFER={55:50,180:168,390:360,53:50,178:168,380:360};
+  const XFER={55:50,180:168,390:360,53:50,178:168,380:360,39:36.9,126:119.9};
   /* precos atuais da aba Precos do painel (tabela pricing) */
   sb.from('pricing').select('data').eq('id',1).maybeSingle().then(r=>{const P=r&&r.data&&r.data.data&&r.data.data.plans||{};Object.values(P).forEach(q=>{if(q&&q.EUR!=null&&q.xfer!=null)XFER[q.EUR]=q.EUR-q.xfer;});},()=>{});
   const xferMap=x=>x.currency==='EUR'&&XFER[+x.amount]!=null;

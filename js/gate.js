@@ -246,7 +246,7 @@ function landing(){
   var waPlan=function(nm){return 'https://wa.me/5511914881274?text='+encodeURIComponent('¡Hola! Quiero probar las 2 clases gratis de español en el plan '+nm+' de Britland Academy.');};
   var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
   var cur=/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Manaus|Belem|Cuiaba|Campo_Grande|Rio_Branco|Porto_Velho|Boa_Vista|Maceio|Araguaina|Noronha)/.test(tz)?'BRL':'EUR';
-  var P={essential:{EUR:39,BRL:179},'fluency-club':{EUR:126,BRL:490},'vip-intensive':{EUR:279,BRL:1290}},fxUsd=1.08;
+  var P={essential:{EUR:55,BRL:239},'fluency-club':{EUR:105,BRL:441},'vip-intensive':{EUR:279,BRL:1290}},fxUsd=1.08;
   var fmtP=function(k){var x=P[k];if(cur==='BRL')return 'R$ '+x.BRL;if(cur==='USD')return 'US$ '+Math.round(x.EUR*fxUsd);return '€'+x.EUR;};
   var pE=el('span',{'data-plan':'essential'},fmtP('essential')),pF=el('span',{'data-plan':'fluency-club'},fmtP('fluency-club')),pV=el('span',{'data-plan':'vip-intensive'},fmtP('vip-intensive'));
   var paintP=function(){pE.textContent=fmtP('essential');pF.textContent=fmtP('fluency-club');pV.textContent=fmtP('vip-intensive');};
@@ -269,11 +269,11 @@ function landing(){
     el('div',{class:'curbar',role:'group','aria-label':'Moneda'},curBtns),
     (function(){
       var g=el('div',{class:'cards'},
-        el('div',{class:'cd'},el('b',{},'Essential · hasta 4 alumnos'),el('div',{class:'amt'},pE,el('small',{},' /mes')),el('p',{},'1 clase en vivo por semana (50 min), ritmo constante.'),el('a',{class:'ccta',href:waPlan('Essential'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')),
-        el('div',{class:'cd vip'},el('b',{},'Fluency Club · hasta 2 alumnos'),el('div',{class:'amt'},pF,el('small',{},' /mes')),el('p',{},'2 clases en vivo por semana (50 min). Horarios acordados contigo.'),el('a',{class:'ccta',href:waPlan('Fluency Club'),target:'_blank',rel:'noopener'},'Empezar 2 clases gratis →')),
-        el('div',{class:'cd'},el('b',{},'VIP Intensive · individual'),el('div',{class:'amt'},pV,el('small',{},' /mes')),el('p',{},'3 clases particulares por semana (50 min), enfocadas en tu objetivo.'),el('a',{class:'ccta',href:waPlan('VIP Intensive'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')));
+        el('div',{class:'cd vip'},el('b',{},'Fluency Club · 1 o 2 alumnos'),el('div',{class:'amt'},el('small',{},'desde '),pF,el('small',{},' /mes')),el('p',{},'2 clases en vivo por semana (50 min). Solo tú o con un compañero de tu nivel.'),el('a',{class:'ccta',href:waPlan('Fluency Club'),target:'_blank',rel:'noopener'},'Empezar 2 clases gratis →')),
+        el('div',{class:'cd'},el('b',{},'VIP Intensive · individual'),el('div',{class:'amt'},pV,el('small',{},' /mes')),el('p',{},'3 clases particulares por semana (50 min), enfocadas en tu objetivo.'),el('a',{class:'ccta',href:waPlan('VIP Intensive'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')),
+        el('div',{class:'cd'},el('b',{},'Essential · hasta 4 alumnos'),el('div',{class:'amt'},pE,el('small',{},' /mes')),el('p',{},'1 clase en vivo por semana (50 min), solo en los horarios con plaza.'),el('a',{class:'ccta',href:waPlan('Essential'),target:'_blank',rel:'noopener'},'Probar 2 clases gratis →')));
       try{if(CFG&&CFG.url&&CFG.key){
-        fetch(CFG.url+'/rest/v1/pricing?id=eq.1&select=data',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var D=j&&j[0]&&j[0].data&&j[0].data.plans;if(!D)return;['essential','fluency-club','vip-intensive'].forEach(function(k){if(D[k]){if(D[k].EUR)P[k].EUR=D[k].EUR;if(D[k].BRL)P[k].BRL=D[k].BRL;}});paintP();}).catch(function(){});
+        fetch(CFG.url+'/rest/v1/pricing?id=eq.1&select=data',{headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key}}).then(function(r){return r.ok?r.json():null;}).then(function(j){var D=j&&j[0]&&j[0].data&&j[0].data.plans;if(!D)return;['essential','fluency-club','vip-intensive'].forEach(function(k){if(D[k]){if(D[k].EUR)P[k].EUR=D[k].EUR;if(D[k].BRL)P[k].BRL=D[k].BRL;}});var du=j[0].data.dupla;if(du&&du.EUR&&du.BRL)P['fluency-club']={EUR:+du.EUR,BRL:+du.BRL};paintP();}).catch(function(){});
         fetch(CFG.url+'/rest/v1/rpc/intl_fx',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.ok?r.json():null;}).then(function(a){if(Array.isArray(a))a.forEach(function(x){if(x.cur==='USD'&&+x.per_eur>0)fxUsd=+x.per_eur;});paintP();}).catch(function(){});
       }}catch(e){}
       return g;
