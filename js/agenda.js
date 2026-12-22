@@ -101,6 +101,7 @@ var S={
  rcB:{en:'Before',pt:'Antes',es:'Antes'},rcO:{en:'Break',pt:'Recesso',es:'Receso'},rcA:{en:'After',pt:'Depois',es:'Después'},
  rcU:{en:'until 17/12',pt:'até 17/12',es:'hasta 17/12'},rcR:{en:'18/12 to 10/01',pt:'18/12 a 10/01',es:'18/12 al 10/01'},rcL:{en:'11/01 to 10/02',pt:'11/01 a 10/02',es:'11/01 al 10/02'},
  rcC:{en:'{0} of {1} booked',pt:'{0} de {1} marcadas',es:'{0} de {1} reservadas'},
+ eDay:{en:'You already have a lesson on this day. Only one lesson per day: please choose another day.',pt:'Você já tem aula nesse dia. É só uma aula por dia: escolha outro dia.',es:'Ya tienes clase ese día. Solo una clase por día: elige otro día.'},
  eWkF:{en:'You already have all lessons for this week. Extra lessons are only available as make-ups.',pt:'Você já tem todas as aulas desta semana. Aulas extras só como reposição.',es:'Ya tienes todas las clases de esta semana. Las clases extra solo como reposición.'},
  eAfter:{en:'This break make-up is valid until 10/02. Please choose a date up to that day.',pt:'Esta reposição do recesso vale até 10/02. Escolha uma data até esse dia.',es:'Esta reposición del receso vale hasta el 10/02. Elige una fecha hasta ese día.'},
  eCred:{en:'You have no make-up lessons available.',pt:'Você não tem aulas a repor.',es:'No tienes clases por reponer.'},
@@ -261,7 +262,7 @@ function fmtDay(iso){try{var t=new Intl.DateTimeFormat(loc(),{weekday:'long',day
 function fmtS(iso){try{var w=new Intl.DateTimeFormat(loc(),{weekday:'short'}).format(new Date(iso)).replace('.','');w=w.charAt(0).toUpperCase()+w.slice(1);return w+', '+new Intl.DateTimeFormat(loc(),{day:'2-digit',month:'2-digit'}).format(new Date(iso))+' · '+fmtT(iso);}catch(e){return iso;}}
 function fmtFull(iso){return fmtDay(iso)+' · '+fmtT(iso);}
 function tzName(){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}return z.replace(/_/g,' ');}
-function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),max_booked:T('eMax'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL'),week_full:T('eWkF'),after_limit:T('eAfter'),full:T('eFull'),gone:T('eTaken')}[c]||T('fail');}
+function errText(c){return {slot_taken:T('eTaken'),too_late:T('eLate'),already_pending:T('ePend'),too_many:T('eMany'),max_booked:T('eMax'),group:T('eGroup'),no_credit:T('eCred'),weekly_limit:T('eWkL'),week_full:T('eWkF'),day_full:T('eDay'),after_limit:T('eAfter'),full:T('eFull'),gone:T('eTaken')}[c]||T('fail');}
 function icsT(iso){return new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
 function icsE(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
 function icsOf(x){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Britland Academy//Aulas//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+String(x.id).replace(/[^A-Za-z0-9:_-]/g,'')+'@britlandacademy','DTSTAMP:'+icsT(new Date().toISOString()),'DTSTART:'+icsT(x.start_at),'DTEND:'+icsT(x.end_at),'SUMMARY:'+icsE(x.title||'Britland Academy'),'DESCRIPTION:'+icsE('Britland Academy'+(x.meet_url?'\n'+x.meet_url:'')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(x.title||'Aula'),'TRIGGER:-PT15M','END:VALARM'];
@@ -470,7 +471,7 @@ function mount(box,ctx){
     var body=el('div','ag-ovb ag-wide');
     var sk=el('div','ag-skel');sk.appendChild(el('div','ag-skb'));sk.appendChild(el('div','ag-skb tall'));sk.appendChild(el('div','ag-skb'));body.appendChild(sk);
     sheet(titleTxt,body);
-    sb.functions.invoke('gcal-book',{body:{action:'slots',kind:kind}}).then(function(r){
+    sb.functions.invoke('gcal-book',{body:{action:'slots',kind:kind,lesson_id:lesson?lesson.id:undefined}}).then(function(r){
       var slots=(r&&r.data&&r.data.slots)||[],join=(kind==='makeup'&&r&&r.data&&r.data.join)||[];body.textContent='';
       /* the student told Leo he prefers no classmate; and the test account (Paulinho) is never offered to real students */
       if(Gate.profile&&Gate.profile.makeup_peer===false)join=[];join=join.filter(function(j){return !/:9cd19032-a521-477d-91e0-9199836ac7a3$/.test(String(j.lesson_id||''));});

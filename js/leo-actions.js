@@ -24,7 +24,7 @@ var P={
  quit:'Tudo bem, não mudei nada.',
  fail:'Não consegui fazer isso agora. Nada foi alterado. Tente pela Agenda, no Início.'
 };
-var ERR={slot_taken:'Esse horário acabou de ser ocupado. Escolha outro.',too_late:P.late,already_pending:'Essa aula já tem um pedido esperando resposta.',too_many:'Você já tem pedidos demais esperando resposta.',max_booked:'Você já tem o máximo de aulas avulsas marcadas.',group:P.group,no_credit:P.nocred,week_full:'Você já tem todas as aulas dessa semana. Para marcar mais, precisa de uma aula a repor.',after_limit:'Essa reposição tem prazo: escolha um dia antes do vencimento.',not_approved:'Seu cadastro ainda não foi aprovado.'};
+var ERR={slot_taken:'Esse horário acabou de ser ocupado. Escolha outro.',too_late:P.late,already_pending:'Essa aula já tem um pedido esperando resposta.',too_many:'Você já tem pedidos demais esperando resposta.',max_booked:'Você já tem o máximo de aulas avulsas marcadas.',group:P.group,no_credit:P.nocred,day_full:'Você já tem aula nesse dia. É só uma aula por dia: escolha outro dia.',week_full:'Você já tem todas as aulas dessa semana. Para marcar mais, precisa de uma aula a repor.',after_limit:'Essa reposição tem prazo: escolha um dia antes do vencimento.',not_approved:'Seu cadastro ainda não foi aprovado.'};
 function tx(k){var o=L[k];return o[api.lang()]||o.en;}
 function loc(){return {en:'en-GB',pt:'pt-BR',es:'es'}[api.lang()]||'en-GB';}
 function f(iso,o){return new Intl.DateTimeFormat(loc(),o).format(new Date(iso));}
@@ -51,7 +51,7 @@ function pickLesson(next){var me=wait();lessons().then(function(rows){
   if(rows.length===1)return next(rows[0],null);
   var again=function(){ask(P.which,rows.map(function(x){return [full(x.start_at),function(){next(x,again);}];}).concat([quitBtn()]),'col');};again();
  }).catch(function(){if(me===run)fail();});}
-function slots(kind,head,onPick,onBack){var me=wait();call({action:'slots',kind:kind}).then(function(d){
+function slots(kind,head,onPick,onBack,lid){var me=wait();call({action:'slots',kind:kind,lesson_id:lid}).then(function(d){
   if(me!==run)return;
   if(!d.ok)return d.error&&ERR[d.error]?stop(ERR[d.error],'c-worry'):fail();
   var list=d.slots||[];if(!list.length)return stop(kind==='makeup'?P.nocred:P.noslot,'c-think');
@@ -70,7 +70,7 @@ function reschedule(){pickLesson(function(x,backL){
   if(x.is_group)return stop(P.group,'c-think');
   if(new Date(x.start_at)-Date.now()<=H2)return stop(P.late,'c-worry');
   slots('reschedule','Aula de '+full(x.start_at)+'.',function(s,backT){
-    confirm('Remarcar a aula de '+full(x.start_at)+' para '+full(s)+'?',tx('confirm'),function(){send({action:'request',kind:'reschedule',lesson_id:x.id,start:s},function(){return 'Pronto! Sua aula agora é '+full(s)+'.';},reschedule);},backT);},backL);});}
+    confirm('Remarcar a aula de '+full(x.start_at)+' para '+full(s)+'?',tx('confirm'),function(){send({action:'request',kind:'reschedule',lesson_id:x.id,start:s},function(){return 'Pronto! Sua aula agora é '+full(s)+'.';},reschedule);},backT);},backL,x.id);});}
 function cancel(){pickLesson(function(x,backL){
   if(x.is_group)return stop(P.group,'c-think');
   var late=new Date(x.start_at)-Date.now()<=H2;

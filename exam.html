@@ -194,7 +194,7 @@ function leave(){return el('a',{class:'btnl',href:'index.html'},'Back to the act
 async function home(){
   if(QS.get('paper'))return paperBegin();
   if(QS.get('teach'))return teachBegin();
-  if(QS.get('mock')){const ms=parseInt(QS.get('stage'),10),mt=QS.get('test');return (ms&&(mt==='A'||mt==='B'))?mockIntro(ms,mt):mockHome();}
+  if(QS.get('mock')){const ms=parseInt(QS.get('stage'),10),mt=QS.get('test');return (ms&&mt==='A')?mockIntro(ms,mt):mockHome();}
   const r=await sb.from('exam_release').select('stage').order('stage');
   const rel=(r.data||[]).map(x=>x.stage);
   if(!rel.length){screen([el('div',{class:'scr center'},logo(),el('h1',{},'No exam is open yet'),el('p',{},'Your teacher will open the Stage Exam for you when you have finished the Lesson Checks of your Stage.'),el('p',{},'In the meantime, you can practise with a mock test.'),el('p',{style:'display:flex;gap:10px;flex-wrap:wrap;justify-content:center'},mockLink(),leave()))]);return;}
@@ -203,7 +203,7 @@ async function home(){
   const run=rel.find(n=>sts[n].state==='running');if(run)return openStage(run); // prova em andamento (recarregou a página): continua de onde parou
   const box=el('div',{});
   for(const n of rel){const st=sts[n];
-    box.append(el('p',{style:'display:flex;justify-content:space-between;align-items:center;gap:10px'},el('b',{},'Stage '+n+' Exam'),el('span',{},st.state==='done'?'Submitted':(st.state==='running'?'In progress':'Ready')),el('a',{class:'btnl',href:'exam.html?stage='+n},st.state==='done'?'Open':'Start')));}
+    box.append(el('p',{style:'display:flex;justify-content:space-between;align-items:center;gap:10px'},el('b',{},'Stage '+n+(st.recovery?' Recovery exam':' Exam')),el('span',{},st.state==='done'?'Submitted':(st.state==='running'?'In progress':'Ready')),el('a',{class:'btnl',href:'exam.html?stage='+n},st.state==='done'?'Open':'Start')));}
   screen([el('div',{class:'scr'},logo(),el('h1',{},'Your exams'),box,el('p',{style:'display:flex;gap:10px;flex-wrap:wrap'},mockLink(),leave()))]);
 }
 async function openStage(n){
@@ -221,8 +221,9 @@ function intro(st){
   const go=el('button',{type:'button',class:'xnext',disabled:true},'Start the exam');
   ok.addEventListener('change',()=>{go.disabled=!ok.checked;});
   go.addEventListener('click',()=>{go.disabled=true;begin();});
-  screen([el('div',{class:'scr'},logo(),el('h1',{class:'center'},'Stage '+stage+' Exam'),
+  screen([el('div',{class:'scr'},logo(),el('h1',{class:'center'},'Stage '+stage+(st.recovery?' Recovery exam':' Exam')),
     el('ul',{},
+      st.recovery?el('li',{},'This is your second exam for this Stage. ',el('b',{},'The higher of the two marks counts.')):null,
       el('li',{},el('b',{},st.minutes+' minutes'),' in total. The timer starts when you press the button.'),
       el('li',{},'The exam has parts. You go from one part to the next and ',el('b',{},'you cannot go back'),' to a finished part.'),
       el('li',{},'Your teacher reads the dictation and the listening questions aloud, so stay with your teacher.'),
@@ -477,7 +478,7 @@ function finished(st){
   if(st.visible){
     const c=BL_EXAM.compose(st.scores,st.maxes,st.oral);
     const kp=el('div',{class:'kp'});c.rows.forEach(r=>kp.append(el('div',{},el('small',{},PART_NAME[r.id]||r.label),el('b',{},BL_EXAM.fmt(r.s)+' / '+r.m))));
-    kids.push(el('p',{class:'center big'},BL_EXAM.fmt(c.T)+' / '+c.M+' ('+c.pct+'%)'),kp,c.oral.done?el('p',{class:'center'},'Conversation with your teacher: '+c.oral.s+' / 15'):null,el('p',{class:'center'},'Your teacher will talk to you about the result.'));
+    kids.push(el('p',{class:'center big'},BL_EXAM.fmt(c.T)+' / '+c.M+' ('+c.pct+'%)'),kp,st.recovery&&st.first_total!=null?el('p',{class:'center'},'First exam: '+BL_EXAM.fmt(st.first_total)+' / '+c.M+' · Recovery exam: '+BL_EXAM.fmt(st.recovery_total)+' / '+c.M+'. The higher mark counts.'):null,c.oral.done?el('p',{class:'center'},'Conversation with your teacher: '+c.oral.s+' / 15'):null,el('p',{class:'center'},'Your teacher will talk to you about the result.'));
   }else kids.push(el('p',{class:'center'},'Thank you! Your answers were sent. Your teacher will check the exam and give you the result.'));
   kids.push(el('p',{class:'center'},leave()));
   screen([el('div',{class:'scr'},...kids)]);
@@ -510,7 +511,7 @@ async function mockHome(){
   for(let n=1;n<=12;n++){
     const row=el('div',{style:'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap'},el('b',{},'Stage '+n));
     const btns=el('span',{style:'display:flex;gap:8px;flex-wrap:wrap'});
-    ['A','B'].forEach(t=>{const o=by[n+t];btns.append(el('a',{class:'btnl',href:'exam.html?mock=1&ed='+MOCK_ED+'&stage='+n+'&test='+t},'Mock '+t+(o?' · best '+BL_EXAM.fmt(o.best)+'/'+o.max+' · '+o.n+'×':'')));
+    ['A'].forEach(t=>{const o=by[n+t];btns.append(el('a',{class:'btnl',href:'exam.html?mock=1&ed='+MOCK_ED+'&stage='+n+'&test='+t},'Mock '+t+(o?' · best '+BL_EXAM.fmt(o.best)+'/'+o.max+' · '+o.n+'×':'')));
       if(o&&o.last){const lt=Object.values(o.last.scores||{}).reduce((a,b)=>a+Number(b||0),0),dt=new Date(o.last.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});const v=el('button',{type:'button',class:'btnl',style:'background:#fff;color:var(--navy);border-color:var(--navy)'},'Last result '+BL_EXAM.fmt(lt)+'/'+o.max+' · '+dt);v.addEventListener('click',()=>{v.disabled=true;mockViewLast(n,t,o.last);});btns.append(v);}});
     row.append(btns);box.append(row);
   }
@@ -547,7 +548,8 @@ async function teachBegin(){
   let it,keys,minutes;
   try{
     if(ctx.profile&&ctx.profile.is_admin===false)throw new Error('Only the teacher can open this page.');
-    if(t==='A'||t==='B'){const r=await fetch(mockFile(n,t),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();it=d.items;keys=d.keys;minutes=d.minutes;}
+    if(t==='B'){const r=await sb.rpc('exam_recovery_get',{p_stage:n,p_ed:ed});if(r.error||!r.data||!r.data.items)throw new Error('Recovery exam not found or only the teacher can open it.');it=r.data.items;keys=r.data.keys;minutes=r.data.minutes;}
+    else if(t==='A'){const r=await fetch(mockFile(n,t),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();it=d.items;keys=d.keys;minutes=d.minutes;}
     else{
       const c=sb.course?sb.course('en'):sb;
       const a=await c.from('exam_defs').select('items,minutes').eq('stage',n).eq('edition',ed).maybeSingle();

@@ -284,7 +284,7 @@ function render(box,ev,deps,opts){opts=opts||{};
         go.disabled=true;msg.textContent='Enviando…';
         deps.sb.functions.invoke('sheet-push',{body:pl}).then(function(r){go.disabled=false;var q=r&&r.data;
           if(q&&q.ok){msg.textContent='Enviado para a planilha ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+(q.inserted?' · nova linha adicionada':'');
-            if(stg&&(isMock||(isRev&&cF&&cF.checked))){var rows=d.uids.map(function(u){return {user_id:u,stage:stg};});
+            if(stg&&(isMock||(isRev&&cF&&cF.checked))){var xe=/2nd|2ª/i.test(sh)?'2nd':'3rd',rows=d.uids.map(function(u){var pf0=deps.profiles().filter(function(x){return x.id===u;})[0];return pf0&&pf0.course==='es'?{user_id:u,stage:stg}:{user_id:u,stage:stg,edition:xe};});
               deps.sb.from('exam_release').upsert(rows,{onConflict:'user_id,stage',ignoreDuplicates:true}).then(function(x){msg.textContent+=x&&x.error?' · não consegui liberar a prova ('+x.error.message+')':' · prova do Estágio '+stg+' liberada';});}
             return;}
           var e=q&&q.error,m={aba_nao_encontrada:'a aba não foi encontrada na planilha',licao_nao_encontrada:'a aula não foi achada na coluna Lesson',forbidden:'senha do script não confere',not_configured:'planilha não configurada'};

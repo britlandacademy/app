@@ -160,6 +160,17 @@ async function weekCount(uid: string, startMs: number) {
   const { count: b } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("status", "pending").in("kind", ["new", "makeup"]).gte("new_start", new Date(ws).toISOString()).lt("new_start", new Date(we).toISOString());
   return (a || 0) + (b || 0);
 }
+// trava de 1 aula por dia (dia de Brasilia): aulas marcadas + pedidos pendentes; except = aula que esta sendo remarcada
+async function takenDays(uid: string, exceptLesson?: string): Promise<Set<string>> {
+  const { data: ls, error: le } = await db.from("lessons").select("id,start_at").eq("user_id", uid).gte("start_at", new Date(Date.now() - 86400e3).toISOString()).limit(1000);
+  if (le) throw new Error("banco: " + le.message);
+  const { data: rq, error: re } = await db.from("lesson_requests").select("lesson_id,new_start").eq("user_id", uid).eq("status", "pending").neq("kind", "cancel").not("new_start", "is", null).gte("created_at", new Date(Date.now() - HOLD_HOURS * 3600e3).toISOString());
+  if (re) throw new Error("banco: " + re.message);
+  const out = new Set<string>();
+  for (const l of ls || []) if (!exceptLesson || eventOf(l.id) !== eventOf(exceptLesson)) out.add(dayStr(Date.parse(l.start_at)));
+  for (const q of rq || []) out.add(dayStr(Date.parse(q.new_start)));
+  return out;
+}
 const brDay = (iso: string) => new Date(Date.parse(iso) - 3 * 3600e3);
 const WDN = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
@@ -279,7 +290,7 @@ async function applyJoin(r: any, link: any): Promise<{ ok: boolean; error?: stri
   } finally { if (!done) await db.from("class_credits").update({ made_up_at: null }).eq("id", credit.id); }
 }
 
-async function applyRequest(r: any, link: any, reqId?: string, needCredit = false): Promise<{ ok: boolean; error?: string; event?: string; partners?: string[] }> {
+async function applyRequest(r: any, link: any, reqId?: string, needCredit = false, dayLock = false): Promise<{ ok: boolean; error?: string; event?: string; partners?: string[] }> {
   if (r.kind !== "makeup") return await doApply(r, link, reqId);
   const day = dayStr(Date.parse(r.new_start));
   const credit = await takeCredit(r.user_id, day);
@@ -290,6 +301,7 @@ async function applyRequest(r: any, link: any, reqId?: string, needCredit = fals
   try {
     if (group) others = await takePartners(r.user_id, credit!.title!, day);
     const partners = others.map((o) => o.user_id);
+    if (dayLock) for (const u of partners) if ((await takenDays(u)).has(day)) return { ok: false, error: "day_full" };
     const res = await doApply(r, link, reqId, partners.length ? { name: group, ids: partners } : undefined); done = res.ok;
     if (res.ok && credit && res.event) await db.from("class_credits").update({ used_event: res.event }).in("id", [credit.id, ...others.map((o) => o.id)]);
     return { ...res, partners };
@@ -361,21 +373,25 @@ Deno.serve(async (req) => {
   try {
     if (action === "slots") {
       const wk = await weeklyInfo(uid);
+      // o aluno so ve dias em que ainda nao tem aula; em remarcacao sem lesson_id (apps antigos) a trava fica no pedido
+      const taken = me?.is_admin || (body.kind === "reschedule" && !body.lesson_id) ? new Set<string>() : await takenDays(uid, body.kind === "reschedule" ? String(body.lesson_id) : undefined);
+      const dayFree = (iso: string) => !taken.has(dayStr(Date.parse(iso)));
       let slots: string[];
       if (body.kind === "makeup") {
         const cc = await freeCredits(uid);
         slots = (await freeSlots(undefined, horizonFor(cc))).filter((s) => me?.is_admin || creditsFor(cc, dayStr(Date.parse(s))).length);
         let join: any[] = [];
-        try { join = await joinOffers(uid, cc); } catch (_) { join = []; }
-        return json({ ok: true, slots, join, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
+        try { join = (await joinOffers(uid, cc)).filter((o) => dayFree(o.start)); } catch (_) { join = []; }
+        return json({ ok: true, slots: slots.filter(dayFree), join, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
       } else slots = await freeSlots();
-      return json({ ok: true, slots, dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
+      return json({ ok: true, slots: slots.filter(dayFree), dur: DUR, weekly_limit: wk.limit, weekly_used: wk.used });
     }
 
     if (action === "request" && body.kind === "join") { // reposicao na aula de um colega: fica pendente ate o professor aprovar
       const cc = await freeCredits(uid);
       const offer = (await joinOffers(uid, cc)).find((o) => eventOf(o.lesson_id) === eventOf(String(body.lesson_id || "")));
       if (!offer) return json({ ok: false, error: "slot_taken" });
+      if (!me?.is_admin && (await takenDays(uid)).has(dayStr(Date.parse(offer.start)))) return json({ ok: false, error: "day_full" });
       const { count: pn } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").in("kind", ["makeup", "join"]).eq("user_id", uid);
       if (creditsFor(cc, dayStr(Date.parse(offer.start))).length <= (pn || 0)) return json({ ok: false, error: "no_credit" });
       const { count: pt } = await db.from("lesson_requests").select("id", { count: "exact", head: true }).eq("status", "pending").neq("kind", "reschedule").eq("user_id", uid);
@@ -399,6 +415,7 @@ Deno.serve(async (req) => {
         if (!u?.length) return json({ ok: false, error: "slot_taken" });
       }
       if (!slots.some((s) => Date.parse(s) === start)) return json({ ok: false, error: "slot_taken" });
+      if (!me?.is_admin && (await takenDays(uid, kind === "reschedule" ? String(body.lesson_id || "") : undefined)).has(dayStr(start))) return json({ ok: false, error: "day_full" });
       let old_start: string | null = null, lesson_id: string | null = null;
       if (kind === "reschedule") {
         const { data: l } = await db.from("lessons").select("id,user_id,start_at,is_group").eq("id", String(body.lesson_id || "")).maybeSingle();
@@ -438,8 +455,8 @@ Deno.serve(async (req) => {
         return json({ ok: true, id: ins.id, auto: false, weekly: true });
       }
       // aula avulsa: confirma na hora se o horario estiver livre
-      const res = await applyRequest(row, link, undefined, !me?.is_admin);
-      if (!res.ok) return json({ ok: false, error: res.error === "no_credit" ? "no_credit" : "slot_taken" });
+      const res = await applyRequest(row, link, undefined, !me?.is_admin, !me?.is_admin);
+      if (!res.ok) return json({ ok: false, error: res.error === "no_credit" || res.error === "day_full" ? res.error : "slot_taken" });
       await db.from("lesson_requests").insert({ ...row, status: "approved", decided_at: new Date().toISOString() });
       for (const u of res.partners || []) await sNote(u, String(me?.name || "Seu colega").trim().split(/\s+/)[0] + " marcou a reposição da turma: " + fmtP(start) + ". Ela já está na sua agenda.");
       await tNote(uid, kind === "reschedule" ? " remarcou a aula de " + fmtP(old_start!) + " para " + fmtP(start) : kind === "makeup" ? " marcou uma reposição" + (res.partners?.length ? " da turma" : "") + ": " + fmtP(start) : " marcou uma aula nova: " + fmtP(start));

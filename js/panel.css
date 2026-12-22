@@ -372,6 +372,7 @@
 #stuP-list .kpi label{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:#6c6251;font-weight:700;margin-bottom:2px}
 #stuP-list .kpi strong{display:block;font-size:.93rem;font-weight:800;line-height:1.25;color:#111}
 #stuP-list .kpi small{display:block;font-size:.73rem;color:#6c6251;margin-top:2px}
+#stuP-list .kpi.kpi-plan{grid-column:1/-1;border-top:1px solid #ddd2b8;border-right:0}#stuP-list .kpi.kpi-plan[hidden]{display:none}#stuP-list .kpi-plan .pbar{height:9px;margin:6px 0 4px}#stuP-list .kpi-plan .pbar i{background:#C9A23A}
 #stuP-list .pbar{height:5px;border-radius:999px;background:#e5dcc6;overflow:hidden;margin-top:5px}
 #stuP-list .pbar i{display:block;height:100%;background:var(--bl-navy)}
 #stuP-list .bl-dtabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px;border-bottom:2px solid var(--bl-navy);padding:0 4px}
