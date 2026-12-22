@@ -23,6 +23,19 @@ async function cloudflare() {
   return { read, write, req, err };
 }
 
+async function list(prefix: string, auth: string): Promise<F[]> {
+  const r = await fetch(W + "/list?prefix=" + encodeURIComponent(prefix), { headers: { authorization: auth }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("list " + r.status);
+  return (await r.json()).files;
+}
+// vozes do Game Mode: uma pasta por voz; demora, entao roda em segundo plano e vale por 3 dias
+const VOICES = [..."gb us au ie ca nz in ck tx".split(" ").flatMap((a) => ["en-" + a, "en-" + a + "-m"]), "en-ku", "en-kb", ..."es mx ar co".split(" ").flatMap((a) => ["es-" + a, "es-" + a + "-m"])];
+async function game(auth: string) {
+  const todo = VOICES.flatMap((v) => ["w/" + v + "/", "s/" + v + "/", "t/" + v + "/"]), g = { n: 0, b: 0 };
+  while (todo.length) for (const fs of await Promise.all(todo.splice(0, 4).map((p) => list(p, auth)))) { g.n += fs.length; for (const f of fs) g.b += f.size || 0; }
+  return g;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = Deno.env.get("SUPABASE_URL")!, sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -37,21 +50,23 @@ Deno.serve(async (req: Request) => {
   const [en, es, files, sync, cf] = await Promise.all([
     safe(sb.rpc("svc_local").then((r) => r.error ? null : r.data)),
     safe(fetch(c.es_url + "/rest/v1/rpc/svc_stats", { method: "POST", headers: { apikey: c.es_key, "content-type": "application/json" }, body: JSON.stringify({ p_token: c.token }), signal: AbortSignal.timeout(12000) }).then((r) => r.ok ? r.json() : null)),
-    safe(fetch(W + (cron ? "/sync" : "/list"), { headers: cron ? { "x-sync-token": c.audio } : { authorization: auth }, signal: AbortSignal.timeout(12000) }).then(async (r) => r.ok ? (await r.json()).files as F[] : null)),
+    // por pasta: listar o R2 inteiro (mais de 160 mil vozes do Game Mode) estoura o Worker. O cron nao tem acesso a /list.
+    cron ? Promise.resolve(null) : safe(Promise.all(["Stage ", "Etapa ", "Business", "_lixeira/", "_backup/"].map((p) => list(p, auth))).then((x) => x.flat())),
     safe((async () => { const a: string[] = []; for (let i = 0; ; i += 1000) { const q = await sb.rpc("audio_sync_files").order("name").range(i, i + 999); if (q.error) return null; a.push(...q.data.map((x: F) => x.name)); if (q.data.length < 1000) return a; } })()),
     safe(cloudflare()),
   ]);
-  let r2 = null;
-  if (files) {
-    const g = { lessons: { n: 0, b: 0 }, game: { n: 0, b: 0 }, trash: { n: 0, b: 0 } }, have = new Set<string>();
-    for (const f of files) { const k = /^(w|s|t)\//.test(f.name) ? "game" : f.name.startsWith("_lixeira/") ? "trash" : "lessons"; g[k].n++; g[k].b += f.size || 0; have.add(f.name); }
-    r2 = { ...g, sized: !cron, pending: sync ? sync.filter((n) => !have.has(n)).length : null };
-  }
   const day = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
-  const old = (await sb.from("svc_snaps").select("data").eq("day", day).maybeSingle()).data?.data;
-  // o cron nao recebe os tamanhos do Cloudflare; nao apaga a medicao feita pelo painel no mesmo dia
-  const keep = r2 && !r2.sized && old?.r2?.sized ? { ...old.r2, pending: r2.pending } : r2 || old?.r2 || null;
-  const data = { en, es, r2: keep, cf };
+  const last = (await sb.from("svc_snaps").select("data").eq("data->r2->>sized", "true").order("day", { ascending: false }).limit(1).maybeSingle()).data?.data?.r2 || null;
+  let r2 = last, measure = false;
+  if (files) {
+    const g = { lessons: { n: 0, b: 0 }, trash: { n: 0, b: 0 }, backup: { n: 0, b: 0 } }, have = new Set<string>();
+    for (const f of files) { const k = f.name.startsWith("_lixeira/") ? "trash" : f.name.startsWith("_backup/") ? "backup" : "lessons"; g[k].n++; g[k].b += f.size || 0; have.add(f.name); }
+    measure = !last?.game_at || Date.now() - Date.parse(last.game_at) > 3 * 864e5;
+    r2 = { ...g, game: last?.game_at ? last.game : { n: 0, b: 0 }, game_at: last?.game_at || null, sized: true, pending: sync ? sync.filter((n) => !have.has(n)).length : null };
+  } else if (r2) { const q = await sb.rpc("audio_sync_todo"); r2 = { ...r2, pending: q.error ? null : q.data.length }; }
+  const data = { en, es, r2, cf };
+  // deno-lint-ignore no-explicit-any
+  if (measure) (globalThis as any).EdgeRuntime?.waitUntil((async () => { try { const g = await game(auth); await sb.from("svc_snaps").upsert({ day, at: new Date().toISOString(), data: { ...data, r2: { ...r2, game: g, game_at: new Date().toISOString() } } }); } catch (e) { console.error("game", e); } })());
   await sb.from("svc_snaps").upsert({ day, at: new Date().toISOString(), data });
   return out({ at: new Date().toISOString(), ...data });
 });

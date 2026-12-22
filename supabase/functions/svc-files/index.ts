@@ -17,6 +17,8 @@ Deno.serve(async (req: Request) => {
 
   const r2 = (path: string, init: RequestInit = {}) => fetch(W + path, { ...init, headers: { authorization: auth } });
   const r2List = async (prefix = "") => { const r = await r2("/list?prefix=" + encodeURIComponent(prefix)); if (!r.ok) throw new Error("Cloudflare não respondeu (" + r.status + ")"); return (await r.json()).files as { name: string; size: number }[]; };
+  // por pasta: listar o R2 inteiro (mais de 160 mil vozes do Game Mode) estoura o Worker
+  const r2Lessons = async () => (await Promise.all(["Stage ", "Etapa ", "Business"].map((p) => r2List(p)))).flat();
   const r2Put = async (key: string, body: ArrayBuffer) => { const r = await r2("/a/" + enc(key), { method: "PUT", body }); if (!r.ok) throw new Error("falha ao gravar no Cloudflare (" + r.status + ")"); };
   const r2Del = async (key: string) => { const r = await r2("/a/" + enc(key), { method: "DELETE" }); if (!r.ok) throw new Error("falha ao apagar no Cloudflare (" + r.status + ")"); };
   const r2Get = async (key: string) => { const r = await r2("/a/" + enc(key)); if (!r.ok) throw new Error("falha ao ler do Cloudflare (" + r.status + ")"); return await r.arrayBuffer(); };
@@ -45,15 +47,15 @@ Deno.serve(async (req: Request) => {
     if (b.action === "list") {
       const old = await sb.from("files_trash").select("id").lt("deleted_at", new Date(Date.now() - DAYS * 864e5).toISOString());
       try { await purge(old.data || []); } catch (_) { /* tenta de novo na proxima abertura */ }
-      const [s, r, t] = await Promise.all([sb.rpc("svc_files"), r2List().catch(() => null), sb.from("files_trash").select("id,bucket,name,size,why,deleted_at").order("deleted_at", { ascending: false })]);
+      const [s, r, t] = await Promise.all([sb.rpc("svc_files"), r2Lessons().catch(() => null), sb.from("files_trash").select("id,bucket,name,size,why,deleted_at").order("deleted_at", { ascending: false })]);
       if (s.error) throw new Error(s.error.message);
       const m = new Map<string, Record<string, unknown>>();
       for (const f of s.data) m.set(f.k + ":" + f.n, { k: f.k, n: f.n, b: f.b, d: f.d, sb: true });
-      for (const f of r || []) { if (/^(w|s|t|_lixeira)\//.test(f.name)) continue; const k = "audio:" + f.name, x = m.get(k); if (x) { x.r2 = true; x.b = f.size; } else m.set(k, { k: "audio", n: f.name, b: f.size, d: null, r2: true }); }
+      for (const f of r || []) { if (/^(w|s|t|_lixeira|_backup)\//.test(f.name)) continue; const k = "audio:" + f.name, x = m.get(k); if (x) { x.r2 = true; x.b = f.size; } else m.set(k, { k: "audio", n: f.name, b: f.size, d: null, r2: true }); }
       return out({ files: [...m.values()], trash: t.data || [], r2: !!r, days: DAYS });
     }
     if (b.action === "trash" || b.action === "keep") {
-      if (!["audio", "teacher-books"].includes(bucket) || !name || name.includes("..") || (bucket === "audio" && /^(w|s|t|_lixeira)\//.test(name))) return out({ error: "pedido inválido" });
+      if (!["audio", "teacher-books"].includes(bucket) || !name || name.includes("..") || (bucket === "audio" && /^(w|s|t|_lixeira|_backup)\//.test(name))) return out({ error: "pedido inválido" });
       const k = await keep(bucket, name, b.action === "keep" ? "trocado" : "apagado");
       if (b.action === "trash") {
         // Supabase primeiro: senao a copia automatica traria o arquivo de volta ao Cloudflare

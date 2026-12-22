@@ -1019,7 +1019,7 @@ function audioUrl(path){
 function audioCall(url,opt){return audioToken().then(function(t){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+t},opt.headers||{});return fetch(AUDIO_W+url,opt);})
   .then(function(r){if(!r.ok)throw new Error('erro '+r.status);return r.json();});}
 var audioAdmin={
-  list:function(){return audioCall('/list').then(function(j){return j.files;});},
+  list:function(){return Promise.all(['Stage ','Etapa ','Business'].map(function(p){return audioCall('/list?prefix='+encodeURIComponent(p));})).then(function(a){return [].concat.apply([],a.map(function(j){return j.files;}));});},/* por pasta: a lista inteira (vozes do Game Mode) estoura o Worker */
   put:function(path,file){delete AUC[path];return audioCall('/a/'+audioKey(path),{method:'PUT',headers:{'content-type':'audio/mpeg'},body:file});},
   copy:function(names){return audioCall('/migrate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({names:names})}).then(function(j){return j.results;});}
 };

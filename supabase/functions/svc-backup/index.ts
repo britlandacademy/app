@@ -7,6 +7,9 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "content-type": "application/json" } });
 const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 
+// nomes da copia feita neste instante (dia de Brasilia)
+const names = (t: number) => { const d = new Date(t - 3 * 36e5), n = Math.floor(d.getTime() / 864e5); return [`_backup/dia-${String(n % 14 + 1).padStart(2, "0")}.json.gz`, `_backup/semana-${Math.floor(n / 7) % 8 + 1}.json.gz`, `_backup/mes-${String(d.getUTCMonth() + 1).padStart(2, "0")}.json.gz`]; };
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const start = Date.now(), url = Deno.env.get("SUPABASE_URL")!, svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, sb = createClient(url, svc);
@@ -22,10 +25,16 @@ Deno.serve(async (req: Request) => {
 
   try {
     const b = await req.json().catch(() => ({}));
-    if (b.action === "download") { // so o professor: o Worker confere o token dele de novo
-      const l = await sb.from("backup_log").select("key").eq("ok", true).order("at", { ascending: false }).limit(1).maybeSingle();
-      if (!l.data) return out({ error: "nenhum backup" });
-      const r = await fetch(W + "/a/" + enc(l.data.key), { headers: { authorization: auth } });
+    if (b.action === "list" || b.action === "download") { // so o professor: o Worker confere o token dele de novo
+      const q = await sb.from("backup_log").select("id,at,key,bytes,sha256,rows").eq("ok", true).order("at", { ascending: false }).limit(400);
+      if (q.error) throw new Error(q.error.message);
+      // cada copia vai para 3 nomes giratorios (dia, semana e mes); vale o primeiro que nenhuma copia mais nova ocupou
+      const used = new Set<string>(), copies = [];
+      for (const r of q.data) { const ks = r.key.startsWith("_backup/dia-") ? names(Date.parse(r.at)) : [r.key], key = ks.find((k) => !used.has(k)); ks.forEach((k) => used.add(k)); if (key) copies.push({ ...r, key }); }
+      if (b.action === "list") return out({ copies });
+      const l = b.id ? copies.find((x) => x.id === Number(b.id)) : copies[0];
+      if (!l) return out({ error: "essa cópia não existe mais" });
+      const r = await fetch(W + "/a/" + enc(l.key), { headers: { authorization: auth } });
       if (!r.ok) return out({ error: "Cloudflare não entregou a cópia (" + r.status + ")" });
       return new Response(r.body, { headers: { ...CORS, "content-type": "application/octet-stream" } });
     }
@@ -38,10 +47,8 @@ Deno.serve(async (req: Request) => {
       if (!r.ok || !h || !text.trimEnd().endsWith("}}")) throw new Error("a leitura do banco veio incompleta (" + r.status + ")");
       const gz = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
       const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", gz))].map((x) => x.toString(16).padStart(2, "0")).join("");
-      const d = new Date(Date.now() - 3 * 36e5), day = Math.floor(d.getTime() / 864e5), key = `_backup/dia-${String(day % 14 + 1).padStart(2, "0")}.json.gz`;
-      await put(key, gz);
-      await put(`_backup/semana-${Math.floor(day / 7) % 8 + 1}.json.gz`, gz);
-      await put(`_backup/mes-${String(d.getUTCMonth() + 1).padStart(2, "0")}.json.gz`, gz);
+      const ks = names(Date.now()), key = ks[0];
+      for (const k of ks) await put(k, gz);
       const i = await sb.from("backup_log").insert({ key, bytes: gz.byteLength, sha256: sha, tables: +h[1], rows: +h[2] }).select("*").single();
       if (i.error) throw new Error(i.error.message);
       log = i.data;
