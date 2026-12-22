@@ -1,10 +1,12 @@
 // pay-mail: e-mails de mensalidade (modelo B "Fatura").
 //   Aviso: 5 dias antes do vencimento, com o valor em destaque. Em real, se o aluno ja tem cadastro no Asaas (CPF de um pagamento anterior),
 //          gera uma cobranca Pix da parcela e poe o QR Code e o copia e cola no e-mail; senao, so o botao para pagar no app.
+//          Quem esta no debito automatico (cartao ou Pix Automatico ativo) recebe so a data e o valor, sem codigo para pagar.
+//          Pix Automatico ainda sem autorizacao: vai o QR da propria assinatura (com o desconto), que e o que ativa a autorizacao.
 //   Recibo: quando a parcela fica paga (no app, pelo Pix do e-mail ou baixa manual), envia o recibo com o botao para baixar o PDF no app.
 // Roda pelo agendamento (cron pay-mail-hourly), so entre 9h e 19h de Brasilia. Deploy com verify_jwt = false; exige x-cron-secret ou service role. Nao recebe dados,
 // so envia o que esta pendente, e cada e-mail e registrado em notif_log (pay_email / paid_email) para nunca repetir.
-// Segredos: SMTP_USER, SMTP_PASS, MAIL_FROM (os mesmos do e-mail de aniversario), ASAAS_API_KEY.
+// Segredos: SMTP_USER, SMTP_PASS, MAIL_FROM (os mesmos do e-mail de aniversario), ASAAS_API_KEY, STRIPE_SECRET_KEY (reserva do Pix se o Asaas der erro).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Rodape com as redes da escola, acrescentado a todo e-mail enviado a alunos e interessados.
@@ -19,18 +21,11 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const ASAAS_KEY = Deno.env.get("ASAAS_API_KEY") || "";
 const ASAAS_URL = (Deno.env.get("ASAAS_ENV") || "production") === "sandbox" ? "https://api-sandbox.asaas.com/v3" : "https://api.asaas.com/v3";
+const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") || "";
 const SITE = "https://www.britlandacademy.co.uk/app/";
 // logo do e-mail no Storage do Supabase (o Gmail nao consegue buscar a imagem no site, que fica atras do Cloudflare)
 const SHIELD = Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/pix-qr/brand/britland-shield-v1.png";
-const SHIELD_B64 = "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";
-async function ensureLogo() {
-  const bin = Uint8Array.from(atob(SHIELD_B64), (c) => c.charCodeAt(0));
-  await sb.storage.from("pix-qr").upload("brand/britland-shield-v1.png", bin, { contentType: "image/png", upsert: false }).catch(() => null);
-  const qr = Uint8Array.from(atob(QR_TEST_B64), (c) => c.charCodeAt(0));
-  await sb.storage.from("pix-qr").upload("brand/qr-teste-v1.png", qr, { contentType: "image/png", upsert: false }).catch(() => null);
-}
 // QR Code de exemplo, so para o e-mail de teste (codigo falso, nao paga nada)
-const QR_TEST_B64 = "iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtjufAAABn0lEQVR42tWYsXHkMBRDHz2bgx2o/7K2A7CC54DrwDMOf3DHQIECkAJAgNSSv8b54u/x771fa+212GdvFmzWWnsQP0p6+sBy7+7o3PpfsEKXq2zO8cDKNG8L8tAEno7y/wKgz/IAmzWvu4V3F9AT2dg5/OWC/PY+5D2Fj6pBWkmIqp3DD0XSWqVN2gzitxRiAG01w/gFG2wjQZnEj1UTYzEJHeXfSO9M6dUjk/gkJeQiE6qT/Njms+xYG+gsfmxitKnUdJKfhjQYaW0is/tLTe4kV4d21j9AqzRGddafpC2kROjNi1H+G9q7bGKH/Z/WVlrQAiSz+CiYcn2UUf4LtUmaUGsczh/ij4UCd59N9ldVDJorwiz/IVZvVKQy3F/alKStiI2z/WUiRNIkldl8JlJ6m93Pc/L8EJJCm5i2k/5/0UMWeOBkA3TJpL4lWCTaQkbzTTW9CtgYJ/vx3l/OE/JsNsCGMtpf+Zw/8/MFmfVPmkSr0SvKLP5HWW+8ZZR/gJxzLwHmvejDMP+fkNaGyOj+BYKJISWlk/2+/vP/A9/maMGtWdaBegAAAABJRU5ErkJggg==";
 const QR_TEST = Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/pix-qr/brand/qr-teste-v1.png";
 const START = "2026-11-25"; // recibos so de pagamentos a partir do lancamento (nao manda recibo de pagamentos antigos)
 
@@ -78,14 +73,30 @@ function refOf(r: Row, es: boolean) {
   return `${m.charAt(0).toUpperCase() + m.slice(1)} ${es ? "de" : "de"} ${r.due_date.slice(0, 4)}`;
 }
 
-function noticeMail(r: Row, pix: { payload: string; img: string } | null) {
+/* k: card = cartao automatico; pix = Pix Automatico ativo; wait = Pix Automatico esperando a autorizacao */
+type Auto = { k: "card" | "pix" | "wait"; amount: number; ref?: string };
+function noticeMail(r0: Row, pix: { payload: string; img: string } | null, auto: Auto | null = null) {
+  const r = auto ? { ...r0, amount: auto.amount } : r0;
   const es = r.course === "es", first = esc(String(r.name || "").trim().split(/\s+/)[0] || (es ? "alumno" : "aluno"));
   const app = SITE + (es ? "espanol/" : "") + "account.html#payments";
   const val = money(r.currency, r.amount), mes = r.title ? esc(r.title) : MES[es ? "es" : "pt"][Number(r.due_date.slice(5, 7)) - 1];
   const T = es
     ? { sub: `Tu mensualidad de ${mes}: ${val}`, hi: `¡Hola, ${first}! Tu mensualidad de <b>${mes}</b> (${esc(r.plan)}) ya está disponible.`, lbl: "VALOR A PAGAR", due: `vence el ${br(r.due_date)}`, scan: "Abre la app de tu banco y escanea el código QR", cc: "O usa Pix copia y pega:", card: "O paga con tarjeta en la app", only: r.currency === "BRL" ? "Pagar con Pix o tarjeta en la app" : "Pagar en la app", hint: r.currency === "BRL" ? "" : "Tarjeta o Wise, en menos de un minuto.", ign: "Si ya pagaste, puedes ignorar este correo." }
     : { sub: `Sua mensalidade de ${mes}: ${val}`, hi: `Oi, ${first}! Sua mensalidade de <b>${mes}</b> (${esc(r.plan)}) já está disponível.`, lbl: "VALOR A PAGAR", due: `vence em ${br(r.due_date)}`, scan: "Abra o app do seu banco e leia o QR Code", cc: "Ou use o Pix copia e cola:", card: "Ou pague com cartão no app", only: r.currency === "BRL" ? "Pagar com Pix ou cartão no app" : "Pagar no app", hint: r.currency === "BRL" ? "" : "Cartão ou Wise, em menos de um minuto.", ign: "Se já pagou, pode ignorar este e-mail." };
+  if (auto && auto.k !== "wait") {
+    const how = auto.k === "card" ? (es ? "en tu tarjeta" : "no seu cartão") : (es ? "por Pix Automático" : "por Pix Automático");
+    const A = es
+      ? { sub: `Tu mensualidad de ${mes} se cobrará sola: ${val}`, hi: `¡Hola, ${first}! Tu mensualidad de <b>${mes}</b> (${esc(r.plan)}) se cobrará automáticamente ${how}.`, lbl: "VALOR", due: `se cobrará el ${br(r.due_date)}`, no: "No tienes que hacer nada. Después del cobro te enviamos el recibo.", b: "Ver en la app" }
+      : { sub: `Sua mensalidade de ${mes} será debitada: ${val}`, hi: `Oi, ${first}! Sua mensalidade de <b>${mes}</b> (${esc(r.plan)}) será debitada automaticamente ${how}.`, lbl: "VALOR", due: `débito em ${br(r.due_date)}`, no: "Você não precisa fazer nada. Depois do débito, enviamos o recibo.", b: "Ver no app" };
+    return {
+      subject: A.sub,
+      html: frame(`<p style="margin:0 0 18px">${A.hi}</p>${big(A.lbl, val, A.due)}<p style="margin:0 0 18px;text-align:center">${A.no}</p><div style="text-align:center;margin:0 0 20px">${btn(A.b, app)}</div>`, es),
+      text: `${A.hi.replace(/<[^>]+>/g, "")}\n${A.lbl}: ${val} (${A.due})\n${A.no}\n${app}\n\nBritland Academy · ${es ? "Financiero" : "Financeiro"}`,
+    };
+  }
+  const act = auto?.k !== "wait" ? "" : es ? "Al pagar con este código y aceptar en tu banco, activas el Pix Automático y los próximos meses se cobran solos." : "Ao pagar com este código e aceitar no seu banco, você ativa o Pix Automático, e os próximos meses são debitados sozinhos.";
   let body = `<p style="margin:0 0 18px">${T.hi}</p>${big(T.lbl, val, T.due)}`;
+  if (pix && act) body += `<p style="margin:0 0 16px;font-size:13px;color:#5A6577;text-align:center">${act}</p>`;
   if (pix) {
     body += `<div style="text-align:center;margin:0 0 10px"><img src="${pix.img}" width="170" height="170" alt="QR Code Pix" style="border:6px solid #fff;border-radius:6px"></div>`
       + `<div style="text-align:center;font-size:13px;color:#5A6577;margin:0 0 14px">${T.scan}</div>`
@@ -95,7 +106,7 @@ function noticeMail(r: Row, pix: { payload: string; img: string } | null) {
     body += `<div style="text-align:center;margin:0 0 ${T.hint ? 8 : 20}px">${btn(T.only, app)}</div>` + (T.hint ? `<div style="text-align:center;font-size:13px;color:#5A6577;margin:0 0 20px">${T.hint}</div>` : "");
   }
   body += `<p style="margin:0 0 6px;font-size:13px;color:#5A6577">${T.ign}</p>`;
-  const text = `${T.hi.replace(/<[^>]+>/g, "")}\n${T.lbl}: ${val} (${T.due})\n` + (pix ? `${T.cc}\n${pix.payload}\n` : "") + `${app}\n\nBritland Academy · ${es ? "Financiero" : "Financeiro"}`;
+  const text = `${T.hi.replace(/<[^>]+>/g, "")}\n${T.lbl}: ${val} (${T.due})\n` + (pix ? `${act ? act + "\n" : ""}${T.cc}\n${pix.payload}\n` : "") + `${app}\n\nBritland Academy · ${es ? "Financiero" : "Financeiro"}`;
   return { subject: T.sub, html: frame(body, es), text };
 }
 
@@ -116,50 +127,156 @@ function receiptMail(r: Row) {
   return { subject: T.sub, html: frame(body, es), text };
 }
 
-/* cobranca Pix da parcela no Asaas (so se o aluno ja tem cliente Asaas com CPF). Reaproveita uma pendente que ainda valha. */
+/* cobranca Pix da parcela: Asaas (so se o aluno ja tem cliente Asaas com CPF); se o Asaas der erro, Pix do Stripe (reserva).
+   Reaproveita uma pendente que ainda valha. */
+function form(o: Record<string, unknown>, pre = "", acc: string[] = []) {
+  for (const [k, v] of Object.entries(o)) {
+    if (v === undefined || v === null) continue;
+    const key = pre ? `${pre}[${k}]` : k;
+    if (typeof v === "object" && !Array.isArray(v)) form(v as Record<string, unknown>, key, acc);
+    else if (Array.isArray(v)) v.forEach((x) => acc.push(`${encodeURIComponent(`${key}[]`)}=${encodeURIComponent(String(x))}`));
+    else acc.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+  }
+  return acc.join("&");
+}
+async function stripe(path: string, body?: Record<string, unknown>) {
+  const r = await fetch("https://api.stripe.com/v1" + path, {
+    method: body ? "POST" : "GET",
+    headers: { authorization: `Bearer ${STRIPE_KEY}`, "content-type": "application/x-www-form-urlencoded", "stripe-version": "2024-06-20" },
+    body: body ? form(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error?.message || `stripe ${r.status}`);
+  return j;
+}
+function toB64(buf: ArrayBuffer) {
+  const u = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function stripePixFor(r: Row, cents: number) {
+  if (!STRIPE_KEY) return null;
+  const { data: prevS } = await sb.from("checkouts").select("gateway_customer_id").eq("user_id", r.uid).eq("gateway", "stripe").not("gateway_customer_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const customer = (prevS?.gateway_customer_id as string) || (await stripe("/customers", { email: r.email || undefined, name: r.name || undefined, metadata: { student_id: r.uid } })).id;
+  const { data: ck, error } = await sb.from("checkouts").insert({
+    user_id: r.uid, slug: "mensalidade", plano: r.plan, periodo: "mensalidade", moeda: "BRL", meses: 1, charge_id: r.id,
+    valor_centavos: cents, total_centavos: cents, metodo: "pix", gateway: "stripe", gateway_customer_id: customer, erro: "via e-mail · reserva Stripe (Asaas com erro)",
+  }).select("id").single();
+  if (error) throw error;
+  try {
+    // vale ate o fim do dia do vencimento (minimo 1 dia, maximo 14 dias, limite do Stripe)
+    const end = Date.parse(r.due_date + "T23:59:00-03:00");
+    const secs = Math.max(86400, Math.min(1209600, Math.round((end - Date.now()) / 1000)));
+    const pi = await stripe("/payment_intents", {
+      amount: cents, currency: "brl", customer, description: `Britland Academy · Mensalidade ${r.plan} · ${refOf(r, false)}`,
+      metadata: { student_id: r.uid, plan_slug: "mensalidade", checkout_id: String(ck.id), periodo: "mensalidade", charge_id: String(r.id), fallback: "asaas" },
+      payment_method_types: ["pix"], payment_method_data: { type: "pix", billing_details: { name: r.name || "Aluno", email: r.email || undefined } },
+      payment_method_options: { pix: { expires_after_seconds: secs } }, confirm: "true",
+    });
+    const qr = pi?.next_action?.pix_display_qr_code;
+    if (!qr?.data) throw new Error("stripe sem QR");
+    let image = "";
+    try { const im = await fetch(qr.image_url_png); if (im.ok) image = toB64(await im.arrayBuffer()); } catch (_e) { /* abaixo */ }
+    if (!image) { const QR = (await import("npm:qrcode@1.5.4")).default; image = String(await QR.toDataURL(String(qr.data), { margin: 1, width: 360 })).split(",")[1] || ""; }
+    const exp = qr.expires_at ? new Date(Number(qr.expires_at) * 1000).toISOString() : new Date(Date.now() + secs * 1000).toISOString();
+    await sb.from("checkouts").update({ gateway_ref: pi.id, pix_payload: String(qr.data), pix_image: image, pix_expires_at: exp }).eq("id", ck.id);
+    return { ckId: ck.id as number, payload: String(qr.data), image };
+  } catch (e) {
+    await sb.from("checkouts").update({ status: "failed", erro: String((e as Error).message).slice(0, 300) }).eq("id", ck.id);
+    return null;
+  }
+}
 async function pixFor(r: Row): Promise<{ payload: string; img: string } | null> {
-  if (r.currency !== "BRL" || !ASAAS_KEY) return null;
+  if (r.currency !== "BRL" || (!ASAAS_KEY && !STRIPE_KEY)) return null;
   const { data: open } = await sb.from("checkouts").select("id,pix_payload,pix_image,pix_expires_at").eq("charge_id", r.id).eq("metodo", "pix").eq("status", "pending").not("pix_payload", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
   let ckId: number, payload: string, image: string;
-  if (open && (!open.pix_expires_at || new Date(open.pix_expires_at).getTime() > Date.now() + 864e5)) {
+  const cents = Math.round(Number(r.amount) * 100);
+  if (open && open.pix_image && (!open.pix_expires_at || new Date(open.pix_expires_at).getTime() > Date.now() + 864e5)) {
     ckId = open.id; payload = open.pix_payload; image = open.pix_image;
   } else {
     const { data: prev } = await sb.from("checkouts").select("gateway_customer_id").eq("user_id", r.uid).eq("gateway", "asaas").not("gateway_customer_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
     const customer = prev?.gateway_customer_id;
-    if (!customer) return null;
-    const cents = Math.round(Number(r.amount) * 100);
-    const { data: ck, error } = await sb.from("checkouts").insert({
-      user_id: r.uid, slug: "mensalidade", plano: r.plan, periodo: "mensalidade", moeda: "BRL", meses: 1, charge_id: r.id,
-      valor_centavos: cents, total_centavos: cents, metodo: "pix", gateway: "asaas", gateway_customer_id: customer, erro: "via e-mail",
-    }).select("id").single();
-    if (error) throw error;
-    try {
-      const today = isoBR();
-      const p = await asaas("/payments", { method: "POST", body: { customer, billingType: "PIX", value: cents / 100, dueDate: r.due_date < today ? today : r.due_date, description: `Britland Academy · Mensalidade ${r.plan} · ${refOf(r, false)}`, externalReference: `${r.uid}|charge|${r.id}` } });
-      const q = await asaas(`/payments/${p.id}/pixQrCode`);
-      await sb.from("checkouts").update({ gateway_ref: p.id, pix_payload: q.payload, pix_image: q.encodedImage, pix_expires_at: q.expirationDate ? new Date(String(q.expirationDate).replace(" ", "T") + "-03:00").toISOString() : null }).eq("id", ck.id);
-      ckId = ck.id; payload = q.payload; image = q.encodedImage;
-    } catch (e) {
-      await sb.from("checkouts").update({ status: "failed", erro: String((e as Error).message).slice(0, 300) }).eq("id", ck.id);
-      return null;
+    let made: { ckId: number; payload: string; image: string } | null = null;
+    if (customer && ASAAS_KEY) {
+      const { data: ck, error } = await sb.from("checkouts").insert({
+        user_id: r.uid, slug: "mensalidade", plano: r.plan, periodo: "mensalidade", moeda: "BRL", meses: 1, charge_id: r.id,
+        valor_centavos: cents, total_centavos: cents, metodo: "pix", gateway: "asaas", gateway_customer_id: customer, erro: "via e-mail",
+      }).select("id").single();
+      if (error) throw error;
+      try {
+        const today = isoBR();
+        const p = await asaas("/payments", { method: "POST", body: { customer, billingType: "PIX", value: cents / 100, dueDate: r.due_date < today ? today : r.due_date, description: `Britland Academy · Mensalidade ${r.plan} · ${refOf(r, false)}`, externalReference: `${r.uid}|charge|${r.id}` } });
+        await sb.from("checkouts").update({ gateway_ref: p.id }).eq("id", ck.id);
+        try {
+          const q = await asaas(`/payments/${p.id}/pixQrCode`);
+          await sb.from("checkouts").update({ pix_payload: q.payload, pix_image: q.encodedImage, pix_expires_at: q.expirationDate ? new Date(String(q.expirationDate).replace(" ", "T") + "-03:00").toISOString() : null }).eq("id", ck.id);
+          made = { ckId: ck.id, payload: q.payload, image: q.encodedImage };
+        } catch (e) {
+          await asaas(`/payments/${p.id}`, { method: "DELETE" }).catch(() => null); // sem QR, a cobranca sai do ar antes da reserva
+          throw e;
+        }
+      } catch (e) {
+        await sb.from("checkouts").update({ status: "failed", erro: String((e as Error).message).slice(0, 300) }).eq("id", ck.id);
+        made = await stripePixFor(r, cents).catch(() => null); // reserva: Pix do Stripe
+      }
+    } else if (customer && !ASAAS_KEY) {
+      made = await stripePixFor(r, cents).catch(() => null);
     }
+    if (!made) return null;
+    ckId = made.ckId; payload = made.payload; image = made.image;
   }
-  // e-mail nao mostra imagem embutida (data:), entao o QR vai para o bucket publico com nome impossivel de adivinhar
-  const path = `${ckId}-${crypto.randomUUID()}.png`;
+  return await publishQr(String(ckId), payload, image);
+}
+// e-mail nao mostra imagem embutida (data:), entao o QR vai para o bucket publico com nome impossivel de adivinhar
+async function publishQr(id: string, payload: string, image: string) {
+  const path = `${id}-${crypto.randomUUID()}.png`;
   const bin = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
   const up = await sb.storage.from("pix-qr").upload(path, bin, { contentType: "image/png", upsert: true });
   if (up.error) return null;
   return { payload, img: sb.storage.from("pix-qr").getPublicUrl(path).data.publicUrl };
 }
 
-/* parcela paga por outro caminho: cancela a cobranca Pix do e-mail no Asaas para o aluno nao pagar duas vezes */
+/* quem esta no debito automatico, por aluno. Erro de consulta interrompe o envio (tenta na proxima hora), para nunca mandar um codigo a mais */
+async function autoMap(uids: string[]) {
+  const m = new Map<string, Auto>();
+  if (!uids.length) return m;
+  const { data: pa, error: e1 } = await sb.from("checkouts").select("user_id,gateway_ref,total_centavos").eq("periodo", "pixauto").eq("gateway", "asaas").in("status", ["pending", "paid"]).not("gateway_ref", "is", null).in("user_id", uids).order("created_at", { ascending: true });
+  if (e1) throw e1;
+  const refs = (pa || []).map((x: any) => x.gateway_ref);
+  const { data: ss, error: e2 } = refs.length ? await sb.from("subscriptions").select("gateway_subscription_id,pix_auto_status").eq("gateway", "asaas").in("gateway_subscription_id", refs) : { data: [], error: null };
+  if (e2) throw e2;
+  const st = new Map<string, string | null>((ss || []).map((x: any) => [x.gateway_subscription_id, x.pix_auto_status]));
+  for (const x of pa || []) {
+    const s = st.get(x.gateway_ref);
+    if (s === "cancelled" || s === "expired") continue; // autorizacao encerrada: volta ao aviso comum
+    m.set(x.user_id, { k: s === "active" ? "pix" : "wait", amount: Number(x.total_centavos) / 100, ref: x.gateway_ref });
+  }
+  const { data: ap, error: e3 } = await sb.from("autopay").select("user_id").eq("active", true).in("user_id", uids);
+  if (e3) throw e3;
+  for (const x of ap || []) if (m.get(x.user_id)?.k !== "pix") m.set(x.user_id, { k: "card", amount: 0 });
+  return m;
+}
+/* QR da cobranca da assinatura do Pix Automatico (o mesmo que o app mostra) */
+async function pixautoQr(r: Row, a: Auto): Promise<{ payload: string; img: string } | null> {
+  const ps = await asaas(`/subscriptions/${a.ref}/payments?status=PENDING`);
+  const p = (ps?.data || []).find((x: any) => Math.abs(Date.parse(x.dueDate) - Date.parse(r.due_date)) <= 20 * 864e5);
+  if (!p) return null;
+  a.amount = Number(p.value);
+  const q = await asaas(`/payments/${p.id}/pixQrCode`);
+  return await publishQr("pa" + r.id, q.payload, q.encodedImage);
+}
+
+/* parcela paga por outro caminho: cancela a cobranca Pix do e-mail no Asaas ou no Stripe para o aluno nao pagar duas vezes */
 async function cancelStalePix() {
-  const { data } = await sb.from("checkouts").select("id,gateway_ref,charge_id").eq("gateway", "asaas").eq("metodo", "pix").eq("status", "pending").not("charge_id", "is", null).not("gateway_ref", "is", null);
+  const { data } = await sb.from("checkouts").select("id,gateway,gateway_ref,charge_id").in("gateway", ["asaas", "stripe"]).eq("metodo", "pix").eq("status", "pending").not("charge_id", "is", null).not("gateway_ref", "is", null);
   let n = 0;
   for (const ck of data || []) {
     const { data: c } = await sb.from("charges").select("paid_on").eq("id", ck.charge_id).maybeSingle();
     if (!c?.paid_on) continue;
-    try { await asaas(`/payments/${ck.gateway_ref}`, { method: "DELETE" }); } catch (_e) { /* ja paga ou ja removida */ }
+    try {
+      if (ck.gateway === "stripe") await stripe(`/payment_intents/${ck.gateway_ref}/cancel`, {});
+      else await asaas(`/payments/${ck.gateway_ref}`, { method: "DELETE" });
+    } catch (_e) { /* ja paga ou ja removida */ }
     await sb.from("checkouts").update({ status: "canceled" }).eq("id", ck.id);
     n++;
   }
@@ -201,7 +318,6 @@ Deno.serve(async (req) => {
   const h = nowBR().getUTCHours();
   if (!body.force && (h < 9 || h >= 19)) return out({ skipped: "fora do horario" });
   const pass = (Deno.env.get("SMTP_PASS") || "").replace(/\s/g, ""), user = Deno.env.get("SMTP_USER");
-  await ensureLogo();
   let canceled = 0;
   try { canceled = await cancelStalePix(); } catch (_e) { /* tenta de novo */ }
   if (!pass || !user) return out({ skipped: "sem SMTP_PASS", canceled });
@@ -214,7 +330,7 @@ Deno.serve(async (req) => {
     const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
     const ex: Row = { id: 231, sub_id: 0, due_date: addDays(isoBR(), 5), currency: "BRL", amount: 790, paid_on: null, note: null, title: null, uid: "", email: adm.email, name: adm.name || "Paulo", course: body.test === "es" ? "es" : "en", plan: "Fluency Club" };
     const qr = { payload: "00020126580014br.gov.bcb.pix0136exemplo-de-teste-nao-pague5204000053039865406790.005802BR5925CRUZ E TRENTO6009FRANCA6304ABCD", img: QR_TEST };
-    const ms = [noticeMail(ex, qr), noticeMail({ ...ex, currency: "EUR", amount: 120 }, null), receiptMail({ ...ex, paid_on: isoBR(), note: "Pago no app por Pix" })];
+    const ms = [noticeMail(ex, qr), noticeMail({ ...ex, currency: "EUR", amount: 120 }, null), noticeMail(ex, null, { k: "card", amount: ex.amount }), receiptMail({ ...ex, paid_on: isoBR(), note: "Pago no app por Pix" })];
     const errs: string[] = [];
     for (const m of ms) { try { await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: adm.email, subject: "[TESTE] " + m.subject, content: socialText(m.text), html: withSocial(m.html) }); } catch (e) { errs.push(String((e as Error).message).slice(0, 160)); } }
     try { await client.close(); } catch (_e) { /* ignora */ }
@@ -226,13 +342,21 @@ Deno.serve(async (req) => {
   const sentA = await sentSet("pay_email", due.map((r) => r.id)), sentB = await sentSet("paid_email", paid.map((r) => r.id));
   const todo = [...due.filter((r) => !sentA.has(String(r.id))).map((r) => ({ r, k: "pay_email" })), ...paid.filter((r) => !sentB.has(String(r.id))).map((r) => ({ r, k: "paid_email" }))];
   if (!todo.length) return out({ due: due.length, paid: paid.length, sent: 0, canceled });
+  const autos = await autoMap([...new Set(todo.filter((x) => x.k === "pay_email").map((x) => x.r.uid))]);
 
   const { SMTPClient } = await import("https://deno.land/x/denomailer@1.6.0/mod.ts");
   const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
   let sent = 0; const errs: string[] = [];
   for (const { r, k } of todo) {
     try {
-      const m = k === "pay_email" ? noticeMail(r, await pixFor(r).catch(() => null)) : receiptMail(r);
+      let m;
+      if (k !== "pay_email") m = receiptMail(r);
+      else {
+        const a = autos.get(r.uid) || null;
+        if (a?.k === "card") a.amount = r.amount;
+        const pix = !a ? await pixFor(r).catch(() => null) : a.k === "wait" ? await pixautoQr(r, a).catch(() => null) : null;
+        m = noticeMail(r, pix, a);
+      }
       await client.send({ from: Deno.env.get("MAIL_FROM") || user, to: r.email, subject: m.subject, content: socialText(m.text), html: withSocial(m.html) });
       await sb.from("notif_log").insert({ user_id: r.uid, kind: k, ref: String(r.id) });
       sent++;

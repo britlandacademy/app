@@ -19,7 +19,7 @@ const CHANGE_MIN = 120;    // aluno remarca / cancela com credito so com mais de
 const HORIZON_DAYS = 30;   // quantos dias a frente oferecer
 const SYNC_DAYS = 59;      // reposicao com validade (recesso): vai ate onde a agenda ja foi sincronizada (gcal-sync = 60 dias)
 // recesso da escola: ninguem marca aula nestes dias (nao usar availability_blocks: o gcal-sync cancelaria aulas fixas e daria credito)
-const RECESS: [string, string][] = [["2026-12-18", "2027-01-10"]];
+const RECESS: [string, string][] = [["2026-12-18", "2027-01-10"], ["2027-07-01", "2027-07-11"]];
 const HOLD_HOURS = 24;     // pedido pendente reserva o horario por 24 h
 const MAX_PENDING_NEW = 3; // pedidos de aula nova pendentes por aluno
 const MAX_FUTURE_SINGLE = 8; // aulas avulsas futuras marcadas por aluno (a confirmacao e automatica)

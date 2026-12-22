@@ -155,8 +155,12 @@ Deno.serve(async (req) => {
   if (!want.length) return out({ due: 0, late: 0, sent: 0 });
   const uids = [...new Set(want.map((x) => x.r.uid))];
   const { data: ap } = await sb.from("autopay").select("user_id").eq("active", true).in("user_id", uids);
-  const { data: pa } = await sb.from("checkouts").select("user_id").eq("periodo", "pixauto").in("status", ["pending", "paid"]).in("user_id", uids);
-  const skip = new Set([...(ap || []), ...(pa || [])].map((x: any) => x.user_id));
+  const { data: pa } = await sb.from("checkouts").select("user_id,gateway_ref").eq("periodo", "pixauto").in("status", ["pending", "paid"]).in("user_id", uids);
+  // Pix Automatico cancelado, recusado ou vencido: o aluno volta a receber os e-mails
+  const refs = (pa || []).map((x: any) => x.gateway_ref).filter(Boolean);
+  const { data: fim } = refs.length ? await sb.from("subscriptions").select("gateway_subscription_id").eq("gateway", "asaas").in("gateway_subscription_id", refs).in("pix_auto_status", ["cancelled", "expired"]) : { data: [] };
+  const encerradas = new Set((fim || []).map((x: any) => x.gateway_subscription_id));
+  const skip = new Set([...(ap || []), ...(pa || []).filter((x: any) => !encerradas.has(x.gateway_ref))].map((x: any) => x.user_id));
   const ids = want.map((x) => String(x.r.id));
   const { data: sent0 } = await sb.from("notif_log").select("ref,kind").in("kind", ["due_email", "late_email"]).in("ref", ids);
   const done = new Set((sent0 || []).map((x: any) => x.kind + x.ref));

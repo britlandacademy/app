@@ -4,6 +4,8 @@
 // Convencao para ligar o pagamento ao aluno:
 //   Stripe: no Payment Link/Checkout use client_reference_id = id do aluno (profiles.id) e metadata.plan_slug = slug do plano.
 //   Asaas : ao criar a assinatura use externalReference = "<id do aluno>" ou "<id do aluno>|<slug do plano>".
+//   Pix Automatico (checkout periodo "pixauto"): cada cobranca paga da assinatura da baixa na parcela em aberto mais proxima do vencimento;
+//   se a autorizacao for cancelada, recusada ou vencer, a assinatura volta ao valor cheio e o professor e avisado (uma vez).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -11,6 +13,7 @@ const J = { "content-type": "application/json" };
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: J });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (sec?: number | null) => (sec ? new Date(sec * 1000).toISOString() : null);
+const ASAAS_URL = (Deno.env.get("ASAAS_ENV") || "production") === "sandbox" ? "https://api-sandbox.asaas.com/v3" : "https://api.asaas.com/v3";
 
 function safeEq(a: string, b: string) {
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
@@ -76,13 +79,46 @@ async function upsertInvoice(subscription_id: number, r: { id: string; valor: nu
 }
 
 /* ---------------- checkout dentro do app ---------------- */
+/* Pix Automatico: a cobranca paga da assinatura da baixa na parcela em aberto do aluno cujo vencimento esta mais perto (ate 20 dias) */
+async function baixaPixAuto(ck: any, pay?: any) {
+  const { data: ss } = await sb.from("subs").select("id").eq("user_id", ck.user_id);
+  const ids = (ss || []).map((x: any) => x.id);
+  if (!ids.length) return false;
+  const { data: cs } = await sb.from("charges").select("id,due_date").in("sub_id", ids).is("paid_on", null);
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const ref = Date.parse(String(pay?.dueDate || hoje));
+  let best: any = null, bd = 21 * 864e5;
+  for (const c of cs || []) { const d = Math.abs(Date.parse(c.due_date) - ref); if (d < bd) { bd = d; best = c; } }
+  if (!best) { console.log("pixauto sem parcela", ck.id, pay?.id); return false; }
+  await sb.from("charges").update({ paid_on: hoje, note: `Pago por Pix Automático · checkout #${ck.id}` }).eq("id", best.id).is("paid_on", null);
+  console.log("mensalidade paga (pix automatico)", best.id);
+  return true;
+}
+/* autorizacao cancelada ou vencida: a assinatura volta ao valor cheio (o desconto vale so com a autorizacao ativa) */
+async function restorePixAuto(subRef: string): Promise<boolean> {
+  const { data: ck } = await sb.from("checkouts").select("valor_centavos").eq("gateway", "asaas").eq("gateway_ref", subRef).eq("periodo", "pixauto").maybeSingle();
+  if (!ck) return true;
+  try {
+    const r = await fetch(ASAAS_URL + "/subscriptions/" + subRef, { method: "PUT", headers: { access_token: Deno.env.get("ASAAS_API_KEY") || "", "content-type": "application/json", "user-agent": "BritlandAcademy" }, body: JSON.stringify({ value: ck.valor_centavos / 100, updatePendingPayments: true }) });
+    if (!r.ok) console.error("pixauto restore", subRef, r.status);
+    return r.ok;
+  } catch (e) { console.error("pixauto restore", subRef, e); return false; }
+}
+/* aviso ao professor: autorizacao encerrada (cancelada, recusada ou vencida) */
+async function avisaPixAuto(student: string | null, oque: string, voltou: boolean) {
+  const { data: p } = student ? await sb.from("profiles").select("name").eq("id", student).maybeSingle() : { data: null };
+  const label = `Pix Automático ${oque}: ${p?.name || "aluno"}. ` + (voltou ? "A mensalidade voltou ao valor cheio e os lembretes voltam a ser enviados." : "NÃO consegui voltar a mensalidade ao valor cheio no Asaas: confira a assinatura.");
+  const { error } = await sb.from("teacher_events").insert({ student_id: student, kind: "msg", label });
+  if (error) console.error("pixauto aviso", error.message);
+}
 /* Pagamento confirmado: marca o checkout como pago, avisa o professor com um pedido ja pago e,
    no pagamento a vista (sem assinatura no gateway), cria a assinatura local ate o fim do periodo pago. */
-async function markCheckout(gateway: string, ref?: string | null, oneOff = false) {
+async function markCheckout(gateway: string, ref?: string | null, oneOff = false, pay?: any) {
   if (!ref) return false;
   const { data: ck } = await sb.from("checkouts").select("*").eq("gateway", gateway).eq("gateway_ref", ref).maybeSingle();
   if (!ck) return false;
   if (ck.status !== "paid") await sb.from("checkouts").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", ck.id);
+  if (ck.periodo === "pixauto") return await baixaPixAuto(ck, pay);
   if (ck.charge_id) { // mensalidade paga no app: baixa automatica da parcela
     const met = ck.metodo === "pix" ? "Pix" : "cartão";
     const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -189,14 +225,22 @@ async function asaasEvent(ev: any) {
     if (!subRef) { console.log("pix-auto sem assinatura", t, JSON.stringify(ev).slice(0, 600)); return "ignored"; }
     const sid = await subIdOf("asaas", subRef);
     if (!sid) return "no-subscription";
-    const map: Record<string, string> = { CREATED: "created", ACTIVATED: "active", CANCELLED: "cancelled", EXPIRED: "expired" };
-    const st = map[t.slice("PIX_AUTOMATIC_RECURRING_AUTHORIZATION_".length)];
+    const map: Record<string, string> = { CREATED: "created", ACTIVATED: "active", CANCELLED: "cancelled", REFUSED: "cancelled", EXPIRED: "expired" };
+    const ev_ = t.slice("PIX_AUTOMATIC_RECURRING_AUTHORIZATION_".length), st = map[ev_];
     if (!st) return "ignored";
+    const fim = st === "cancelled" || st === "expired";
+    const { data: antes } = await sb.from("subscriptions").select("student_id,pix_auto_id,pix_auto_status").eq("id", sid).maybeSingle();
+    // fim de uma autorizacao antiga nao derruba a que esta ativa
+    if (fim && antes?.pix_auto_status === "active" && antes.pix_auto_id && a.id && antes.pix_auto_id !== a.id) return "ignored";
     // a ordem dos eventos não é garantida: "created" atrasado não rebaixa uma autorização já ativa ou encerrada
     let q = sb.from("subscriptions").update({ pix_auto_id: a.id || null, pix_auto_status: st, pix_auto_at: new Date().toISOString() }).eq("id", sid);
     if (st === "created") q = q.is("pix_auto_status", null);
     const { error } = await q;
     if (error) throw error;
+    if (fim) {
+      const voltou = await restorePixAuto(String(subRef));
+      if (antes?.pix_auto_status !== "cancelled" && antes?.pix_auto_status !== "expired") await avisaPixAuto(antes?.student_id ?? null, ev_ === "REFUSED" ? "recusado pelo banco" : ev_ === "EXPIRED" ? "vencido" : "cancelado", voltou);
+    }
     return "ok";
   }
   if (t.startsWith("SUBSCRIPTION_") && ev.subscription) {
@@ -222,7 +266,7 @@ async function asaasEvent(ev: any) {
     const status = t === "PAYMENT_DELETED" ? "void" : (ASAAS_PAY[p.status] || "open");
     const paid = status === "paid";
     await upsertInvoice(sid, { id: p.id, valor: Math.round(Number(p.value || 0) * 100), moeda: "BRL", status, paid_at: paid ? new Date((p.clientPaymentDate || p.paymentDate || new Date().toISOString().slice(0, 10)) + (String(p.clientPaymentDate || p.paymentDate || "").length === 10 ? "T12:00:00Z" : "")).toISOString() : null, url: p.invoiceUrl });
-    if (paid) { await sb.from("subscriptions").update({ status: "active" }).eq("id", sid).in("status", ["past_due", "pending", "incomplete"]); await markCheckout("asaas", p.subscription); }
+    if (paid) { await sb.from("subscriptions").update({ status: "active" }).eq("id", sid).in("status", ["past_due", "pending", "incomplete"]); await markCheckout("asaas", p.subscription, false, p); }
     if (status === "overdue") await sb.from("subscriptions").update({ status: "past_due" }).eq("id", sid).eq("status", "active");
     return "ok";
   }
