@@ -723,7 +723,7 @@ function mount(c,o){
     if(!hasAdv)leoMap('ab',3200);
     onWel(startTrain);onWel(revMsg);onWel(ltMsg);
   }
-  function leoMap(k,ms){setTimeout(function(){try{if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
+  function leoMap(k,ms){setTimeout(function(){try{if(D.getElementById('bl-fx')){leoMap(k,700);return;}if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
   function medals(){
     var s=streak,doneAll=o.stages&&o.stages[0]?(function(){for(var l=o.stages[0][0];l<=Math.min(o.stages[0][1],max);l++)if(!A.done(l)||l>upto)return false;return true;})():false;
     var perfect=false;for(var k in best)if(best[k]>=0.999)perfect=true;
@@ -1010,20 +1010,21 @@ function mount(c,o){
     /* sounds (use the app's own audio helpers, so the sound switch is respected) */
     function later(fn,ms){sT.push(setTimeout(fn,ms));}
     var spDone=true;
-    function sounds(){spDone=false;var ok=function(){spDone=true;};later(ok,9000);
-      if(kind==='in'){sfx('trem-chega',{v:.5});announce('in',C.city,name,2.2,ok);}else{announce('out',C.city,name,.1,ok);sfx('trem-parte',{v:.45,at:.2});}}
+    function sounds(){spDone=false;var ok=function(){spDone=true;};later(ok,10500);
+      /* arrival: train (stops at 1.8 s, doors at 1.95 s), station chime, station name, safety notice */
+      if(kind==='in'){sfx('trem-chega',{v:.5});sfx('sino',{v:.45,at:2.45});announce('in',C.city,name,3.65,ok);}else{announce('out',C.city,name,.1,ok);sfx('trem-parte',{v:.45,at:.2});}}
     function end(){if(fin)return;fin=true;sT.forEach(clearTimeout);if(W.BLSfx)W.BLSfx.stop(.5);
       if(kind==='in'){ov.style.transition='opacity 450ms';ov.style.opacity='0';setTimeout(function(){ov.remove();if(done)done();},490);}else{if(done)done();}}
     var dur=kind==='in'?4.6:3.5;
     sounds();
     if(MIN){(kind==='in'?function(){drawIn(2.9);}:function(){drawOut(0);})();
-      var tm0=Date.now();(function chk(){if(Date.now()-tm0>1300&&(spDone||Date.now()-tm0>9000))end();else setTimeout(chk,200);})();
+      var tm0=Date.now();(function chk(){if(Date.now()-tm0>1300&&(spDone||Date.now()-tm0>10500))end();else setTimeout(chk,200);})();
       ov.addEventListener('click',function(){if(kind==='in')end();});return;}
     var t0=null,nF=0,slow=0,tPrev=0,rel=false,ro=0;
     function f(ts){if(fin)return;try{fr(ts);}catch(e){fin=true;try{ov.remove();}catch(e2){}if(done)done();}}
     function fr(ts){if(t0===null){t0=ts;tPrev=ts;}var t=(ts-t0)/1000;
       if(t>.15){nF++;if(ts-tPrev>50)slow++;}tPrev=ts;if(t>.9&&nF>8&&slow/nF>.5){fxDown(lv);end();return;}
-      var hp=kind==='in'?3.2:2.9,te;if(!rel){if(t>=hp&&(spDone||t>hp+6)){rel=true;ro=t-hp;}}te=rel?t-ro:Math.min(t,hp);
+      var hp=kind==='in'?3.2:2.9,te;if(!rel){if(t>=hp&&(spDone||t>hp+7.5)){rel=true;ro=t-hp;}}te=rel?t-ro:Math.min(t,hp);
       if(kind==='in'){drawIn(Math.min(te,4.6));if(te>3.95&&!fadeOn){fadeOn=true;ov.style.transition='opacity 500ms';ov.style.opacity='0';}}else drawOut(Math.min(te,3.5));
       if(te<dur&&t<20)requestAnimationFrame(f);else end();}
     if(kind==='in')drawIn(0);else{drawOut(0);ov.style.opacity='0';ov.style.transition='opacity .25s';requestAnimationFrame(function(){ov.style.opacity='1';});}
