@@ -35,7 +35,7 @@ function meet(sb,uid,now){return new Promise(function(y){
   if(W.LeoMeet)return go();var s=D.createElement('script');s.src=(W.BL_BASE||'')+'js/leo-meet.js?v='+(W.BL_VERSION||'1');s.onload=go;s.onerror=function(){y(null);};D.head.appendChild(s);});}
 function pick(sb,uid,now){return [meet,lesson,payment,makeup,practice].reduce(function(p,f){return p.then(function(m){return m||f(sb,uid,now);});},Promise.resolve(null));}
 function shown(sel){return Array.prototype.some.call(D.querySelectorAll(sel),function(e){if(!e.getClientRects().length)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.opacity!=='0';});}
-function busy(){return D.hidden||shown('.dz-pop,[role="dialog"],.lf-wrap:not(.hidden),.lf-bub:not(.closed)');}
+function busy(){return D.hidden||shown('#bl-pn,.dz-pop,[role="dialog"],.lf-wrap:not(.hidden),.lf-bub:not(.closed)');}
 function css(){if(D.getElementById('leo-nudge-css'))return;var s=D.createElement('style');s.id='leo-nudge-css';
   s.textContent='.ln{position:fixed;left:12px;right:12px;margin:0 auto;max-width:460px;z-index:99955;display:flex;align-items:center;gap:9px;background:#132a5a;color:#fff;border:1.5px solid #c59b38;border-radius:999px;padding:8px 8px 8px 8px;font:600 0.9688rem/1.35 FreeSet,Arial,sans-serif;box-shadow:0 10px 28px rgba(19,42,90,.28);animation:ln-in .35s ease-out both;transition:opacity .25s,transform .25s}'
   +'.ln img{width:42px;height:42px;border-radius:50%;flex:none}.ln span{flex:1;min-width:0}.ln b{font-weight:800;color:inherit}'

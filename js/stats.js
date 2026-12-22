@@ -29,11 +29,13 @@
         .then(function (s) { cb(!!s); }, function () { cb(false); });
     } catch (e) { cb(false); }
   }
+  /* 'none' = o aparelho nao oferece (iPhone sem instalar); 'default' = ainda nao respondeu; 'denied' = bloqueou */
+  function perm() { try { return 'Notification' in window && 'PushManager' in window ? Notification.permission : 'none'; } catch (e) { return 'none'; } }
   function send(sb, uid) {
     var i = info(), page = location.pathname.split('/').pop() || 'index.html';
     notif(function (n) {
       try {
-        sb.from('app_devices').upsert({ user_id: uid, device: devId(), mode: i.mode, platform: i.platform, browser: i.browser, version: V, notif: n, game: ls('bl-game') === '1', last_seen: new Date().toISOString() }, { onConflict: 'user_id,device' }).then(function () {}, function () {});
+        sb.from('app_devices').upsert({ user_id: uid, device: devId(), mode: i.mode, platform: i.platform, browser: i.browser, version: V, notif: n, perm: perm(), game: ls('bl-game') === '1', last_seen: new Date().toISOString() }, { onConflict: 'user_id,device' }).then(function () {}, function () {});
         var last = parseInt(ss('bl_pv_' + page) || '0', 10);
         if (!last || Date.now() - last > 30 * 60 * 1000) { ss('bl_pv_' + page, String(Date.now())); sb.from('page_views').insert({ user_id: uid, page: page }).then(function () {}, function () {}); }
       } catch (e) {}

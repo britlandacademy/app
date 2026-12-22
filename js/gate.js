@@ -1051,18 +1051,34 @@ function a11yPass(){
       var t=b.getAttribute('title');if(t)b.setAttribute('aria-label',t);});
   }catch(e){}
 }
+function pushLoad(cb){if(window.BLPush)return cb(window.BLPush);var sc=document.createElement('script');sc.charset='utf-8';sc.src=(window.BL_BASE||'')+'js/push.js';sc.onload=function(){cb(window.BLPush);};document.head.append(sc);}
 function pushNudge(){
   try{
     if(OPTS.admin||OPTS.bare||OFF||!/(^|\/)(index\.html)?$/.test(location.pathname))return;
-    if(!('Notification' in window)||!('PushManager' in window)||Notification.permission!=='default')return;
+    /* iPhone fora do app instalado: la as notificacoes nao existem, entao o Leo convida a instalar */
+    if((/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)){
+      if(prof&&prof.is_admin)return;
+      var ij=document.createElement('script');ij.charset='utf-8';ij.src=(window.BL_BASE||'')+'js/install.js?v='+(window.BL_VERSION||'1');ij.onload=function(){window.BLInstall.invite({sb:sb,uid:user.id,key:okey()});};document.head.append(ij);return;
+    }
+    if(!('Notification' in window)||!('PushManager' in window))return;
+    if(Notification.permission==='default')return pushBar();
+    if(Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
+    /* permitido, mas o aparelho perdeu o cadastro: refaz sozinho se ele ja recebia; se nao se sabe, mostra o convite; se o aluno desligou, respeita */
+    pushLoad(function(P){
+      if(!P||!P.supported()||(P.ios()&&!P.standalone())||P.state()==='off')return;
+      P.current().then(function(sub){if(sub)return P.save(sb,sub);if(P.state()==='on')return P.enable(sb).catch(pushBar);pushBar();}).catch(function(){});
+    });
+  }catch(e){}
+}
+function pushBar(){
+  try{
     var k=okey()+'-pn',last=parseInt(localStorage.getItem(k),10)||0;if(Date.now()-last<3*864e5)return;
     if(document.getElementById('bl-pn'))return;
     var bar=el('div',{id:'bl-pn',role:'region','aria-label':'Notifications',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 14px;padding:10px 14px;border:2px solid var(--accent,#c9a13b);border-radius:12px;background:var(--card,#fff);color:var(--ink,#111)'},
       el('span',{style:'flex:1;min-width:180px'},'Turn on notifications to get your class reminders.'));
     var on=btn('Turn on',function(){
       on.disabled=true;
-      function go(){var P=window.BLPush;if(!P||!P.supported()||(P.ios()&&!P.standalone())){bar.remove();return;}P.enable(sb).then(function(){bar.remove();},function(){bar.remove();});}
-      if(window.BLPush)go();else{var sc=document.createElement('script');sc.charset='utf-8';sc.src=(window.BL_BASE||'')+'js/push.js';sc.onload=go;document.head.append(sc);}
+      pushLoad(function(P){if(!P||!P.supported()||(P.ios()&&!P.standalone())){bar.remove();return;}P.enable(sb).then(function(){bar.remove();},function(){bar.remove();});});
     });
     var no=btn('Not now',function(){try{localStorage.setItem(k,String(Date.now()));}catch(e){}bar.remove();},true);
     bar.append(on,no);

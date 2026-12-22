@@ -66,11 +66,24 @@
       q(sb.from('charges').select('id,due_date,paid_on,amount,currency,subs(student_name,user_id)').gte('due_date', m0.toISOString().slice(0, 10)).order('due_date', { ascending: true }).limit(500)),
       q(sb.from('pay_claims').select('charge_id,status').eq('status', 'pendente')),
       q(sb.from('stats_settings').select('*').eq('id', 1)),
+      q(sb.rpc('push_reach')),
       q(sb.from('ai_errors').select('id,created_at,fn,msg,src').neq('fn', 'selftest').gte('created_at', since).order('created_at', { ascending: false }).limit(1000))
-    ]).then(function (a) { D = { errs: a[0], devs: a[1], pv: a[2], ct: a[3], ch: a[4], cl: a[5], st: a[6] && a[6][0], ai: a[7] }; LOADING = false; }, function () { LOADING = false; D = D || { errs: null }; });
+    ]).then(function (a) { D = { errs: a[0], devs: a[1], pv: a[2], ct: a[3], ch: a[4], cl: a[5], st: a[6] && a[6][0], pr: a[7], ai: a[8] }; LOADING = false; }, function () { LOADING = false; D = D || { errs: null }; });
   }
   function latest() { var v = window.BL_VERSION || '0'; (D.devs || []).forEach(function (d) { if (vnum(d.version) > vnum(v)) v = d.version; }); return v; }
   function devOf() { var m = {}; (D.devs || []).forEach(function (d) { var o = m[d.user_id]; if (!o || d.last_seen > o.last_seen) m[d.user_id] = d; }); return m; }
+
+  /* notificação do aluno, olhando todos os aparelhos: vale o cadastro no servidor; sem ele, o motivo do aparelho mais recente */
+  function notifOf(id) {
+    var L = (D.devs || []).filter(function (d) { return d.user_id === id; }).sort(function (a, b) { return a.last_seen < b.last_seen ? 1 : -1; }), d = L[0];
+    if (D.pr ? D.pr.some(function (r) { return r.user_id === id; }) : L.some(function (x) { return x.notif; })) return ['Recebe', 'ok'];
+    if (!d) return ['Sem dados', 'gr'];
+    if (d.perm === 'denied') return ['Bloqueou', 'bad'];
+    if (d.platform === 'iPhone/iPad' && d.mode !== 'pwa') return ['Falta instalar', 'wt'];
+    if (d.perm === 'default') return ['Não respondeu', 'wt'];
+    if (d.perm === 'granted') return ['Cadastro perdido', 'bad'];
+    return ['Desligadas', 'bad'];
+  }
 
   /* ---------- visão geral ---------- */
   function groups() {
@@ -120,11 +133,11 @@
   function panelUse(stu, dev) {
     var el = X.el, n = stu.length, have = stu.filter(function (s) { return dev[s.id]; }), t = have.length;
     if (!D.devs) return [card('Como usam o app', missing('aparelhos'))];
-    var pwa = have.filter(function (s) { return dev[s.id].mode === 'pwa'; }).length, game = have.filter(function (s) { return dev[s.id].game; }).length, nt = have.filter(function (s) { return dev[s.id].notif; }).length;
+    var pwa = have.filter(function (s) { return dev[s.id].mode === 'pwa'; }).length, game = have.filter(function (s) { return dev[s.id].game; }).length, NT = {}, nt; stu.forEach(function (s) { var k = notifOf(s.id)[0]; NT[k] = (NT[k] || 0) + 1; }); nt = stu.length;
     var plat = {}; have.forEach(function (s) { var p = dev[s.id].platform || 'Outro'; plat[p] = (plat[p] || 0) + 1; });
     var cols = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px' });
     cols.append(card('Como usam o app', [bars([['PWA', pct(pwa, t), pwa + ' · ' + pct(pwa, t) + '%'], ['Navegador', pct(t - pwa, t), (t - pwa) + ' · ' + pct(t - pwa, t) + '%']]), note('Aparelhos: ' + Object.keys(plat).map(function (k) { return k + ' ' + plat[k]; }).join(' · ') + '.')]));
-    cols.append(card('Notificações', [bars([['Ligadas', pct(nt, t), nt + ' · ' + pct(nt, t) + '%'], ['Desligadas', pct(t - nt, t), (t - nt) + ' · ' + pct(t - nt, t) + '%']]), note('No iPhone, as notificações só funcionam com o app instalado (PWA).')]));
+    cols.append(card('Notificações', [bars(['Recebe', 'Falta instalar', 'Não respondeu', 'Bloqueou', 'Cadastro perdido', 'Desligadas', 'Sem dados'].filter(function (k) { return NT[k]; }).map(function (k) { return [k, pct(NT[k], nt), NT[k] + ' · ' + pct(NT[k], nt) + '%']; })), note('No iPhone, as notificações só funcionam com o app instalado (PWA).')]));
     cols.append(card('Modo de estudo', [bars([['Modo Jogo', pct(game, t), game + ' · ' + pct(game, t) + '%'], ['Modo normal', pct(t - game, t), (t - game) + ' · ' + pct(t - game, t) + '%']]), note('Baseado no último aparelho que cada aluno usou.')]));
     var out = [cols]; if (t < n) out.push(note(t + ' de ' + n + ' alunos já abriram a versão nova do app; os demais aparecem como "sem dados" na tabela.')); return out;
   }
@@ -149,8 +162,8 @@
     var sel = el('select', { 'aria-label': 'Filtrar alunos' }, [['todos', 'Todos'], ['nav', 'Só navegador'], ['nonot', 'Sem notificação'], ['old', 'Desatualizados'], ['game', 'Modo Jogo'], ['normal', 'Modo normal'], ['nodata', 'Sem dados do aparelho']].map(function (o) { return el('option', { value: o[0], selected: o[0] === FILTER }, o[1]); }));
     sel.addEventListener('change', function () { FILTER = sel.value; render(); }); out.push(el('div', { class: 'row' }, sel));
     var ec = {}; e7.forEach(function (e) { if (e.user_id) ec[e.user_id] = (ec[e.user_id] || 0) + 1; });
-    var rows = stu.filter(function (s) { var d = dev[s.id]; return FILTER === 'todos' || (FILTER === 'nodata' ? !d : d && ((FILTER === 'nav' && d.mode !== 'pwa') || (FILTER === 'nonot' && !d.notif) || (FILTER === 'old' && vnum(d.version) < vnum(lat)) || (FILTER === 'game' && d.game) || (FILTER === 'normal' && !d.game))); })
-      .map(function (s) { var d = dev[s.id]; return [s.name || s.email || '', d ? badge(d.mode === 'pwa' ? 'PWA instalado' : 'Navegador', d.mode === 'pwa' ? 'ok' : 'wt') : '—', d ? badge(d.game ? 'Jogo' : 'Normal', d.game ? 'ok' : 'gr') : '—', d ? badge(d.notif ? 'Ligadas' : 'Desligadas', d.notif ? 'ok' : 'bad') : '—', d ? (d.platform || '') + ' · ' + (d.browser || '') : 'sem dados', d ? badge(d.version || '?', vnum(d.version) < vnum(lat) ? 'wt' : 'gr') : '—', ago(seen(s)), String(ec[s.id] || 0)]; });
+    var rows = stu.filter(function (s) { var d = dev[s.id]; return FILTER === 'todos' || (FILTER === 'nodata' ? !d : d && ((FILTER === 'nav' && d.mode !== 'pwa') || (FILTER === 'nonot' && notifOf(s.id)[1] !== 'ok') || (FILTER === 'old' && vnum(d.version) < vnum(lat)) || (FILTER === 'game' && d.game) || (FILTER === 'normal' && !d.game))); })
+      .map(function (s) { var d = dev[s.id]; return [s.name || s.email || '', d ? badge(d.mode === 'pwa' ? 'PWA instalado' : 'Navegador', d.mode === 'pwa' ? 'ok' : 'wt') : '—', d ? badge(d.game ? 'Jogo' : 'Normal', d.game ? 'ok' : 'gr') : '—', d ? badge.apply(null, notifOf(s.id)) : '—', d ? (d.platform || '') + ' · ' + (d.browser || '') : 'sem dados', d ? badge(d.version || '?', vnum(d.version) < vnum(lat) ? 'wt' : 'gr') : '—', ago(seen(s)), String(ec[s.id] || 0)]; });
     out.push(table(['Aluno', 'Como usa', 'Modo', 'Notificações', 'Aparelho', 'Versão', 'Último acesso', 'Erros 7d'], rows));
     return out;
   }

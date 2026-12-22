@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.9.5',d:['22 de dezembro','22 de diciembre'],t:['Lembretes também no iPhone','Recordatorios también en el iPhone'],p:['No iPhone, o Leo mostra como instalar o app em 3 passos para você receber os lembretes das aulas.','En el iPhone, Leo te enseña a instalar la app en 3 pasos para que recibas los recordatorios de las clases.']},
 {v:'3.9.4',d:['22 de dezembro','22 de diciembre'],t:['Mais espaço na conversa com o Leo','Más espacio en la conversación con Leo'],p:['No celular, os atalhos mais usados ficam em duas linhas. Toque em Mais para ver os outros.','En el móvil, los atajos más usados ocupan dos líneas. Toca Más para ver los demás.'],c:'en'},
 {v:'3.9.3',d:['22 de dezembro','22 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.9.2',d:['21 de dezembro','21 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'es'},
