@@ -97,15 +97,17 @@ var CITIES=ES?[
 var ac=null;
 function sndOn(){try{return localStorage.getItem('bl-duo-snd')!=='0';}catch(e){return true;}}
 function ctx(){try{ac=ac||new (W.AudioContext||W.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}return ac;}
-function tone(f,t0,dd,type,g,f2){var c=ctx();if(!c||!sndOn())return;try{var o=c.createOscillator(),v=c.createGain(),t=c.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dd);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g||.15,t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+dd);o.connect(v);v.connect(c.destination);o.start(t);o.stop(t+dd+.05);}catch(e){}}
-function tick(){tone(523,0,.11,'sine',.05);tone(784,0,.07,'sine',.014);}
-function dingdong(){tone(784,0,.9,'sine',.17);tone(1568,0,.4,'sine',.05);tone(587.3,.42,1.1,'sine',.17);tone(1174.6,.42,.45,'sine',.05);}
-function whistle(){tone(880,0,.55,'triangle',.1,1250);tone(884,0,.55,'sine',.05,1260);tone(1320,.62,.35,'triangle',.07,1100);}
-function noise(t0,d,g,f0,f1){var c=ctx();if(!c||!sndOn())return;try{var n=Math.max(1,Math.floor(c.sampleRate*d)),b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0),i;for(i=0;i<n;i++)x[i]=Math.random()*2-1;var s=c.createBufferSource();s.buffer=b;var f=c.createBiquadFilter();f.type='bandpass';var t=c.currentTime+t0;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);var v=c.createGain();v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+d*.3);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(v);v.connect(c.destination);s.start(t);}catch(e){}}
-function rumble(d){noise(0,d,.12,120,500);tone(60,0,d,'sawtooth',.02,40);}
-function arriveFx(){noise(0,.7,.1,6000,2500);setTimeout(dingdong,600);setTimeout(function(){[1760,2093,2637].forEach(function(x,i){tone(x,i*.07,.5,'triangle',.05);});},1150);}
-function chug(n){for(var i=0;i<n;i++)tone(120,i*.22,.1,'square',.035,60);}
-function buzz(){tone(233,0,.2,'triangle',.12);tone(175,.1,.25,'triangle',.11);}
+function sfx(n,o){if(sndOn()&&W.BLSfx)W.BLSfx.play(n,o);}
+function tick(){sfx('toque',{v:.3});}
+function dingdong(){sfx('sino',{v:.4});}
+function rumble(d){sfx('trem-andando',{v:.45,dur:Math.min(d,3.4)});}
+function arriveFx(){sfx('sino',{v:.4,at:.15});}
+function buzz(){sfx('erro',{v:.45});}
+if(sndOn()&&W.BLSfx)W.BLSfx.load(['toque','sino','erro','trem-chega','trem-parte','trem-andando'].concat(ES?[]:['mind-the-gap']));
+/* station announcements, js/sfx/st/: a woman says the station, a man says the safety notice of that city's metro (London: Mind the gap) */
+function stSlug(x){return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function announce(kind,city,name,at,cb){if(!sndOn()||!W.BLSfx){cb();return;}var c='st/'+stSlug(city)+'_';
+  W.BLSfx.seq(kind==='in'?[c+stSlug(name),city==='London'?'mind-the-gap':c+'in']:[c+'out'],{v:.8,at:at,gap:.15},cb);}
 
 /* ---------- css ---------- */
 var CSS=
@@ -823,8 +825,7 @@ function mount(c,o){
     function fade(ms,v,cb2){ov.style.transition='opacity '+ms+'ms';ov.style.opacity=String(v);if(cb2)setTimeout(cb2,ms+40);}
     function end(){if(fin)return;fin=true;if(kind==='in'){fade(450,0,function(){ov.remove();if(done)done();});}else{if(done)done();}}
     var soundT=[];function later(fn,ms){soundT.push(setTimeout(fn,ms));}
-    if(kind==='in'){if(lv==='min'){arriveFx();}else{rumble(1.2);later(arriveFx,1500);later(function(){tone(880,0,.35,'triangle',.08,1320);},3300);}}
-    else{tone(1000,.3,.12,'square',.04);tone(1000,.5,.12,'square',.04);if(lv!=='min'){tone(1000,.7,.12,'square',.04);later(function(){rumble(1.7);},950);}dingdong();}
+    if(kind==='in'){if(lv==='min')arriveFx();else sfx('trem-chega',{v:.5});}else sfx('trem-parte',{v:.5});
     /* lowest level: no motion at all, a still platform with the station sign (only opacity changes, run by the browser) */
     if(lv==='min'){move(-1690);doors(1);u2.setAttribute('opacity',1);
       if(kind==='in'){setTimeout(function(){fade(450,0,function(){fin=true;ov.remove();if(done)done();});},1300);}
@@ -957,16 +958,10 @@ function mount(c,o){
       c.restore();}
     /* sounds (use the app's own audio helpers, so the sound switch is respected) */
     function later(fn,ms){sT.push(setTimeout(fn,ms));}
-    function beepS(t0){noise(t0,.7,.1,5000,3000);[0,1,2].forEach(function(i){tone(i%2?1480:1760,t0+.15+i*.18,.11,'square',.045);});}
-    function dingS(t0){tone(784,t0,.9,'sine',.17);tone(1568,t0,.4,'sine',.05);tone(587.3,t0+.42,1.1,'sine',.17);}
-    function chimeS(t0){[784,988,1318].forEach(function(f,i){tone(f,t0+i*.12,.6,'triangle',.13);});}
-    function clacksS(t0,d){var t=0,iv;while(t<d){iv=.12+.55*(t/d)*(t/d);noise(t0+t,.06,.1,900,1000);tone(85,t0+t,.09,'sine',.12);noise(t0+t+.1,.06,.08,1200,1300);tone(95,t0+t+.1,.08,'sine',.09);t+=iv;}}
     var spDone=true;
-    try{W.speechSynthesis&&W.speechSynthesis.getVoices();}catch(e){}
-    function speak(str,at){var lang=ES?'es-ES':'en-GB';if(!sndOn()||!W.speechSynthesis)return;spDone=false;later(function(){if(fin)return;try{var vs=W.speechSynthesis.getVoices()||[],pre=lang.slice(0,2),vo=vs.filter(function(x){return String(x.lang).replace('_','-').toLowerCase().indexOf(pre)===0;}),pv=vo.filter(function(x){return String(x.lang).replace('_','-').toLowerCase()===lang.toLowerCase();})[0]||vo[0];if(ES&&!pv){spDone=true;return;}var u=new SpeechSynthesisUtterance(str);u.lang=lang;if(pv)u.voice=pv;u.rate=.95;u.pitch=1.05;u.volume=.9;u.onend=u.onerror=function(){spDone=true;};W.speechSynthesis.speak(u);}catch(e){spDone=true;}},at*1000);later(function(){spDone=true;},at*1000+7000);}
-    function sounds(){if(kind==='in'){rumble(1.9);clacksS(0,1.8);later(function(){noise(0,.8,.08,4200,1800);},1200);beepS(1.95);dingS(2.25);speak(ES?'Próxima parada, '+name+'. Cuidado con el hueco.':'Next stop, '+name+'. Mind the gap.',2.2);chimeS(3.95);}
-      else{beepS(0);speak(ES?'Atención, se cierran las puertas.':'Stand clear of the doors, please.',.2);later(function(){rumble(2.4);},1000);clacksS(1.0,2.0);chimeS(3.0);}}
-    function end(){if(fin)return;fin=true;sT.forEach(clearTimeout);try{W.speechSynthesis&&W.speechSynthesis.cancel();}catch(e){}
+    function sounds(){spDone=false;var ok=function(){spDone=true;};later(ok,9000);
+      if(kind==='in'){sfx('trem-chega',{v:.5});announce('in',C.city,name,2.2,ok);}else{announce('out',C.city,name,.1,ok);sfx('trem-parte',{v:.45,at:.2});}}
+    function end(){if(fin)return;fin=true;sT.forEach(clearTimeout);if(W.BLSfx)W.BLSfx.stop(.5);
       if(kind==='in'){ov.style.transition='opacity 450ms';ov.style.opacity='0';setTimeout(function(){ov.remove();if(done)done();},490);}else{if(done)done();}}
     var dur=kind==='in'?4.6:3.5;
     sounds();
@@ -1025,7 +1020,7 @@ function mount(c,o){
       av.style.transform='translate('+(-dx+2*dx*e)+'px,'+(4-up*2+Math.sin(t*6)*2.5)+'px) rotate('+(-Math.cos(Math.PI*e)*13*Math.sin(Math.PI*k))+'deg) scale('+(.76+.36*up)+')';
       for(var q=0;q<cl.length;q++)cl[q].style.transform='translateX('+(-e*(24+q*16))+'px)';}
     function fr(ts){if(over||!ov.isConnected)return;if(t0===null)t0=ts;var t=(ts-t0)/1000;pose(t);
-      if(!snd){snd=1;try{noise(0,3.4,.09,300,700);tone(92,0,3.4,'sawtooth',.03,128);}catch(x){}}if(snd===1&&t>3.5){snd=2;try{dingdong();}catch(x){}}
+      if(!snd){snd=1;sfx('aviao',{v:.5,dur:4.6});}if(snd===1&&t>3.5){snd=2;try{dingdong();}catch(x){}}
       requestAnimationFrame(fr);}
     if(!still)pose(0);
   }

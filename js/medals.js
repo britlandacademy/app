@@ -272,16 +272,8 @@ async function check(){
   }catch(e){}finally{C.busy=false;}
 }
 /* ---------- sound: harp at the start and at the exit ---------- */
-var AC=null;
 function sndOn(){try{return localStorage.getItem('bl-medal-snd')!=='0';}catch(e){return true;}}
-function tone(a,t,f,d,v){var o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05);}
-function harp(){
-  if(!sndOn())return;
-  try{var C0=window.AudioContext||window.webkitAudioContext;if(!C0)return;AC=AC||new C0();if(AC.state==='suspended')AC.resume();
-    var a=AC,t=a.currentTime+.05,up=[523.25,659.25,783.99,1046.5,1318.5,1567.98];
-    up.forEach(function(f,i){tone(a,t+.3+i*.09,f,1.8,.17);});
-    up.slice().reverse().forEach(function(f,i){tone(a,t+6.9+i*.1,f,1.1,.12-.01*i);});}catch(e){}
-}
+function harp(){if(!sndOn()||!window.BLSfx)return;BLSfx.play('harpa',{v:.5,at:.35});BLSfx.play('harpa2',{v:.4,at:6.9});}
 /* ---------- banner ---------- */
 var CSS='.mdb{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);width:min(340px,92vw);height:68px;transform:translateX(-50%);z-index:100000;cursor:pointer;-webkit-tap-highlight-color:transparent}'
 +'.mdb .gd{position:absolute;top:0;bottom:0;left:50%;width:60px;opacity:0;transform:translateX(-50%);border-radius:40px;border:1px solid #fff3c4;background:linear-gradient(#f1d985,#d9b24a 55%,#b88f2a);box-shadow:0 10px 30px #0009,0 0 24px #e6c56a88}'

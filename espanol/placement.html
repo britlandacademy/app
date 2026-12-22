@@ -598,11 +598,7 @@ var RC=['You can already introduce yourself and understand everyday phrases.','Y
 var RL=['A1','A2','B1','B2','C1','C2'],RT=[];
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rx(k){return 8+16.8*k;}
-function tickSnd(f){
-  try{if(localStorage.getItem('callan-mute')==='1')return;var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-    var c=tickSnd.c||(tickSnd.c=new A()),o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type='sine';o.frequency.value=f;
-    g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.1,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+.18);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.2);}catch(e){}
-}
+function tickSnd(f){try{if(localStorage.getItem('callan-mute')==='1')return;}catch(e){}if(window.BLSfx)BLSfx.play('tique',{v:.6,rate:Math.min(2,f/440)});}
 function paint(fx){var k;
   var cef=S.cefr,ix=Math.max(0,CEFR.indexOf(cef)),i=Math.min(5,Math.floor(ix/3)),on=!!fx&&!RM,box=$('r-box');
   RT.forEach(clearTimeout);RT=[];

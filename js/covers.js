@@ -76,14 +76,10 @@ function path(o){
   return w;
 }
 /* sound */
-var actx=null;
 function muted(){try{return localStorage.getItem('callan-mute')==='1';}catch(e){return false;}}
 function chime(){
   if(muted())return;
-  try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;actx=actx||new C();if(actx.state==='suspended')actx.resume();
-    [523.25,659.25,783.99,1046.5].forEach(function(f,i){var o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.14;
-      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.9);
-      o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+1);});}catch(e){}
+  if(window.BLSfx)BLSfx.play('fanfarra',{v:.5});
 }
 /* celebration, first time only */
 function key(o){return 'callan-cele-'+(o.uid||'x')+'-'+o.kind+'-'+o.n;}

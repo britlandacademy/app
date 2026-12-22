@@ -327,14 +327,10 @@
     return {card:card,hello:hello,react:react,clear:clear,finish:finish,idle:idle,leoMap:leoMap,mapShow:mapShow,mapClear:mapClear};
   })();
 
-  /* ---------- sounds (synthesised, no files) ---------- */
+  /* ---------- sounds: real recordings in js/sfx/, played by js/sfx.js (only the character tunes are synthesised) ---------- */
   var ac;
   function sndOn(){try{return localStorage.getItem('bl-duo-snd')!=='0';}catch(e){return true;}}
   function actx(){try{ac=ac||new (W.AudioContext||W.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}return ac;}
-  function tone(f,t0,d,type,g){var c=actx();if(!c)return;var o=c.createOscillator(),v=c.createGain(),t=c.currentTime+t0;
-    o.type=type||'sine';o.frequency.value=f;v.gain.setValueAtTime(0.0001,t);v.gain.linearRampToValueAtTime(g,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(v);v.connect(c.destination);o.start(t);o.stop(t+d+.05);}
-  function noise(t0,d,g,f0,f1){var c=actx();if(!c)return;var n=Math.max(1,Math.floor(c.sampleRate*d)),b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0),i;for(i=0;i<n;i++)x[i]=Math.random()*2-1;var s=c.createBufferSource();s.buffer=b;var f=c.createBiquadFilter();f.type='bandpass';var t=c.currentTime+t0;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);var v=c.createGain();v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+d*.25);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(v);v.connect(c.destination);s.start(t);}
 
   /* Short piano-style tunes played with the flag of the celebration character (melodies only, synthesised, no files) */
   var NT={G3:55,A3:57,B3:59,C4:60,D4:62,E4:64,F4:65,Fs4:66,G4:67,A4:69,B4:71,C5:72,D5:74,E5:76,G5:79,A5:81};
@@ -357,10 +353,12 @@
       t+=d;});
   }
   function tuneKey(flag){var m=/flags\/(england|scotland|usa|uk|ireland)\.svg$/.exec(flag);if(m)return m[1];return /flag-mx\.png$/.test(flag)?'mx':'';}
-  function bell(){if(!sndOn())return;tone(1318.5,0,1.1,'sine',.2);tone(2637,0,.5,'sine',.06);tone(1760,.13,1.3,'sine',.2);tone(3520,.13,.5,'sine',.05);}
-  function buzz(){if(!sndOn())return;tone(233,0,.26,'triangle',.16);tone(175,.13,.34,'triangle',.15);}
-  function tick(){if(!sndOn())return;tone(523,0,.11,'sine',.035);tone(784,0,.07,'sine',.01);}
-  function fanfare(){if(!sndOn())return;[523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,i*.12,.7,'sine',.16);});}
+  function sfx(n,o){if(sndOn()&&W.BLSfx)W.BLSfx.play(n,o);}
+  function star(q,at){sfx('estrela',{v:.4,at:at,rate:.79*Math.pow(1.122,q*2)});}
+  function bell(){sfx('acerto',{v:.55});}
+  function buzz(){sfx('erro',{v:.5});}
+  function tick(){sfx('toque',{v:.3});}
+  function fanfare(){sfx('fanfarra',{v:.5});}
   /* ---------- Game voice: audio da palavra ao toque e da frase inteira ao acertar ----------
      MP3s no Cloudflare R2 (Worker britland-audio): /w/<voz>/<palavra>.mp3, /s/<voz>/<hash>.mp3 e /t/<voz>/het.json
      (mesmas regras de nome do gerar-audios-game.py). Cada questao sorteia uma voz, feminina ou masculina conforme o
@@ -824,7 +822,7 @@
     var r=el('div','dz-flagrow'),w=el('div','dz-flagw'),pl=el('div','dz-pole'),f=el('div','dz-flag'),i=el('img');
     i.src=ch.flag;i.alt='';f.appendChild(i);w.appendChild(pl);w.appendChild(f);r.appendChild(w);return r;
   }
-  function fireworks(host){
+  function fireworks(host){sfx('fx-win',{v:.55,at:.1});sfx('fx-win2',{v:.5,at:1.3});sfx('fx-win',{v:.45,at:2.3,rate:1.06});
     if(reduced())return;
     var cv=el('canvas','dz-fw');host.appendChild(cv);
     var w=cv.width=host.clientWidth||innerWidth,h=cv.height=host.clientHeight||innerHeight,cx=cv.getContext('2d'),P=[],t0=Date.now(),last=0;
@@ -885,8 +883,8 @@
   }
 
   function gameOn(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}}
-  function roar(){if(!sndOn())return;try{var a=new Audio((W.BL_BASE||'')+'js/sfx/roar.mp3');a.volume=.9;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}
-  function flame(){if(!sndOn())return;try{var a=new Audio((W.BL_BASE||'')+'js/sfx/crepitar.mp3');a.volume=.85;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}
+  function roar(){sfx('roar',{v:.7});}
+  function flame(){sfx('crepitar',{v:.8});}
   function shuf(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=r[i];r[i]=r[j];r[j]=t;}return r;}
   function bare(w){return String(w).replace(/^[^\w\u00C0-\u024F]+|[^\w\u00C0-\u024F]+$/g,'').toLowerCase();}
   var GEN_EN=['do','does','not','the','a','is','are','was','to','of','in','my'],GEN_ES=['no','es','el','la','un','de','que','se','en','mi'];
@@ -1096,7 +1094,7 @@
   function lvlOf(x){var l=1;while(x>=l*(l+1)*25)l++;return l;}
   function lvlInfo(x){var l=lvlOf(x),a=(l-1)*l*25,b=l*(l+1)*25;return {l:l,p:Math.round((x-a)/(b-a)*100)};}
 
-  function start(o){
+  function start(o){if(sndOn()&&W.BLSfx)W.BLSfx.load(['toque','acerto','erro']);
     var existing=D.getElementById('bl-duo');
     if(existing){
       if(o&&o.force){if(existing.parentNode)existing.parentNode.removeChild(existing);D.body.style.overflow='';}
@@ -1449,10 +1447,10 @@
       if(home){mb=el('button','dz-btn',X.map);mb.type='button';mb.addEventListener('click',function(){mb.disabled=true;goGameMap();});row.insertBefore(mb,row.firstChild);if(nb)nb.className='dz-btn dz-ghost';}
       if(!(game&&mb)){var cb=el('button',nx||mb?'dz-btn dz-ghost':'dz-btn',X.close);cb.type='button';cb.addEventListener('click',function(){exitG();});row.appendChild(cb);}
       card.appendChild(row);pop.appendChild(card);root.appendChild(pop);
-      /* sounds: ticket whoosh, stamp thud, one chime per star, station ding-dong on 3 stars */
-      if(sndOn()){try{noise(0,.8,.16,500,3000);var v=stars<=1?.28:.5;tone(110,1.8,.22,'sine',v);noise(1.8,.08,v*.7,1800,300);
-        for(var q=0;q<stars;q++)tone(1046.5*Math.pow(1.122,q*2),2.7+q*.45,.5,'sine',.14);
-        if(stars===3&&passed){tone(660,4.3,.5,'sine',.18);tone(523,4.75,.8,'sine',.18);[1760,2093,2637].forEach(function(x,i){tone(x,3.1+i*.07,.4,'triangle',.05);});}}catch(e){}}
+      /* sounds: paper, stamp, one note per star, station bell on 3 stars */
+      sfx('pagina',{v:.5});sfx('carimbo',{v:stars<=1?.5:.85,at:1.78});
+      for(var q=0;q<stars;q++)star(q,2.7+q*.45);
+      if(stars===3&&passed)sfx('sino',{v:.4,at:4.3});
       if(right===total&&total>0)setTimeout(function(){if(root.parentNode)fireworks(root);},2700);
       if(game)LEO.finish(root,{over:over,pct:total?right/total:0,passed:passed,delay:reduced()?200:4300});
       Promise.all(pending).then(function(){if(failed)sv.textContent=T('nosave');});
@@ -1471,7 +1469,7 @@
       for(var i=0;i<3;i++){var sp=el('span',i<stars?'on':'off','★');sp.style.animationDelay=(.5+i*.25)+'s';st.appendChild(sp);}
       card.appendChild(st);
       if(o.verdict){try{var vt=o.verdict(right,total);if(vt)card.appendChild(el('p','dz-say',vt));}catch(e){}}
-      for(var q=0;q<stars;q++)(function(q){setTimeout(function(){if(root.parentNode)tone(1046.5*Math.pow(1.122,q*2),0,.5,'sine',.14);},500+q*250);})(q);
+      for(var q=0;q<stars;q++)(function(q){setTimeout(function(){if(root.parentNode)star(q,0);},500+q*250);})(q);
       card.appendChild(el('h2','',T('gdone')));
       card.appendChild(el('p','big',T('gscore',{r:right,t:total})));
       if(sessXP>0){card.appendChild(el('p','dz-xp',T('xpGot',{n:sessXP})));if(rv&&rvOk===steps.length)card.appendChild(el('p','dz-xp',T('rvPerfect')));
