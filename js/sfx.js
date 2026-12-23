@@ -45,8 +45,23 @@ function seq(list,o,cb){
     if(cb)setTimeout(cb,t*1000);
   });
 }
-function stop(f){gen++;f=f||.3;live.splice(0).forEach(function(x){try{var t=ac.currentTime;x.g.gain.cancelScheduledValues(t);x.g.gain.setValueAtTime(x.g.gain.value,t);x.g.gain.linearRampToValueAtTime(.0001,t+f);x.s.stop(t+f+.02);}catch(e){}});}
-W.BLSfx={play:play,seq:seq,stop:stop,load:function(l){l.forEach(function(n){try{get(n).catch(function(){});}catch(e){}});}};
+/* does the recording exist? */
+function has(n,cb){get(n).then(function(){cb(true);},function(){cb(false);});}
+/* stand-in while a recording is missing: the voice of the student's own device. cb always runs (some browsers never report the end), except after stop() */
+var FEM=/female|sonia|libby|hazel|kate|serena|martha|stephanie|samantha|aria|jenny|zira|ava|allison|moira|emily/i;
+function say(txt,lang,o,cb){
+  o=o||{};var S=W.speechSynthesis,my=gen,done=false;
+  function end(){if(done)return;done=true;clearTimeout(t);if(my===gen&&cb)cb();}
+  var t=setTimeout(end,(o.at||0)*1000+5000);
+  if(!S||!W.SpeechSynthesisUtterance){end();return;}
+  setTimeout(function(){if(my!==gen||done)return;try{
+    var u=new W.SpeechSynthesisUtterance(txt),vs=(S.getVoices()||[]).filter(function(v){return String(v.lang).replace('_','-').toLowerCase().indexOf(lang.toLowerCase())===0;});
+    u.lang=lang;if(vs.length)u.voice=vs.filter(function(v){return FEM.test(v.name);})[0]||vs[0];
+    u.volume=o.v==null?.8:o.v;u.rate=.95;u.onend=u.onerror=end;S.cancel();S.speak(u);say.u=u;}catch(e){end();}},(o.at||0)*1000);
+}
+try{if(W.speechSynthesis)W.speechSynthesis.getVoices();}catch(e){}
+function stop(f){gen++;try{if(say.u){say.u=null;W.speechSynthesis.cancel();}}catch(e){}f=f||.3;live.splice(0).forEach(function(x){try{var t=ac.currentTime;x.g.gain.cancelScheduledValues(t);x.g.gain.setValueAtTime(x.g.gain.value,t);x.g.gain.linearRampToValueAtTime(.0001,t+f);x.s.stop(t+f+.02);}catch(e){}});}
+W.BLSfx={play:play,seq:seq,has:has,say:say,stop:stop,load:function(l){l.forEach(function(n){try{get(n).catch(function(){});}catch(e){}});}};
 /* calls made while this file was still loading (see js/pwa.js) */
 if(Q)Q.forEach(function(c){var a=c[1],i=c[0]==='play'||c[0]==='seq'?1:-1;if(i===1){var o={},k;for(k in a[1]||{})o[k]=a[1][k];o.at=(o.at||0)-(performance.now()-c[2])/1000;a=[a[0],o,a[2]];}W.BLSfx[c[0]].apply(null,a);});
 })(window);

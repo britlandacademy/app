@@ -189,7 +189,18 @@ if(sndOn()&&W.BLSfx)W.BLSfx.load(['toque','sino','erro','trem-chega','trem-parte
 /* station announcements, js/sfx/st/: a woman says the station, a man says the safety notice of that city's metro (London: Mind the gap) */
 function stSlug(x){return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
 function announce(kind,city,name,at,cb){if(!sndOn()||!W.BLSfx){cb();return;}var c='st/'+stSlug(city)+'_';
-  W.BLSfx.seq(kind==='in'?[c+stSlug(name),city==='London'?'mind-the-gap':c+'in']:[c+'out'],{v:.8,at:at,gap:.15},cb);}
+  if(kind!=='in'){W.BLSfx.seq([c+'out'],{v:.8,at:at,gap:.15},cb);return;}
+  var f=c+stSlug(name),nt=city==='London'?'mind-the-gap':c+'in',L={London:'en-GB','New York':'en-US',Ireland:'en-IE'}[city],due=performance.now()+(at||0)*1000;
+  function left(){return Math.max(0,(due-performance.now())/1000);}
+  function all(){W.BLSfx.seq([f,nt],{v:.8,at:left(),gap:.15},cb);}
+  if(!L||!W.BLSfx.has||!W.BLSfx.say){all();return;}
+  W.BLSfx.load([nt]);
+  /* station not recorded yet: the student's device says the name, then comes the recorded notice */
+  W.BLSfx.has(f,function(ok){if(ok){all();return;}W.BLSfx.say('This is '+stSay(city,name)+'.',L,{v:.8,at:left()},function(){W.BLSfx.seq([nt],{v:.8},cb);});});}
+/* the name of a station as it is said: 125 St = 125th Street */
+function stSay(city,n){n=String(n).replace(/\u2019/g,"'");if(city!=='New York')return n.replace(/\bSt (?=[A-Z])/g,'Saint ');
+  return n.replace(/\d+/g,function(d){var u=d%10,t=d%100;return d+(t>10&&t<14?'th':u===1?'st':u===2?'nd':u===3?'rd':'th');})
+    .replace(/\bSts\b/g,'Streets').replace(/\bSt\b/g,'Street').replace(/\bAvs\b/g,'Avenues').replace(/\bAv\b/g,'Avenue').replace(/\bBlvd\b/g,'Boulevard').replace(/\bRd\b/g,'Road').replace(/\bSq\b/g,'Square').replace(/\bPkwy\b/g,'Parkway').replace(/\bDr\b/g,'Drive').replace(/^W /,'West ').replace('NYU','N Y U').replace(/\u2013/g,', ');}
 
 /* ---------- css ---------- */
 var CSS=
