@@ -92,6 +92,10 @@ var S={
  mkReq:{en:'Make-up',pt:'Reposição',es:'Reposición'},
  rcT:{en:'Break make-up',pt:'Reposição do recesso',es:'Reposición del receso'},
  rcS:{en:'{0} lessons · book them before or after the break',pt:'{0} aulas · escolha antes ou depois da pausa',es:'{0} clases · elige antes o después de la pausa'},
+ rcS1:{en:'{0} lesson · book it before or after the break',pt:'{0} aula · escolha antes ou depois da pausa',es:'{0} clase · elige antes o después de la pausa'},
+ rcP:{en:'{0} lessons · book them by 10/02',pt:'{0} aulas · marque até 10/02',es:'{0} clases · resérvalas hasta el 10/02'},
+ rcP1:{en:'{0} lesson · book it by 10/02',pt:'{0} aula · marque até 10/02',es:'{0} clase · resérvala hasta el 10/02'},
+ rcG1:{en:'{0} lesson · group booking: one books for everyone',pt:'{0} aula · em turma: um marca e vale para todos',es:'{0} clase · en grupo: uno reserva y vale para todos'},
  rcG:{en:'{0} lessons · group booking: one books for everyone',pt:'{0} aulas · em turma: um marca e vale para todos',es:'{0} clases · en grupo: uno reserva y vale para todos'},
  rcCo:{en:'Agree on this lesson with {0} and find the best time for the make-up.',pt:'Combine com {0} essa aula e veja qual é o melhor horário para reposição.',es:'Ponte de acuerdo con {0} para esta clase y busca el mejor horario para la recuperación.'},
  rcQ:{en:'Book this make-up?',pt:'Marcar esta reposição?',es:'¿Reservar esta recuperación?'},
@@ -192,7 +196,7 @@ var CSS4=
 '.ag-row.ag-next .ag-primary{flex:1;min-height:44px;border:0!important;border-bottom:0!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important;border-radius:999px!important;background:#c9a23a!important;color:#171204!important;font-weight:700}'+
 '.ag-row.ag-next .ag-primary.ag-live-cta{background:#34c759!important;color:#05220e!important}'+
 '.ag-more-btn{width:44px!important;min-width:44px;height:44px;min-height:44px!important;padding:0!important;border-radius:999px!important;border:1.5px solid rgba(255,255,255,.35)!important;background:rgba(255,255,255,.1)!important;color:#fff!important;box-shadow:none!important;font-size:1.1rem;letter-spacing:1px;display:grid;place-items:center;cursor:pointer;flex:none}'+
-'.ag-row:not(.ag-next){border-left:1px solid var(--line,rgba(127,127,127,.25))!important;border-radius:18px!important;padding:12px 14px!important;flex-wrap:nowrap!important}'+
+'.ag-row:not(.ag-next){border-left:1px solid var(--line,rgba(127,127,127,.25))!important;border-radius:18px!important;padding:12px 14px!important;flex-wrap:nowrap!important}.ag-row.ag-rc{flex-wrap:wrap!important}'+
 '.ag-row:not(.ag-next) .ag-tmore{width:38px;height:38px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:var(--mut,inherit);cursor:pointer;display:grid;place-items:center;flex:none;font-size:1rem}'+
 '.ag-live-dot{width:8px;height:8px;border-radius:50%;background:#46e074;display:inline-block;box-shadow:0 0 0 3px rgba(70,224,116,.28)}'+
 '.ag-bs-bg{position:fixed;inset:0;z-index:2147483200;background:rgba(4,9,20,.64);display:flex;align-items:flex-end;justify-content:center;animation:agFadeIn .18s ease}'+
@@ -281,8 +285,8 @@ function mount(box,ctx){
     RC=rc.length?{g:/^Turma: /.test(rc[0].title||''),n:rc.length,done:rc.filter(function(c){return !!c.made_up_at;}).length,free:rc.filter(function(c){return !c.made_up_at;}).length}:null;
   },function(){});}catch(e){return Promise.resolve();}}
   function recessCard(){
-    var c=el('div','ag-row ag-rc'),d=el('div');d.style.flex='1 1 100%';d.appendChild(el('b','',T('rcT')));d.appendChild(el('small','',T(RC.g?'rcG':'rcS',RC.n)));c.appendChild(d);
-    var tl=el('div','ag-tl'),before=dayKey(new Date().toISOString())<='2026-12-17';
+    var before=dayKey(new Date().toISOString())<='2026-12-17',c=el('div','ag-row ag-rc'),d=el('div');d.style.flex='1 1 100%';d.appendChild(el('b','',T('rcT')));d.appendChild(el('small','',T((RC.g?'rcG':before?'rcS':'rcP')+(RC.n===1?'1':''),RC.n)));c.appendChild(d);
+    var tl=el('div','ag-tl');
     [['rcB','rcU',before?'on':'past'],['rcO','rcR','off'],['rcA','rcL','on']].forEach(function(p){var x=el('div',p[2]);x.appendChild(el('b','',T(p[0])));x.appendChild(el('span','',T(p[1])));tl.appendChild(x);});
     c.appendChild(tl);
     var ds=el('div','ag-dots');for(var i=0;i<RC.n;i++)ds.appendChild(el('s',i<RC.done?'on':''));ds.appendChild(el('small','',T('rcC',RC.done).replace('{1}',RC.n)));c.appendChild(ds);
