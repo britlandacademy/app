@@ -393,7 +393,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="sc" id="s-leo"><section class="card" aria-labelledby="h-leo"><h2 id="h-leo">Dúvidas do Leo</h2><div id="leoBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-notices"><section class="card" aria-labelledby="h-nt"><h2 id="h-nt">Avisos para os alunos</h2><div id="noticesBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-tips"><section class="card" aria-labelledby="h-tips"><h2 id="h-tips">Dicas semanais</h2><div id="tipsBox" data-noi18n="1"></div></section></div>
-<div class="sc" id="s-social"><section class="card" aria-labelledby="h-soc"><h2 id="h-soc">Redes sociais</h2><div id="socialBox" data-noi18n="1"></div></section></div>
+<div class="sc" id="s-social"><section class="card" aria-labelledby="h-soc"><h2 id="h-soc">Redes sociais</h2><div id="postDiaBox" data-noi18n="1"></div><div id="socialBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-xreplies"><section class="card" aria-labelledby="h-xr"><h2 id="h-xr">Respostas X</h2><div id="xrepliesBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-reviews"><section class="card" aria-labelledby="h-rv"><h2 id="h-rv">Depoimentos dos alunos</h2><div id="reviewsBox" data-noi18n="1"></div></section></div>
 <div class="sc" id="s-ambassador"><section class="card" aria-labelledby="h-am"><h2 id="h-am">Embaixadores</h2><div id="ambassadorBox" data-noi18n="1"></div></section></div>
@@ -426,7 +426,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/ambassador-admin.js" charset="utf-8"></script>
 <script src="js/x-replies-admin.js" charset="utf-8"></script>
 <script src="js/tarja.js" charset="utf-8"></script>
-<script src="js/social.js" charset="utf-8"></script>
+<script src="js/social.js" charset="utf-8"></script><script src="js/post-dia.js" charset="utf-8"></script>
 <script src="js/tipsadmin.js" charset="utf-8"></script><script src="js/faqrev.js" charset="utf-8"></script><script src="js/leoadmin.js" charset="utf-8"></script><script src="js/noticesadmin.js" charset="utf-8"></script>
 <script src="js/plans.js" charset="utf-8"></script>
 <script src="espanol/js/plans-es.js" charset="utf-8"></script>
@@ -2466,6 +2466,7 @@ function go(k){
   document.querySelectorAll('.sc').forEach(x=>x.classList.toggle('on',x.id==='s-'+sec));
   markTabs();
   {const t=TABS.find(x=>x[0]===k),h=$('tpH1');if(h)h.textContent=(!t||k==='home')?'Painel do professor':t[1];}
+  if(k==='social'&&window.PostDia)PostDia.mount($('postDiaBox'),{sb:sb});
   if(k==='social'&&window.SocialTab)SocialTab.mount($('socialBox'),{sb:sb,el:el,profiles:()=>PROFILES});
   if(k==='leo'&&window.LeoAdmin)LeoAdmin.mount($('leoBox'),{sb:sb,profiles:()=>PROFILES,onChange:()=>{loadLeoCount();}});
   if(k==='notices'&&window.NoticesAdmin)NoticesAdmin.mount($('noticesBox'),{sb:sb,profiles:()=>PROFILES});
