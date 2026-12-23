@@ -1,6 +1,7 @@
 /* Britland: "what comes next" - one rule for Game Mode and the normal app (English app only).
    L = the lesson of the class. Old gaps (from the start of the current Stage, or profile.catchup_stage, up to L-1) and the
-   activities of L are offered in turns, starting each day with the oldest gap. An activity is done when every part was tried
+   activities of L are offered in turns, starting each day with the oldest gap.
+   Without a class plan there is no class lesson: the oldest gap always comes first, so the three lines move together. An activity is done when every part was tried
    (right or wrong). In Game Mode the free-writing parts do not count, because the game does not show them.
    NextUp.load(ctx,{stages}) -> Promise of {L, pick(), tasks(), done(k,l), today(..)} or null. Keys: lc, gr, wb. */
 (function(){
@@ -39,13 +40,16 @@ function make(o){
     var la=X.last&&day(X.last.t)===td?X.last:null,turnOld=true;
     if(la){p=op.concat(cp).filter(function(a){return a.k===la.k&&a.l===la.l;})[0]||null;   /* half-done activity: finish it first */
       turnOld=la.l===L;}
+    /* no class plan: L is only the next lesson not tried, so it runs ahead with every Lesson Check; the oldest gap always comes first */
+    if(o.noPlan)turnOld=true;
     if(!p)p=turnOld?(op[0]||cp[0]||null):(cp[0]||op[0]||null);
     return {X:X,O:O,C:C,op:op,cp:cp,p:p,td:td};
   }
   function tasks(){
-    var r=calc(),od=r.O.filter(function(a){var t=when(r.X,a.k,a.l);return t>1&&day(t)===r.td;}),room=Math.max(0,QUOTA-od.length),
+    var r=calc(),od=r.O.filter(function(a){var t=when(r.X,a.k,a.l);return t>1&&day(t)===r.td;}),room=o.noPlan?QUOTA:Math.max(0,QUOTA-od.length),
       cd=r.C.filter(function(a){return when(r.X,a.k,a.l);}),cu=r.C.filter(function(a){return !when(r.X,a.k,a.l);}),ol=r.op.slice(0,room),p=r.p;
     if(p&&p.old&&!room)p=r.cp[0]||null;
+    if(o.noPlan&&r.op.length)cu=[];   /* no class plan: today's tasks follow the same order as the map */
     if(!p)cu=ol=[];
     else if(p.old&&!ol.some(function(a){return a.k===p.k&&a.l===p.l;}))ol=ol.slice(0,room-1).concat([p]);
     var rest=cu.concat(ol).filter(function(a){return !(p&&a.k===p.k&&a.l===p.l);}),mk=function(d){return function(a){a.done=d;return a;};};
@@ -71,14 +75,14 @@ function load(ctx,o){
     Promise.resolve(sb.from('plan_progress').select('lesson,data').eq('user_id',ctx.user.id).maybeSingle()).then(function(r){return r&&r.data;},function(){return null;}),
     other?Promise.resolve(sb.from('attempts').select('lesson,ex,created_at').eq('kind',other).eq('user_id',ctx.user.id).lte('lesson',206).limit(5000)).then(function(r){if(!r||r.error)throw 0;return (r.data||[]).map(function(a){return {k:other,l:a.lesson,e:a.ex,at:Date.parse(a.created_at)};});}):[]
   ]).then(function(v){
-    var row=v[0],extra=v[1],d=row&&row.data,L=0,ms=[];
-    if(d&&d.currentPosition){L=(auto&&pf.lessons_auto)||row.lesson||0;ms=((d.me&&d.me.missed)||[]).filter(function(m){return m&&m.lesson&&!m.conversation;}).map(function(m){return +m.lesson;});}
+    var row=v[0],extra=v[1],d=row&&row.data,L=0,planL=false,ms=[];
+    if(d&&d.currentPosition){L=(auto&&pf.lessons_auto)||row.lesson||0;planL=L>0;ms=((d.me&&d.me.missed)||[]).filter(function(m){return m&&m.lesson&&!m.conversation;}).map(function(m){return +m.lesson;});}
     if(!L){var h={};att.concat(extra).forEach(function(a){if(kindOf(a)==='lc')h[a.l]=1;});for(var l=1;l<=lcUp;l++)if(!h[l]){L=l;break;}
       /* no class plan: a student placed in a later Stage starts from the last lesson tried */
       var mx=0;att.concat(extra).forEach(function(a){if(kindOf(a)&&a.l>mx&&a.l<=up)mx=+a.l;});if(mx>L)L=mx;L=L||up;}
     L=Math.max(1,Math.min(L,up));
     return parts(sb,ctx.user.id,1,up).then(function(P){
-      var base={parts:P,stages:ST,L:L,upto:up,lcUp:lcUp,floor:+pf.catchup_stage||0,missed:ms};
+      var base={parts:P,stages:ST,L:L,upto:up,lcUp:lcUp,floor:+pf.catchup_stage||0,missed:ms,noPlan:!planL};
       function mk(g){var q={};for(var k in base)q[k]=base[k];q.game=g;Object.defineProperty(q,'att',{get:function(){return extra.length?extra.concat(att):att;}});return make(q);}
       var N=mk(game());N.plan=!!row;return N;});
   }).catch(function(){return null;});
