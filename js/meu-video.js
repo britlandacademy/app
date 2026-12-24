@@ -28,9 +28,14 @@ async function abre(M,blob){
   if(!await v.canDecode())throw new Aviso('Este aparelho não consegue abrir o formato deste vídeo. Na câmera do celular, desligue a opção de vídeo de alta eficiência (HEVC) e grave de novo.');
   if(a&&!await a.canDecode())a=null;
   var ini=await v.getFirstTimestamp(),fim=await v.computeDuration();
-  return {v:v,a:a,ini:ini,dur:fim-ini,w:await v.getDisplayWidth(),h:await v.getDisplayHeight(),fecha:function(){try{inp.dispose();}catch(e){}}};
+  return {blob:blob,v:v,a:a,ini:ini,dur:fim-ini,w:await v.getDisplayWidth(),h:await v.getDisplayHeight(),fecha:function(){try{inp.dispose();}catch(e){}}};
 }
-async function som(M,x){var L=[];if(x.a){for await(var b of new M.AudioBufferSink(x.a).buffers())L.push(b);}return L;}
+async function som(M,x){
+  var L=[];if(!x.a)return L;
+  try{for await(var b of new M.AudioBufferSink(x.a).buffers())L.push(b);return L;}
+  catch(e){ /* reserva: o decodificador de audio do proprio navegador */
+    try{var d=await new OfflineAudioContext(2,1,48000).decodeAudioData(await x.blob.arrayBuffer());return [{buffer:d,timestamp:x.ini,duration:d.duration}];}catch(e2){throw e;}}
+}
 /* volume da fala: leva a media dos trechos com som para perto de -18 dB */
 function ganho(L){var s=0,n=0;L.forEach(function(b){var d=b.buffer.getChannelData(0),q=0,i;for(i=0;i<d.length;i+=4)q+=d[i]*d[i];q=q*4/d.length;if(q>1e-5){s+=q;n++;}});if(!n)return 1;return Math.min(5,Math.max(.4,.126/Math.sqrt(s/n)));}
 /* faixa do modelo replay: b aparece atras da faixa, da esquerda para a direita */
@@ -41,37 +46,59 @@ function faixa(c,W,H,a,b,p,img){
   [[-w/2,w/2,'#D4AF55'],[-w/2+46*k,w/2-46*k,'#fff'],[-w/2+64*k,w/2-64*k,'#0E2147'],[-w/2+92*k,-w/2+100*k,'#D4AF55'],[w/2-100*k,w/2-92*k,'#D4AF55']].forEach(function(f){poli(f[0],f[1]);c.fillStyle=f[2];c.fill();});
   if(img){var h=900*k,l=h*img.width/img.height;c.drawImage(img,x-l/2,H/2-h/2,l,h);}
 }
-/* monta abertura + video + encerramento. mod nulo: so prepara o video no formato do Reel */
+/* monta abertura + video + encerramento. mod nulo: so prepara o video no formato do Reel.
+   Alguns celulares dizem que aceitam uma configuracao e falham ao usar: cada tentativa seguinte pede menos do aparelho. */
+var JEITOS=[{},{leve:1},{leve:1,basico:1}];
 async function montar(file,mod,prog,cx){
-  var M=await bib(),u=await abre(M,file),ab=null,en=null,alvo=null;cx=cx||{};
+  cx=cx||{};var erro=null,et='',i;
+  if(file.size<3e8)try{file=new Blob([await file.arrayBuffer()],{type:file.type});}catch(e){if(e&&e.name==='NotReadableError')throw new Aviso('O celular não deixou ler este vídeo. Escolha o vídeo de novo.');}
+  for(i=0;i<JEITOS.length;i++){
+    cx.etapa='';
+    try{return await tentaMontar(file,mod,prog,cx,JEITOS[i]);}
+    catch(e){
+      if(e instanceof Aviso){if(!erro)throw e;break;}
+      console.error('meu-video',i,cx.etapa,e);et+=(et?' | ':'')+(i+1)+' '+cx.etapa+': '+(e&&(e.name||'')+' '+(e.message||e));if(!erro)erro=e||new Error('erro');
+      if(cx.parar)return null;
+      if(i<JEITOS.length-1)prog(0,'Tentando de outro jeito…');
+    }
+  }
+  var f=new Error(et);f.montagem=true;throw f;
+}
+async function tentaMontar(file,mod,prog,cx,jt){
+  cx.etapa='abrir';
+  var M=await bib(),u=await abre(M,file),ab=null,en=null,alvo=null;
   try{
     if(!(u.dur>.5))throw new Aviso('O vídeo é curto demais.');
     if(u.dur>MAX+1)throw new Aviso('O vídeo tem mais de 3 minutos. Corte antes de enviar.');
     if(mod){var pc=await Promise.all([peca(mod,'i'),peca(mod,'o')]);ab=await abre(M,pc[0]);en=await abre(M,pc[1]);}
     var xi=mod?Math.min(mod.xi,u.dur/3):0,xo=mod?Math.min(mod.xo,u.dur/3):0,s=mod?ab.dur-xi:0,e=mod?s+u.dur-xo:0,T=mod?e+en.dur:u.dur;
     var taxaA=128000,cab=function(W,H){return Math.min(W>720?8e6:5e6,Math.floor(LIMITE*8/T*.93-taxaA));};
-    var W=1080,H=1920;if(Math.min(u.w,u.h)<1000||cab(1080,1920)<4e6){W=720;H=1280;}
-    var tenta=async function(){var vc=null,l=cx.video||['avc'],i;for(i=0;i<l.length&&!vc;i++)if(await M.canEncodeVideo(l[i],{width:W,height:H,bitrate:cab(W,H)}))vc=l[i];return vc;};
+    var W=1080,H=1920;if(jt.leve||Math.min(u.w,u.h)<1000||cab(1080,1920)<4e6){W=720;H=1280;}
+    var mais=jt.basico?{fullCodecString:'avc1.42001f',latencyMode:'realtime'}:{},ex=function(c){return c==='avc'?mais:{};};
+    var tenta=async function(){var vc=null,l=cx.video||['avc'],i;for(i=0;i<l.length&&!vc;i++)if(await M.canEncodeVideo(l[i],Object.assign({width:W,height:H,frameRate:FPS,bitrate:cab(W,H)},ex(l[i]))))vc=l[i];return vc;};
     var vc=await tenta();if(!vc&&W>720){W=720;H=1280;vc=await tenta();}
     var ac=null,la=cx.audio||['aac'],i;for(i=0;i<la.length&&!ac;i++)if(await M.canEncodeAudio(la[i],{numberOfChannels:2,sampleRate:48000,bitrate:taxaA}))ac=la[i];
     if(!vc||!ac)throw new Aviso('Este navegador não consegue montar o vídeo. Use o Chrome atualizado, no computador ou no Android.');
     /* som */
-    prog(0,'Preparando o som…');
+    prog(0,'Preparando o som…');cx.etapa='ler som';
     var oc=new OfflineAudioContext(2,Math.ceil(T*48000),48000),lim=oc.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;lim.connect(oc.destination);
     var toca=function(L,t0,base,g){var gn=oc.createGain();gn.gain.value=g;gn.connect(lim);L.forEach(function(b){var n=oc.createBufferSource(),t=t0+b.timestamp-base,of=0;n.buffer=b.buffer;n.connect(gn);if(t<0){of=-t;t=0;}if(of<b.duration)n.start(t,of);});return gn;};
     var su=await som(M,u),g=ganho(su),gu=toca(su,s,u.ini,g);
     if(mod){gu.gain.setValueAtTime(0,0);gu.gain.setValueAtTime(0,s);gu.gain.linearRampToValueAtTime(g,s+Math.max(.15,xi));gu.gain.setValueAtTime(g,e);gu.gain.linearRampToValueAtTime(0,e+Math.max(.1,xo));toca(await som(M,ab),0,ab.ini,1);toca(await som(M,en),e,en.ini,1);}
-    var mix=await oc.startRendering();su=null;
+    cx.etapa='misturar som';var mix=await oc.startRendering();su=null;
     if(cx.parar)return null;
     /* imagem */
-    var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d',{alpha:false}),img=mod&&mod.k==='replay'?await shield():null;
+    cx.etapa='preparar '+W+'x'+H;var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d',{alpha:false}),img=mod&&mod.k==='replay'?await shield():null;
     alvo=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
-    var fv=new M.CanvasSource(cv,{codec:vc,quality:new M.Quality({bitrate:cab(W,H)}),keyFrameInterval:2}),fa=new M.AudioBufferSource({codec:ac,quality:new M.Quality({bitrate:taxaA})});
+    var fv=new M.CanvasSource(cv,Object.assign({codec:vc,quality:new M.Quality({bitrate:cab(W,H)}),keyFrameInterval:2},ex(vc))),fa=new M.AudioBufferSource({codec:ac,quality:new M.Quality({bitrate:taxaA})});
     alvo.addVideoTrack(fv,{frameRate:FPS});alvo.addAudioTrack(fa);await alvo.start();
+    cx.etapa='gravar som';await fa.add(mix);cx.etapa='ler imagem '+W+'x'+H;
     var N=Math.floor(T*FPS),cheio=u.w/u.h<.68,op=cheio?{width:W,height:H,fit:'cover'}:{width:W,height:2*Math.round(W*u.h/u.w/2)};
     if(op.height>H)op={width:2*Math.round(H*u.w/u.h/2),height:H};if(!cheio)op.fit='fill';op.poolSize=2;
     var gen=function*(x,t0,ate){for(var n=0;n<N;n++){var t=n/FPS-t0;if(t>=0&&(ate==null||t<=ate))yield x.ini+Math.min(t,Math.max(0,x.dur-.02));}};
-    var it=function(x,t0,o){return new M.CanvasSink(x.v,o).canvasesAtTimestamps(gen(x,t0,x.dur));};
+    /* no jeito mais basico, le a imagem sem o chip de video quando o navegador permite */
+    if(jt.basico)for(var x of [u,ab,en])if(x)try{if((await VideoDecoder.isConfigSupported(Object.assign({},await x.v.getDecoderConfig(),{hardwareAcceleration:'prefer-software'}))).supported)x.dec={hardwareAcceleration:'prefer-software'};}catch(e){}
+    var it=function(x,t0,o){if(x.dec)o=Object.assign({},o,{decoderOptions:x.dec});return new M.CanvasSink(x.v,o).canvasesAtTimestamps(gen(x,t0,x.dur));};
     var cl={width:W,height:H,fit:'cover',poolSize:2},iu=it(u,s,op),ia=mod&&it(ab,0,cl),ie=mod&&it(en,e,cl),qu=null,qa=null,qe=null;
     var peq=document.createElement('canvas');peq.width=144;peq.height=256;var pc2=peq.getContext('2d',{alpha:false});pc2.filter='blur(9px)';
     var pega=async function(I,ant){var r=await I.next();return r.done||!r.value?ant:r.value.canvas;};
@@ -90,10 +117,11 @@ async function montar(file,mod,prog,cx){
         else{dU();c.globalAlpha=1-p;dA();c.globalAlpha=1;}}
       else if(mod&&te>=0){if(te<xo){var q=te/xo;if(mod.k==='replay')faixa(c,W,H,dU,dE,q,img);else{dU();c.globalAlpha=q;dE();c.globalAlpha=1;}}else dE();}
       else dU();
-      await fv.add(t,1/FPS);
+      if(ia&&t>ab.dur){ia.return();ia=null;} /* libera o decodificador da abertura */
+      cx.etapa='gravar imagem '+W+'x'+H+' quadro '+n;await fv.add(t,1/FPS);cx.etapa='ler imagem '+W+'x'+H+' quadro '+(n+1);
       if(n%10===0){prog(n/N,'Montando o vídeo… '+Math.round(n/N*100)+'%');await new Promise(function(r){setTimeout(r);});}
     }
-    prog(1,'Finalizando…');await fa.add(mix);await alvo.finalize();
+    prog(1,'Finalizando…');cx.etapa='finalizar';await alvo.finalize();
     var r=new File([alvo.target.buffer],'britland-meu-video.mp4',{type:'video/mp4'});alvo=null;
     r.info={w:W,h:H,dur:T,video:vc,audio:ac};return r;
   }finally{if(alvo)try{await alvo.cancel();}catch(x){}[u,ab,en].forEach(function(x){if(x)x.fecha();});}
@@ -162,7 +190,9 @@ function card(sb,conta,posts,depois){
         if(!r){say('Montagem cancelada.');}
         else if(r.size>50e6)say('O vídeo ficou grande demais. Use um vídeo mais curto.');
         else{pronto=r;pronto.modelo=mod?mod.k:'sem';URL.revokeObjectURL(url);url=URL.createObjectURL(r);v.src=url;h.textContent='Assista ao resultado';rotulo('Okay, pode postar','ok');say('Pronto. Assista antes de postar.');if(esc==='var')try{localStorage.setItem('bl-mv',String((ult+1)%MOD.length));}catch(e){}v.scrollIntoView({block:'center',behavior:'smooth'});}
-      }catch(e){console.error('meu-video',e);say(e instanceof Aviso?e.message:'Não consegui montar este vídeo. Tente outro arquivo ou use o Chrome do computador.');}
+      }catch(e){console.error('meu-video',e);if(e instanceof Aviso)say(e.message);else{
+        var det=String(e&&e.message||e);if(window.BL_ERR)BL_ERR('VID',det+' ['+(mod?mod.k:'sem')+', '+(file.type||'?')+', '+Math.round(file.size/1e6)+' MB]');
+        say('Não consegui montar este vídeo. Tente outro arquivo ou use o Chrome do computador.');m.append(el('small',{style:'display:block;font-weight:400;margin-top:8px;overflow-wrap:anywhere'},'Detalhe: '+det.slice(0,240)));}}
       if(wl)wl.release().catch(function(){});pb.hidden=true;can.hidden=true;trava2(false);
     }
     var pub=null;
