@@ -182,7 +182,7 @@ async function build(phase: "thu" | "fri", dry = false, onlyTarget?: string) {
 }
 
 // ---------- leitura das respostas ----------
-const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const EN_DAY: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 // o aluno citou um dia ou horario diferente dos propostos (ou pediu para mudar)? Usado para NUNCA criar aula com horario errado.
 function mentionsChange(text: string, slots: any[], tz: string) {
@@ -329,8 +329,9 @@ async function summary(ws: string, round: number) {
   if (!pass || !user) return { head, mail: "sem SMTP" };
   try {
     const { SMTPClient } = await import("https://deno.land/x/denomailer@1.6.0/mod.ts");
-    const cl = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
-    await cl.send({ from: Deno.env.get("MAIL_FROM") || user, to: MAIL_TO, subject: "[Britland] " + head, content: head, html });
+    const subject = "[Britland] " + head;
+    const cl = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } }, client: { preprocessors: [okSubject(subject)] } });
+    await cl.send({ from: Deno.env.get("MAIL_FROM") || user, to: MAIL_TO, subject, content: head, html });
     await cl.close();
     return { head, mail: "ok" };
   } catch (e) { return { head, mail: String(e).slice(0, 200) }; }
@@ -438,6 +439,13 @@ async function mark(b: any) {
   return { ok: true };
 }
 
+// denomailer estraga assunto longo com acento (quebra a linha e perde letras): aqui ele sai do texto original, em palavras codificadas curtas (RFC 2047)
+const okSubject = (s: string) => (m: any) => {
+  const w: string[] = []; let b: number[] = [];
+  const flush = () => { if (b.length) w.push("=?utf-8?B?" + btoa(String.fromCharCode(...b)) + "?="); b = []; };
+  for (const c of s) { const e = [...new TextEncoder().encode(c)]; if (b.length + e.length > 42) flush(); b.push(...e); } flush();
+  m.subject = w.join("\r\n "); return m;
+};
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: H });
   const b = await req.json().catch(() => ({}));

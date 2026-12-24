@@ -3,6 +3,13 @@
 // Trava: no maximo 1 envio a cada 20 h (marca em listen_log), entao chamadas externas repetidas nao disparam e-mails.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+// denomailer estraga assunto longo com acento (quebra a linha e perde letras): aqui ele sai do texto original, em palavras codificadas curtas (RFC 2047)
+const okSubject = (s: string) => (m: any) => {
+  const w: string[] = []; let b: number[] = [];
+  const flush = () => { if (b.length) w.push("=?utf-8?B?" + btoa(String.fromCharCode(...b)) + "?="); b = []; };
+  for (const c of s) { const e = [...new TextEncoder().encode(c)]; if (b.length + e.length > 42) flush(); b.push(...e); } flush();
+  m.subject = w.join("\r\n "); return m;
+};
 const TO = ["britlandacademy@gmail.com", "pscenesp@gmail.com"];
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const BRT = (d: string) => new Date(new Date(d).getTime() - 3 * 3600e3).toISOString().slice(11, 16);
@@ -76,8 +83,9 @@ Deno.serve(async () => {
     const pass = (Deno.env.get("SMTP_PASS") || "").replace(/\s/g, ""), u = Deno.env.get("SMTP_USER");
     if (!pass || !u) throw new Error("sem SMTP");
     const { SMTPClient } = await import("https://deno.land/x/denomailer@1.6.0/mod.ts");
-    const cl = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: u, password: pass } } });
-    await cl.send({ from: Deno.env.get("MAIL_FROM") || u, to: TO, subject: `Britland: ${alerts.length ? "ATENÇÃO, fila parada. " : ""}${total} áudios gerados nas últimas 24 h`, content: "auto", html });
+    const subject = `Britland: ${alerts.length ? "ATENÇÃO, fila parada. " : ""}${total} áudios gerados nas últimas 24 h`;
+    const cl = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: u, password: pass } }, client: { preprocessors: [okSubject(subject)] } });
+    await cl.send({ from: Deno.env.get("MAIL_FROM") || u, to: TO, subject, content: "auto", html });
     await cl.close(); mailed = true;
     await db.from("listen_log").insert({ msg: { report: "true", total } });
   } catch (e) { err = String((e as Error).message || e).slice(0, 200); }

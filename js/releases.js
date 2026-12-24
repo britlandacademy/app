@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.20.3',d:['24 de dezembro','24 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.20.2',d:['23 de dezembro','23 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.20.1',d:['23 de dezembro','23 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'3.20.0',d:['23 de dezembro','23 de diciembre'],t:['Mapas com cara de cidade em maquete','Mapas como una ciudad en maqueta'],p:['No Game Mode, os mapas de Londres, Nova York e Irlanda ganharam prédios, relevo e sombras, e o trem agora é em 3D e espera por você na sua estação. Em celulares mais simples, o mapa continua como antes, para ficar leve.','En Game Mode, los mapas de Londres, Nueva York e Irlanda ahora tienen edificios, relieve y sombras, y el tren es en 3D y te espera en tu estación. En los móviles más sencillos, el mapa sigue como antes, para que sea ligero.'],c:'en'},
