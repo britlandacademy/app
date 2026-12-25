@@ -17,10 +17,10 @@ function css(){if(D.getElementById('cc-css'))return;var s=el('style');s.id='cc-c
 '.cc.cc-in{border:0;background:none;padding:0;gap:8px}.cc-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cc-sel select,.cc-sel input{min-height:32px;border-radius:99px;padding:0 12px;border:1px solid var(--line);background:var(--surface,#fff)}'+
 '.cc-sumt{font:700 1.05rem Georgia,serif}.cc-sums{font-size:.85rem;color:var(--muted)}.cc-sums.pl{font-style:italic}.cc-sumg{font-size:.78rem;font-weight:700;color:var(--warn)}'+
 '.cc-ed{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:8px}.cc-ed[hidden]{display:none}.cc input.cc-plan{font-style:italic;color:var(--muted);font-weight:400}.cc-pt{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--warn-bg,#f3ead0);color:var(--warn);font-size:.66rem;font-weight:800;letter-spacing:.04em;font-style:normal}'+
-'.cc-edit{display:inline-flex;gap:5px;align-items:center;min-height:26px;padding:0 11px;border-radius:99px;border:2px solid var(--navy,#0b1733);background:var(--surface,#fff);color:var(--navy,#0b1733);font:inherit;font-weight:700;font-size:.74rem;cursor:pointer}.cc-edit svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
-'.cc .cc-seg button.act{display:inline-flex;gap:6px;align-items:center;border-color:var(--navy,#0b1733);color:var(--navy,#0b1733);margin-left:2px}.cc .cc-seg button.act svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
+'.cc-edit{display:inline-flex;gap:5px;align-items:center;min-height:26px;padding:0 11px;border-radius:99px;border:2px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;font-weight:700;font-size:.74rem;cursor:pointer}.cc-edit svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
+'.cc .cc-seg button.act{display:inline-flex;gap:6px;align-items:center;border-color:var(--line);color:var(--ink);margin-left:2px}.cc .cc-seg button.act svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
 '.cc .cc-seg button.act[hidden]{display:none}.cc label.cc-ck{display:inline-flex;gap:8px;align-items:center;font-size:.86rem;color:var(--ink);font-weight:600}.cc label.cc-ck input{min-height:0;width:18px;height:18px;padding:0;margin:0}'+
-'.cc-mt{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:.92rem;line-height:1.4;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--ink);box-sizing:border-box}.cc-lg{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.8rem}.cc-lg button{min-height:30px;padding:0 14px;border-radius:99px;border:2px solid var(--navy,#0b1733);background:transparent;color:var(--navy,#0b1733);font:inherit;font-weight:700;cursor:pointer}.cc-lg button.on{background:var(--navy,#0b1733);color:#fff}.cc-hn{margin:8px 0 0;font-size:.8rem;opacity:.85}';
+'.cc-mt{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:.92rem;line-height:1.4;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--ink);box-sizing:border-box}.cc-lg{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.8rem}.cc-lg button{min-height:30px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.cc-lg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.cc-hn{margin:8px 0 0;font-size:.8rem;opacity:.85}';
 D.head.appendChild(s);}
 function prow(stage,n){var PP=ES?W.BL_PLANS_ES:W.BL_PLANS,P=PP&&PP[String(stage)];return (P&&P.rows&&P.rows[n-1])||null;}
 function plan(stage,n){var r=prow(stage,n);return r?r.c:'';}
@@ -34,7 +34,7 @@ function dGet(k){try{return JSON.parse(localStorage.getItem(DK+k)||'null');}catc
 function dSet(k,v){try{if(v)localStorage.setItem(DK+k,JSON.stringify(v));else localStorage.removeItem(DK+k);}catch(e){}}
 (function(){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(DK)!==0)return;var d=dGet(k.slice(DK.length));if(!d||Date.now()-(d.at||0)>14*864e5)localStorage.removeItem(k);});}catch(e){}})();
 /* edicao aberta: o painel nao redesenha o card e o app nao recarrega sozinho (js/pwa.js) */
-W.BL_BUSY=function(){return !!D.querySelector('.cc-ed:not([hidden])');};
+W.BL_BUSY=function(){return !!D.querySelector('.cc-ed:not([hidden]),.vz-on');};
 function fn1(n){return String(n||'').trim().split(/\s+/)[0];}
 function wdm(iso,tz,lang){var d=new Date(iso),z=tz||SP,wd=new Intl.DateTimeFormat(lang==='en'?'en-GB':'pt-BR',{weekday:'short',timeZone:z}).format(d).replace(/\./g,''),dm=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',timeZone:z}).format(d);return wd+' '+dm;}
 function hmf(iso,tz){return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tz||SP}).format(new Date(iso));}
@@ -154,14 +154,17 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
     var act=el('div','cc-act'),later=el('button','cc-b','Depois'),go=el('button','cc-b go','Salvar aula'),st=el('span','cc-m');later.type=go.type='button';
     later.onclick=function(){box.style.display='none';};
     /* Faltou/Remarcada: nada do que veio do plano e gravado; "Aula incompleta" tambem nao grava par./palavra se ainda sao os do plano */
-    function gv(i,s){return s==='given'?(i.value.trim()||null):null;}
-    function gvp(i,s){return s==='given'&&!(xc.ins&&xc.ins.checked&&i.dataset.plan)?(i.value.trim()||null):null;}
+    /* conversacao: o que ainda e do plano nao foi dado, entao nao conta como avanco */
+    function cvp(i){return !!(xc.conv&&xc.conv.checked&&i.dataset.plan);}
+    function gv(i,s){return s==='given'&&!cvp(i)?(i.value.trim()||null):null;}
+    function gvp(i,s){return s==='given'&&!cvp(i)&&!(xc.ins&&xc.ins.checked&&i.dataset.plan)?(i.value.trim()||null):null;}
     var CRN='Remarcada no Fechar a aula';
     function syncCredit(){if(group)return 0;
       return Promise.resolve(sb.from('class_credits').select('id,made_up_at,note').eq('user_id',u0).eq('event_id',key)).then(function(r){var ex=(r&&r.data)||[];
         if(status==='rescheduled'){if(ex.length)return 0;return Promise.resolve(sb.from('class_credits').insert({user_id:u0,event_id:key,title:(x.ev&&x.ev.title)||'Aula',class_at:x.ev.start_at,note:CRN})).then(function(q){if(q&&q.error)throw q.error;});}
         var del=ex.filter(function(c){return !c.made_up_at&&c.note===CRN;}).map(function(c){return c.id;});
         return del.length?Promise.resolve(sb.from('class_credits').delete().in('id',del)).then(function(q){if(q&&q.error)throw q.error;}):0;});}
+    var voz=null;/* js/closevoice.js: fechar a aula falando */
     var saveApp=function(cb){
       var n=+nIn.value,stg=+stSel.value,now=new Date().toISOString();if(!n){note('Informe o número da aula.','Falta o número');return;}
       var rows=[],att=[],prog=[];
@@ -178,7 +181,7 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
           var lnum=parseInt(r.lesson,10);/* plan_progress.lesson é número: texto como "TM" fica só no histórico (class_log) */
           var row={user_id:r.user_id,stage:stg,lesson:r.status==='given'&&lnum>0?lnum:old.lesson||null,class_number:r.status==='given'?n:old.class_number||null,last_word:r.status==='given'&&r.last_word?r.last_word:old.last_word||null,data:d,updated_at:now};
           x.prog[r.user_id]=row;return P(sb.from('plan_progress').upsert(row,{onConflict:'user_id'}));}));
-      }).then(function(){go.disabled=false;st.textContent='';saved=true;dSet(key,null);drafted=false;base=state();refreshSum();box.firstChild.textContent='Fechar a aula · salva ✓';try{document.dispatchEvent(new CustomEvent('bl-class-closed'));}catch(e){}if(cb)cb();else note('Aula '+n+' salva no app ✓','Aula salva',3000);},function(e){go.disabled=false;st.textContent='';note('Não foi possível salvar ('+((e&&e.message)||'erro')+').\n\nToque em Salvar aula para tentar de novo.','Não salvou');});};
+      }).then(function(){go.disabled=false;st.textContent='';saved=true;dSet(key,null);drafted=false;base=state();refreshSum();box.firstChild.textContent='Fechar a aula · salva ✓';if(voz&&voz.aoSalvar)voz.aoSalvar();try{document.dispatchEvent(new CustomEvent('bl-class-closed'));}catch(e){}if(cb)cb();else note('Aula '+n+' salva no app ✓','Aula salva',3000);},function(e){go.disabled=false;st.textContent='';note('Não foi possível salvar ('+((e&&e.message)||'erro')+').\n\nToque em Salvar aula para tentar de novo.','Não salvou');});};
     function ymd(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date(x.ev.start_at));}
     function pushSheet(keep){
       var n=+nIn.value,fn=function(u){return scol[u]||String(x.name(u)).trim().split(/\s+/)[0];},a={},late={},nsAll=true,ct=ctOf(),isMock=/MOCK\s*EXAM/i.test(ct),isRev=!isMock&&!/OFFICIAL.*EXAM/i.test(ct)&&/FULL\s*REVISION|REVIS/i.test(ct);
@@ -258,6 +261,51 @@ function render(host,x){ES=x.course?x.course==='es':ES0;SN=ES?6:12;SL=ES?'Etapa 
       refreshSum();};
     (x.slot?[box,x.slot].concat(x.btnHost?[x.btnHost]:[]):[box]).forEach(function(h){['input','change','click'].forEach(function(t){h.addEventListener(t,function(){keep();});});});
     paint();refreshSum();
+    if(W.BL_VOZ)try{voz=vozApi();W.BL_VOZ.mount(voz);}catch(e){}
+    /* ponte com js/closevoice.js: a fala escreve nos mesmos campos, com o mesmo rascunho e o mesmo Salvar aula */
+    function vozApi(){
+      var F={lic:iL,par:iP,pal:iW,lei:iR,dit:iD,ver:iC},TK={lei:1,dit:1,ver:1};
+      function poe(k,v,manual){var i=F[k];i.value=v;unPl(i);if(TK[k])i.dataset.t=1;if(k==='par'){if(manual)i.dataset.manual=1;else delete i.dataset.manual;}if(k==='pal'&&manual)delete iP.dataset.manual;if(manual&&k==='pal')F.pal._m=1;keep();}
+      function lista(cb){if(ES)return cb(null);loadIdx(function(X){cb(X&&X[edSel.value]&&X[edSel.value][String(stSel.value)]||null);});}
+      /* paragrafo da palavra no indice do livro; entre varios, o mais perto do plano */
+      function par(w,cb){var v=nrm(w);if(!v)return cb(null);lista(function(m){if(!m)return cb(null);var c=m[v];if(!c){var k=Object.keys(m).filter(function(z){return z.indexOf(v)===0||(' '+z).indexOf(' '+v)>=0;});if(k.length===1)c=m[k[0]];}
+        if(!c||!c.length)return cb(null);var tg=+((x.plan||{}).par)||+iP.value||0;cb(c.slice().sort(function(a,b){return Math.abs(a-tg)-Math.abs(b-tg);})[0]);});}
+      function sit(){return group?'given':status;}
+      return {sb:sb,grupo:group,antes:box.firstChild,detalhe:det,campos:F,poe:poe,situacao:sit,
+        titulo:function(){return 'Aula nº '+nIn.value+' · '+SL+stSel.value;},
+        quem:function(){return group?'da turma':'de '+fn1(x.name(u0));},
+        nota:function(v){if(v===undefined)return ta.value;ta.value=v;if(v)det.open=true;keep();return v;},
+        contexto:function(){return new Promise(function(ok){lista(function(m){var a=+((x.plan||{}).par)||+iP.value||0,L=[];if(m&&a)Object.keys(m).forEach(function(w){var d=Math.min.apply(null,m[w].map(function(p){return Math.abs(p-a+4);}));if(d<=10)L.push([d,w]);});L.sort(function(p,q){return p[0]-q[0];});
+          ok({curso:ES?'es':'en',nomes:uids.map(function(u){return fn1(x.name(u));}),plano:ctOf(),palavras:L.slice(0,220).map(function(p){return p[1];})});});});},
+        estado:function(){var s=state();s.ab=JSON.stringify(absent);return s;},
+        volta:function(s){stSel.value=s.st;edSel.value=s.ed;nIn.value=s.n;status=s.s;absent=JSON.parse(s.ab);ta.value=s.note;thm.value=s.th;var on=(s.ck||'').split(',');Object.keys(xc).forEach(function(k){xc[k].checked=on.indexOf(k)>=0;});if(xc.conv)xc.conv.onchange();
+          FL.forEach(function(i,k){var v=s.f[k];i.value=v[0];if(v[1])mkPl(i,v[0]||'x');else unPl(i);if(v[2])i.dataset.t=1;else delete i.dataset.t;if(v[3])i.dataset.manual=1;else delete i.dataset.manual;});paint();keep();},
+        /* palavra corrigida a mao na conferencia: procura o paragrafo de novo */
+        acha:function(cb){if(!F.pal._m)return cb();F.pal._m=0;par(iW.value,function(p){if(p!=null)poe('par',String(p),false);cb();});},
+        aplica:function(r){return new Promise(function(ok){
+          var inf={novo:{},resumo:'',aviso:''},res=[],pl=x.plan||{},fimPl=(pl.n==null||+nIn.value===+pl.n)?+pl.par||0:0,av=[];
+          if(group){var fal=(r.ausentes||[]).map(nrm),ach=[];uids.forEach(function(u){var f=nrm(fn1(x.name(u)));if(fal.some(function(n){return n===f||n.split(' ')[0]===f;})){absent[u]=1;ach.push(f);}});
+            var ab=uids.filter(isAbs);if(ab.length)res.push('Faltou: '+ab.map(x.name).join(', ')+'.');(r.ausentes||[]).forEach(function(n){if(ach.indexOf(nrm(n).split(' ')[0])<0)av.push('Não achei "'+n+'" nesta turma. Marque a falta no card.');});}
+          else if(r.situacao==='faltou'){status='missed';res.push('Aula marcada como Faltou.');}
+          else if(r.situacao==='remarcada'){status='rescheduled';res.push('Aula marcada como Remarcada.');}
+          else if(r.situacao==='dada')status='given';
+          var nt=[r.erros,r.lembrar].filter(Boolean).join('\n');if(nt){ta.value=ta.value.trim()?ta.value.trim()+'\n'+nt:nt;det.open=true;inf.novo.nota=1;}
+          function fim(){paint();keep();inf.resumo=res.join(' ');inf.aviso=av.join(' ');ok(inf);}
+          if(sit()!=='given')return fim();
+          if(r.conversacao&&xc.conv){xc.conv.checked=true;xc.conv.onchange();if(r.tema)thm.value=r.tema;Object.keys(F).forEach(function(k){if(F[k].dataset.plan)poe(k,'');});res.push('Aula de conversação'+(r.tema?': '+r.tema:'')+'.');}
+          else if(r.conversacao)av.push('Esta aula não tem planilha ligada: registre a conversação na anotação.');
+          if(r.licao){poe('lic',r.licao);inf.novo.lic=1;}
+          [['lei',r.leitura,'read'],['dit',r.ditado,'dict'],['ver',r.verificacao,'lc']].forEach(function(t){var k=t[0],q=t[1]||{};
+            if(q.estado==='nao_feita'){poe(k,'');inf.novo[k]=1;}
+            else if(q.estado==='feita'){var n=q.numero||F[k].value;if(n){poe(k,n);inf.novo[k]=1;}else av.push({lei:'Qual foi o número da leitura?',dit:'Qual foi o número do ditado?',ver:'Qual foi o número da verificação?'}[k]);}});
+          function atraso(){var p=+iP.value||0;if(xc.ins&&!r.conversacao&&(r.nao_terminou||(inf.novo.par&&fimPl&&p&&p<fimPl))){xc.ins.checked=true;res.push('Marquei "Não deu tempo de terminar": entra uma linha nova na planilha.');}
+            if(inf.novo.par&&fimPl&&p&&p<fimPl){inf.falta=fimPl;inf.proxima=function(){var q=+iP.value||0;return !q?'Falta o parágrafo.':q<fimPl?'Revisão do par. '+Math.max(1,q-10)+' ao '+q+' e continua do '+(q+1)+'.':'Segue o plano.';};}fim();}
+          if(!r.ultima_palavra&&!r.paragrafo){return atraso();}
+          if(r.ultima_palavra){poe('pal',r.ultima_palavra);inf.novo.pal=1;}
+          if(r.paragrafo){poe('par',r.paragrafo);iP.dataset.manual=1;inf.novo.par=1;
+            if(!r.ultima_palavra&&iW.dataset.plan){poe('pal','');inf.novo.pal=1;av.push('Você disse só o parágrafo. Qual foi a última palavra?');}return atraso();}
+          par(r.ultima_palavra,function(p){inf.novo.par=1;if(p!=null)poe('par',String(p),false);else{poe('par','');av.push(ES?'Digite o parágrafo de "'+r.ultima_palavra+'".':'Não achei "'+r.ultima_palavra+'" no índice do Estágio '+stSel.value+'. Confira a palavra ou digite o parágrafo.');}atraso();});});},
+        salva:function(){go.onclick();}};}
   });
 }
 W.BL_CLOSE={render:render};

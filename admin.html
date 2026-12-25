@@ -432,8 +432,8 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="espanol/js/plans-es.js" charset="utf-8"></script>
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
-<script src="js/agenda.js" charset="utf-8"></script>
-<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script><script src="js/trial.js" charset="utf-8"></script>
+<script src="js/dayoff.js" charset="utf-8"></script><script src="js/agenda.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closevoice.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script><script src="js/trial.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
   Gate.sb=BL_UNIFY.wrap(Gate.sb);
@@ -2655,7 +2655,7 @@ function renderNext0(force){const b=$('tpNext');if(!b)return;if(!NEXT&&!PEND.len
   if(PEND.length&&NSEL==='n'&&!b.dataset.ncUser)NSEL='p0';
   if(NSEL!=='n'&&!PEND[+NSEL.slice(1)])NSEL=PEND.length?'p0':'n';
   const sel=NSEL,ev=sel==='n'?NEXT:PEND[+sel.slice(1)];if(!ev){b.hidden=true;return;}
-  const evk=ev.id+'|'+ev.start_at;if(b.dataset.ncEv===evk&&b.querySelector('.cc-ed:not([hidden])'))return; /* esta editando esta aula: nao redesenha por cima */
+  const evk=ev.id+'|'+ev.start_at;if(b.dataset.ncEv===evk&&b.querySelector('.cc-ed:not([hidden]),.vz-on'))return; /* esta editando esta aula: nao redesenha por cima */
   const k=sel+'|'+ev.id+'|'+ev.start_at+'|'+PEND.length;
   if(!force&&b.dataset.ncKey===k&&Date.now()-(+b.dataset.ncAt||0)<60000)return;
   b.dataset.ncKey=k;b.dataset.ncEv=evk;b.dataset.ncAt=String(Date.now());b.textContent='';

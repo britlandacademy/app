@@ -71,9 +71,10 @@ function loadData(sb,ev,deps){
       sb.from('class_credits').select('user_id').in('user_id',u).is('made_up_at',null).or('use_until.is.null,use_until.gte.'+new Date().toISOString().slice(0,10)),
       sb.from('exam_release').select('user_id,released_at').in('user_id',u).gte('released_at',new Date(Date.now()-14*864e5).toISOString()),
       sb.from('certificates').select('user_id,completed_on').in('user_id',u).gte('completed_on',new Date(Date.now()-7*864e5).toISOString().slice(0,10)),
-      sb.from('availability_blocks').select('day').gte('day',new Date().toISOString().slice(0,10)).lte('day',new Date(Date.now()+10*864e5).toISOString().slice(0,10)).order('day')
+      sb.from('availability_blocks').select('day').gte('day',new Date().toISOString().slice(0,10)).lte('day',new Date(Date.now()+10*864e5).toISOString().slice(0,10)).order('day'),
+      sb.from('class_log').select('user_id,class_start,note').in('user_id',u).lt('class_start',ev.start_at).not('note','is',null).order('class_start',{ascending:false}).limit(20)
     ].map(function(q){return Promise.resolve(q).then(function(x){return x&&!x.error?x.data||[]:[];},function(){return [];});})).then(function(a){
-      a[0].forEach(function(x){out.prog[x.user_id]=x;});a[1].forEach(function(x){out.links[x.user_id]=x;});out.errs=a[2];
+      a[0].forEach(function(x){out.prog[x.user_id]=x;});out.notes=(a[13]||[]).filter(function(x){return String(x.note||'').trim()&&x.note!=='Aula experimental'&&new Date(ev.start_at)-new Date(x.class_start)<45*864e5;});a[1].forEach(function(x){out.links[x.user_id]=x;});out.errs=a[2];
       a[3].forEach(function(x){out.att[x.user_id]=x;});a[4].forEach(function(x){if(!out.prev[x.user_id])out.prev[x.user_id]=x.start_at;});
       var c={};a[5].forEach(function(x){c[x.key]=x.value;});out.cfg=c;out.inv={};out.nseen={};a[6].forEach(function(x){if(/:n:/.test(x.vkey))out.nseen[x.vkey.split(':n:')[1]]=new Date(x.updated_at).getTime();else out.inv[x.vkey]=x.idx;});out.cmap={};a[9].forEach(function(x){out.cmap[x.user_id]=(out.cmap[x.user_id]||0)+1;});out.exN=a[10].length;out.certN=a[11].length;out.hol=a[12].map(function(x){return String(x.day).slice(8,10)+'/'+String(x.day).slice(5,7);});out.sentRev=(a[7].filter(function(x){return x.kind==='rev';})[0])||null;out.futN=a[8].length;var cm={};a[9].forEach(function(x){cm[x.user_id]=(cm[x.user_id]||0)+1;});out.crN=Math.max.apply(null,[0].concat(Object.keys(cm).map(function(k){return cm[k];})));var c28=Date.now()-28*864e5;out.pastN=a[4].filter(function(x){return x.user_id===u[0]&&new Date(x.start_at).getTime()>c28;}).length;return out;});
   });
@@ -241,6 +242,9 @@ function render(box,ev,deps,opts){opts=opts||{};
     var lw=cp.lastWord||(first&&first.last_word),pn=cp.paragraph||cp.lastNewWord,op=[];
     if(cp.classNumber)op.push('Aula nº '+cp.classNumber);if(cp.lesson)op.push('Lição '+cp.lesson);if(pn)op.push('par. '+pn);if(lw)op.push('última palavra: '+lw);
     add(ow,op.length?el('div','nc-ov2',op.join(' \u00B7 ')):el('div','nc-m','Sem leitura da planilha ainda'));b1.appendChild(ow);
+    /* anotacao da aula mais recente (so o professor ve): o que o aluno errou e o que vale lembrar */
+    (function(){var L=d.notes||[];if(!L.length)return;var t=L[0].class_start,seen={},nb=el('div','nc-ow');add(nb,el('div','nc-k','Anotação de '+new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:TZ}).format(new Date(t))));
+      L.forEach(function(x){if(x.class_start!==t||seen[x.note])return;seen[x.note]=1;var n=el('div','nc-ov2',x.note);n.style.whiteSpace='pre-line';n.style.overflowWrap='anywhere';nb.appendChild(n);});b1.appendChild(nb);})();
     /* registro da aula: grava na planilha (Apps Script via sheet-push) */
     (function(){var sh=ln&&ln.sheet_name;if(!sh||!nx||!nx.classNumber||opts.past||window.BL_CLOSE)return;
       var ct=String(nx.contents||''),isExam=/OFFICIAL.*EXAM/i.test(ct),isMock=/MOCK\s*EXAM/i.test(ct),isRev=!isExam&&!isMock&&/FULL\s*REVISION|REVIS/i.test(ct);
