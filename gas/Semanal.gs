@@ -47,6 +47,15 @@ function semanal() {
         g.setTrashed(true);
       } catch (e) { Logger.log(e); }
     }
+    // 2b) mensagens que nao devem mais sair ("Ja avisei" ou aula que ja passou): saem da pasta antes de o computador pegar
+    try {
+      var rr = UrlFetchApp.fetch(WFN.replace('weekly-confirm', 'wa-recolher'), { method: 'post', contentType: 'application/json', headers: { 'x-invite-key': _wprop('WEEKLY_KEY') || _wprop('INVITE_KEY') }, payload: JSON.stringify({ action: 'lista' }), muteHttpExceptions: true });
+      (rr.getResponseCode() === 200 ? JSON.parse(rr.getContentText()).keys || [] : []).forEach(function (k) {
+        var fs = _wpasta('pendentes').getFilesByName(_wnome(k)), achou = false;
+        while (fs.hasNext()) { fs.next().setTrashed(true); achou = true; }
+        if (achou) UrlFetchApp.fetch(WFN.replace('weekly-confirm', 'wa-recolher'), { method: 'post', contentType: 'application/json', headers: { 'x-invite-key': _wprop('WEEKLY_KEY') || _wprop('INVITE_KEY') }, payload: JSON.stringify({ action: 'feito', key: k }), muteHttpExceptions: true });
+      });
+    } catch (e) { Logger.log(e); }
     // 3) o que fazer agora
     var r = _wapi({ action: 'tick' }), pend = _wpasta('pendentes'), ler = _wpasta('ler');
     (r.send || []).forEach(function (x) { pend.createFile(_wnome(x.key), JSON.stringify({ key: x.key, group: x.group, text: x.text }), 'application/json'); });
