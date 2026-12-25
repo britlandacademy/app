@@ -892,7 +892,7 @@ function mount(c,o){
         var destLen=lens[ci];
         if(hasAdv){
           runGlide(lens[prev-1],destLen,Math.min(4200,1500+(cur-prev)*500),true,true);
-          leoMap('c',Math.min(4200,1500+(cur-prev)*500)+1000);
+          leoMap(lineDone()?'g':'c',Math.min(4200,1500+(cur-prev)*500)+1000);
         }else if(qk&&!reduced()){
           runGlide(lens[Math.max(0,ci-2)],destLen,Math.min(1100,450+Math.min(ci,4)*120),false,!!cur);
         }else if(!reduced()&&ci>0){
@@ -908,6 +908,11 @@ function mount(c,o){
     if(!hasAdv)leoMap('ab',3200);
     onWel(startTrain);onWel(revMsg);onWel(ltMsg);
   }
+  /* the train has just left a Stage with every lesson done: Leo congratulates once per Stage and activity */
+  function lineDone(){try{
+    var x=cur-2,l;while(x>=0&&SEQ[x].t!=='L')x--;l=x>=0?SEQ[x].l:0;var st=(o.stages||[]).filter(function(r){return l>=r[0]&&l<=r[1];})[0];if(!st)return false;
+    for(var i=st[0];i<=st[1];i++)if(i>max||!A.done(i))return false;
+    var k='bl-leo-line-'+(ES?'es-':'')+(A.key||'')+'-'+st[0];if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch(e){return false;}}
   function leoMap(k,ms){setTimeout(function(){try{if(D.getElementById('bl-fx')){leoMap(k,700);return;}if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
   function medals(){
     var s=streak,doneAll=o.stages&&o.stages[0]?(function(){for(var l=o.stages[0][0];l<=Math.min(o.stages[0][1],max);l++)if(!A.done(l)||l>upto)return false;return true;})():false;
@@ -1017,7 +1022,7 @@ function mount(c,o){
   root.append(top,vw,signEl,toastEl,bar);
   view();
   /* streak numbers (days in a row) */
-  try{if(W.Gate&&Gate.sb)(Gate.once?Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}):Gate.sb.rpc('my_streak')).then(function(r){var s=r&&r.data;if(!s)return;streak={cur:s.cur||0,best:s.best||s.longest||0,last:s.last||''};D.getElementById('mt-fl').textContent='🔥 '+streak.cur;if(tab!=='home')view();}).catch(function(){});}catch(e){}
+  try{if(W.Gate&&Gate.sb)(Gate.once?Gate.once('my_streak',function(){return Gate.sb.rpc('my_streak');}):Gate.sb.rpc('my_streak')).then(function(r){var s=r&&r.data;if(!s)return;streak={cur:s.cur||0,best:s.best||s.longest||0,last:s.last||''};try{var ld=new Date(),sd=String(streak.last).slice(0,10).split('-');if(+sd[0]===ld.getFullYear()&&+sd[1]===ld.getMonth()+1&&+sd[2]===ld.getDate())localStorage.setItem('bl-leo-sk'+(ES?'-es':''),streak.cur+'|'+ld.getFullYear()+'-'+(ld.getMonth()+1)+'-'+ld.getDate());}catch(e){}D.getElementById('mt-fl').textContent='🔥 '+streak.cur;if(tab!=='home')view();}).catch(function(){});}catch(e){}
 
   /* ----- metro transition: arriving at (Game Mode on) and leaving (Game Mode off) the platform ----- */
   function fxStation(){var ks=[],i,sq;for(i=0;i<Math.min(Math.max(openN,1),N);i++){sq=SEQ[i];if(sq.t==='L')ks.push(stn(sq.l-1));}return ks.length?ks[Math.floor(Math.random()*ks.length)]:C.welcome;}

@@ -1206,7 +1206,7 @@ function startTour(force){
   function $(s){return document.querySelector(s);}
   function vis(e){return e&&e.getClientRects().length>0;}
   var S=[];
-  S.push({h:'Hi! I am Leo',p:['I am Britland’s mascot and I will show you the app in 1 minute. Tap Next to start.']});
+  S.push({h:'Hi! I am Leo',p:['I am the Britland Academy mascot and I will show you the app in 1 minute. Tap Next to start.']});
   S.push({h:'Your study streak',p:['Studied today? The Lion lights up and your streak goes up. The more days in a row, the better.','Try it: tap the button below.'],sel:['#streak'],lion:1});
   S.push({h:'7 days in a row: the golden Lion',p:['After a full week the Lion turns gold, glows and roars to celebrate. Then come more weeks, the month and the year.','You have 1 freeze per week, so a missed day does not break your streak.'],sel:['#streak'],lion:7});
   S.push({h:'Class ranking',p:['See who is studying every day. Tap “Class ranking” to open the list. Your name appears highlighted.'],sel:['#streak .sk-r','#streak']});

@@ -93,17 +93,32 @@
     /* spoken phrases: [en, pt, es]. Leo speaks the language of the course (English, or Spanish in espanol/); the balloon shows that phrase and, smaller, the translation.
        The audio is js/sfx/leo/<en|es>/<key>-<n>.mp3 (n from 1; streak with a number is streak-n5 ... n30): when a phrase changes, its audio must be recorded again. */
     var SP={
-      hello:[["Let's practise together!",'Vamos praticar juntos?','¿Practicamos juntos?'],["Let's go!",'Vamos lá!','¡Vamos!'],['Here we go!','Mãos à obra!','¡Manos a la obra!']],
-      ok:[['Nice one!','Mandou bem!','¡Muy bien!'],['Well done!','Isso aí!','¡Eso es!'],['Perfect!','Perfeito!','¡Perfecto!'],['Keep it up!','Continue assim!','¡Sigue así!'],["You're brilliant!",'Você está arrasando!','¡Lo estás haciendo genial!']],
+      hello:[["Let's practise together!",'Vamos praticar juntos?','¿Practicamos juntos?'],["Let's go!",'Vamos lá!','¡Vamos!'],['Here we go!','Mãos à obra!','¡Manos a la obra!'],["Good to see you at Britland Academy!","Que bom te ver na Britland Academy!","¡Qué bueno verte en Britland Academy!"]],
+      ok:[['Nice one!','Mandou bem!','¡Muy bien!'],['Well done!','Isso aí!','¡Eso es!'],['Perfect!','Perfeito!','¡Perfecto!'],['Keep it up!','Continue assim!','¡Sigue así!'],["You're brilliant!",'Você está arrasando!','¡Lo estás haciendo genial!'],["Spot on!","Na mosca!","¡Exacto!"],["Brilliant!","Brilhante!","¡Genial!"],["Lovely job!","Que capricho!","¡Qué bien hecho!"],["Now you're talking!","Agora sim!","¡Así se habla!"],["That's the one!","É essa mesma!","¡Esa es!"]],
       streak:[['Amazing streak!','Que sequência incrível!','¡Estás imparable!']],
       streakn:[['{n} in a row, on fire!','{n} seguidas, que sequência!','¡{n} seguidas, qué racha!']],
-      bad:[['Almost, try again.','Quase lá, tente de novo.','¡Casi! Inténtalo otra vez.'],["Mistakes are part of learning, you've got this!",'Errar faz parte, você consegue!','Equivocarse es parte de aprender, ¡tú puedes!'],["Don't give up, let's go!",'Não desanime, vamos lá!','¡No te desanimes, vamos!']],
-      done:[['Great job, see you at the next station!','Ótimo trabalho, até a próxima estação!','¡Buen trabajo, hasta la próxima estación!'],['Congratulations, keep it up!','Parabéns, continue assim!','¡Felicidades, sigue así!']],
+      bad:[['Almost, try again.','Quase lá, tente de novo.','¡Casi! Inténtalo otra vez.'],["Mistakes are part of learning, you've got this!",'Errar faz parte, você consegue!','Equivocarse es parte de aprender, ¡tú puedes!'],["Don't give up, let's go!",'Não desanime, vamos lá!','¡No te desanimes, vamos!'],["So close!","Foi por pouco!","¡Por poco!"],["No worries, have another go!","Sem problema, tente outra vez!","¡No pasa nada, inténtalo otra vez!"],["Good try, let's see it again!","Boa tentativa, vamos ver de novo!","¡Buen intento, vamos a verlo otra vez!"]],
+      done:[['Great job, see you at the next station!','Ótimo trabalho, até a próxima estação!','¡Buen trabajo, hasta la próxima estación!'],['Congratulations, keep it up!','Parabéns, continue assim!','¡Felicidades, sigue así!'],["What a journey!","Que viagem!","¡Menudo viaje!"],["You've earned a cup of tea!","Você merece uma xícara de chá!","¡Te has ganado una taza de té!"]],
       retry:[["Let's review together, you can do it!",'Vamos revisar juntos, você consegue!','¿Repasamos juntos? ¡Tú puedes!']],
       idle:[["Still there? I'm waiting for you!",'Ainda aí? Estou te esperando!','¿Sigues ahí? ¡Te estoy esperando!']],
-      ask:[['Ready for a lesson today?','Hoje tem lição?','¿Hoy hay lección?'],['How about a lesson?','Que tal uma lição?','¿Y si hacemos una lección?']],
+      ask:[['Ready for a lesson today?','Hoje tem lição?','¿Hoy hay lección?'],['How about a lesson?','Que tal uma lição?','¿Y si hacemos una lección?'],["Next stop: another lesson!","Próxima parada: outra lição!","¡Próxima parada: otra lección!"]],
       stn:[["Station complete, you're doing great!",'Estação concluída, você está indo muito bem!','¡Estación completada, lo estás haciendo muy bien!']],
-      over:[['Have a little rest and try again.','Descanse um pouco e tente de novo.','Descansa un poco y vuelve a intentarlo.']]};
+      over:[['Have a little rest and try again.','Descanse um pouco e tente de novo.','Descansa un poco y vuelve a intentarlo.']],
+      again:[["See? You did it!","Viu? Você conseguiu!","¿Ves? ¡Lo lograste!"]],
+      last:[["Last one, you can do it!","Última, você consegue!","¡La última, tú puedes!"]],
+      full:[["Full marks! Incredible!","Nota máxima! Incrível!","¡Nota máxima! ¡Increíble!"]],
+      level:[["Level up! Look at you!","Subiu de nível! Olha só você!","¡Subiste de nivel! ¡Mírate!"]],
+      line:[["You've finished every station! I'm so proud of you!","Você completou todas as estações! Que orgulho de você!","¡Completaste todas las estaciones! ¡Qué orgullo!"]],
+      back:[["I missed you! Ready to play?","Senti sua falta! Vamos jogar?","¡Te echaba de menos! ¿Jugamos?"]],
+      day7:[["Seven days in a row! You're a star!","Sete dias seguidos! Você é uma estrela!","¡Siete días seguidos! ¡Eres una estrella!"]],
+      day14:[["Two weeks in a row! Incredible!","Duas semanas seguidas! Incrível!","¡Dos semanas seguidas! ¡Increíble!"]],
+      day30:[["Thirty days in a row! You're a legend!","Trinta dias seguidos! Você é uma lenda!","¡Treinta días seguidos! ¡Eres una leyenda!"]],
+      tickle:[["Hey, that tickles!","Ei, isso faz cócegas!","¡Oye, que me haces cosquillas!"]],
+      morn:[["Good morning, early bird!","Bom dia! Madrugou, hein?","¡Buenos días, cuánto madrugas!"]],
+      night:[["Still studying? Well done, night owl!","Ainda estudando? Muito bem, coruja!","¿Todavía estudiando? ¡Qué constancia!"]],
+      bday:[["Happy birthday from all of us at Britland Academy!","Feliz aniversário de todos nós da Britland Academy!","¡Feliz cumpleaños de parte de Britland Academy!"]],
+      xmas:[["Merry Christmas!","Feliz Natal!","¡Feliz Navidad!"]],
+      ny:[["Happy New Year!","Feliz Ano-Novo!","¡Feliz Año Nuevo!"]]};
     var BTN=[['Start','Começar','Empezar']];
     var ES=/\/espanol\//.test(W.location.pathname||'');function nm(f){return ES&&(f==='body'||f==='scarf'||f.indexOf('c-')===0)?f+'-es':f;}
     var FILES=['tail','up','upl','body','head','blink','open','sad','scarf','arm','arml'];
@@ -141,8 +156,13 @@
       return {on:on,stop:stop,fx:fx,speak:speak,left:function(){return Math.max(0,until-Date.now());}};
     })();
     /* touch on Leo = little roar */
-    var roarAt=0;
-    function touchy(n){n.addEventListener('click',function(){var t=Date.now();if(t-roarAt<1200)return;roarAt=t;LV.stop();LV.fx('rugido',.8);});}
+    var roarAt=0,taps=[],tickAt=0;
+    /* four quick touches: he is ticklish */
+    function touchy(n){n.addEventListener('click',function(){
+      var t=Date.now();if(t-tickAt<4000)return;
+      taps=taps.filter(function(x){return t-x<5000;});taps.push(t);
+      if(taps.length>=4){taps=[];tickAt=t;var p=say('tickle'),ov=n.closest&&n.closest('.leo-ov,.leo-mb'),b=ov&&ov.querySelector('.leo-bub');if(b)put(b,p);LV.speak(p,60);return;}
+      if(t-roarAt<1200)return;roarAt=t;LV.stop();LV.fx('rugido',.8);});}
     function lite(){var c=D.documentElement.classList;try{if(c.contains('fx-off')||c.contains('gx-lite'))return true;if(W.matchMedia&&W.matchMedia('(prefers-reduced-motion:reduce)').matches)return true;if(W.BLLow&&W.BLLow())return true;}catch(e){}return false;}
     function css(){if(cssOn)return;cssOn=true;var st=D.createElement('style');st.id='leo-css';var SC=[
       '#bl-duo .leo-ov{position:absolute;z-index:7;pointer-events:none;display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;overflow:hidden;padding-top:8px}',
@@ -282,13 +302,13 @@
       function bye(){if(!ov.parentNode)return;var w=Math.max(holdUntil-Date.now(),LV.left());if(w>0){later(bye,w);return;}ov.classList.remove('in');ov.classList.add('out');later(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},350);}
       if(ms)later(bye,ms);
       return ov;}
-    function top(root,txt,ms){
+    function top(root,txt,ms,mv){
       clear(root);css();preload();
       var ov=D.createElement('div');ov.className='leo-ov c tmp in'+(lite()?' static':'');ov.setAttribute('data-noi18n','');ov.setAttribute('aria-hidden','true');
       ov.style.bottom=(foot(root)+12)+'px';
       var pe=D.createElement('div');pe.className='leo-peep';var r=rig(.33,'');pe.appendChild(r);
       var b=D.createElement('div');b.className='leo-bub';put(b,txt);ov.appendChild(pe);ov.appendChild(b);root.appendChild(ov);
-      later(function(){act(r,'err',DUR.err);},260);
+      mv=mv||'err';later(function(){act(r,mv,DUR[mv]);},260);
       LV.speak(txt,650);
       function bye(){if(!ov.parentNode)return;var w=LV.left();if(w>0){later(bye,w);return;}ov.classList.remove('in');ov.classList.add('out');later(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},320);}
       later(bye,ms||3000);}
@@ -297,11 +317,25 @@
       if((m===11&&dd>=10)||(m===0&&dd<=6))return {p:['santa']};
       if(Math.random()<.3)return {p:['glasses']};
       return null;}
+    /* special greeting: birthday, Christmas, New Year (once a day each), back after 3 days away, 7/14/30 days in a row (once each), early morning and late night (now and then) */
+    function greet(){
+      function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}function set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+      var t=new Date(),m=t.getMonth(),d=t.getDate(),h=t.getHours(),day=t.getFullYear()+'-'+(m+1)+'-'+d,sf=ES?'-es':'',last=+get('bl-leo-last'+sf)||0,sk=[],k='';
+      set('bl-leo-last'+sf,String(Date.now()));
+      function daily(x){if(get('bl-leo-day'+sf)===day+x)return false;set('bl-leo-day'+sf,day+x);return true;}
+      try{if(W.Gate&&W.Gate.birthdayToday&&W.Gate.birthdayToday()&&daily('b'))return 'bday';}catch(e){}
+      if(m===11&&(d===24||d===25)&&daily('x'))return 'xmas';
+      if(((m===11&&d===31)||(m===0&&d<=2))&&daily('n'))return 'ny';
+      if(last&&Date.now()-last>3*864e5)return 'back';
+      sk=(get('bl-leo-sk'+sf)||'').split('|');
+      if(/^(7|14|30)$/.test(sk[0])&&sk[1]===day&&get('bl-leo-skd'+sf)!==sk.join('|')){set('bl-leo-skd'+sf,sk.join('|'));return 'day'+sk[0];}
+      if(h>=5&&h<8)k='morn';else if(h>=22||h<4)k='night';
+      return k&&Math.random()<.4&&daily(k)?k:'';}
     function hello(root){
-      var n=0;try{n=+sessionStorage.getItem('bl-leo-n')||0;sessionStorage.setItem('bl-leo-n',String(n+1));}catch(e){}
-      if(n>0&&Math.random()>.34)return;
-      css();preload();var pop=D.createElement('div');pop.className='dz-pop leo-hello'+(lite()?' static':'');pop.setAttribute('role','dialog');pop.setAttribute('data-noi18n','');var ph=say('hello');pop.setAttribute('aria-label',ph.t);
-      var card=D.createElement('div');card.className='dz-card';var r=rig(.55,'',{bk:1});r.className+=' lr-big';dress(r,helloDress());touchy(r);card.appendChild(r);
+      missed=false;var gk=greet(),n=0;try{n=+sessionStorage.getItem('bl-leo-n')||0;sessionStorage.setItem('bl-leo-n',String(n+1));}catch(e){}
+      if(!gk&&n>0&&Math.random()>.34)return;
+      css();preload();var pop=D.createElement('div');pop.className='dz-pop leo-hello'+(lite()?' static':'');pop.setAttribute('role','dialog');pop.setAttribute('data-noi18n','');var ph=say(gk||'hello');pop.setAttribute('aria-label',ph.t);
+      var card=D.createElement('div');card.className='dz-card';var r=rig(.55,'',{bk:1});r.className+=' lr-big';dress(r,gk==='bday'?{p:['party','confetti']}:gk==='night'?{p:['cup']}:/^day/.test(gk)?{p:['crown']}:helloDress());touchy(r);card.appendChild(r);
       var h=D.createElement('h2');h.textContent=ph.t;h.lang=ES?'es':'en';card.appendChild(h);if(ph.s){var hs=D.createElement('p');hs.className='leo-tr';hs.textContent=ph.s;card.appendChild(hs);}LV.speak(ph,650);
       var u=(W.I18N&&W.I18N.lang==='pt')?1:(W.I18N&&W.I18N.lang==='es')?2:(W.I18N&&W.I18N.lang==='en')?0:L();
       var bt=D.createElement('button');bt.type='button';bt.className='dz-btn';bt.textContent=BTN[0][u];
@@ -313,19 +347,23 @@
     var cnt=0,lastAt=-9;
     /* first-practice tips (once per device): what XP, lion lives and combos mean, shown the first time each happens */
     function tip(k){try{var q='bl-gtip-'+k;if(localStorage.getItem(q))return false;localStorage.setItem(q,'1');return true;}catch(e){return false;}}
+    var missed=false;
     function react(root,ok,combo,rv){
-      if(rv)return;cnt++;var rec=(cnt-lastAt)<2;
+      if(rv)return;cnt++;var rec=(cnt-lastAt)<2,was=missed;missed=!ok;
       if(ok&&combo===3&&tip('combo')){lastAt=cnt;return corner(root,pick('tcombo'),6500,{card:'thumb'});}
       if(ok&&tip('xp')){lastAt=cnt;return corner(root,pick('txp'),6000,{card:'book'});}
       if(!ok&&tip('life')){lastAt=cnt;return corner(root,pick('tlife'),7500,{card:'think'});}
       if(ok){
         if(combo>=5&&combo%5===0){lastAt=cnt;var sp=say('streak',combo);LV.fx('fogo',.6);if(Math.random()<.75)return corner(root,sp,3800,{card:'crown',wait:1500});return corner(root,sp,3800,{act:'jump',twice:1,wait:1500});}
+        if(was&&Math.random()<.4){lastAt=cnt;return corner(root,say('again'),3000,{act:'jump'});}
         if(!rec&&Math.random()<.25){lastAt=cnt;if(Math.random()<.5)return corner(root,say('ok'),2800,{card:'thumb'});return corner(root,say('ok'),2800,{act:'jump'});}
       }else if(!rec&&Math.random()<.3){lastAt=cnt;return top(root,say('bad'),3000);}}
+    /* last question: a word of encouragement, about half of the time */
+    function lastQ(root){if(Math.random()<.5)later(function(){if(root.parentNode&&!root.__leoEnd&&!root.querySelector('.leo-hello,.dz-foot.ok,.dz-foot.bad'))top(root,say('last'),2800,'wave');},900);}
     function finish(root,o){
       root.__leoEnd=true;
       later(function(){if(!root.parentNode)return;
-        var k=o.over?'over':(o.passed?'done':'retry');
+        var k=o.over?'over':!o.passed?'retry':o.pct===1?'full':o.level?'level':'done';
         var opt=o.over?{card:'sleep'}:(o.passed?(o.pct>=.9?{pose:'p-cheer',act:'jump',dress:{p:['medal','confetti']}}:{bk:1,act:'wave',dress:{face:'proud'}}):{card:'book'});
         opt.gap=8;opt.wait=300;corner(root,say(k),0,opt);},o.delay||0);}
     /* only after 2 minutes with no touch or typing on a question does Leo yawn in the corner; any activity starts the count again */
@@ -348,17 +386,18 @@
       function pic(f,c){var i=D.createElement('img');i.src=base+nm(f)+'.webp';i.alt='';i.draggable=false;if(c)i.className=c;return i;}
       var ov,card,b,ban,ms=6200;
       if(k==='b'){ov=D.createElement('div');ov.className='leo-mb in'+sc;ov.style.paddingBottom='0';b=bub(say('ask'));var w=D.createElement('div');w.className='leo-mbw';card=pic('c-book');w.appendChild(card);ov.appendChild(b);ov.appendChild(w);}
-      else{ov=D.createElement('div');ov.className='leo-ov a map tmp in'+(k==='c'?' l':'')+sc;ov.style.bottom=BOT;card=pic(k==='c'?'c-crown':'c-thumb','lr-card');
-        if(k==='c'){ban=D.createElement('div');ban.className='leo-ban'+sc;put(ban,said=say('stn'));h.appendChild(ban);ov.appendChild(card);}
+      else{ov=D.createElement('div');ov.className='leo-ov a map tmp in'+(k==='c'||k==='g'?' l':'')+sc;ov.style.bottom=BOT;card=pic(k==='c'||k==='g'?'c-crown':'c-thumb','lr-card');
+        if(k==='c'||k==='g'){ban=D.createElement('div');ban.className='leo-ban'+sc;put(ban,said=say(k==='g'?'line':'stn'));h.appendChild(ban);ov.appendChild(card);}
         else{b=bub(say('ok'));ov.appendChild(b);ov.appendChild(card);}}
       h.appendChild(ov);D.body.appendChild(h);LV.speak(said,800);
       if(k==='b'){var mw=card.parentNode;sizable(card,function(v){mw.style.transformOrigin='100% 100%';mw.style.transform='scale('+v+')';});}
       else sizable(card,sizeCard(card,ov,240));
-      if(b){card.style.setProperty('pointer-events','auto','important');touchy(card);card.addEventListener('click',function(){var q=say('ok');put(b,q);LV.speak(q,1500);if(!lite()){card.style.animation='none';void card.offsetWidth;card.style.animation='lr-pop .7s ease-out both';}});}
+      if(b){card.style.setProperty('pointer-events','auto','important');touchy(card);card.addEventListener('click',function(){if(Date.now()-tickAt<4000)return;var q=say('ok');put(b,q);LV.speak(q,1500);if(!lite()){card.style.animation='none';void card.offsetWidth;card.style.animation='lr-pop .7s ease-out both';}});}
       (function bye(t){setTimeout(function(){if(!h.parentNode)return;var w=Math.max(holdUntil-Date.now(),LV.left());if(w>0){bye(w);return;}ov.classList.remove('in');ov.classList.add('out');if(ban){ban.classList.add('out');}setTimeout(mapClear,420);},t);})(ms);}
     /* kind 'c' (a station was just completed) or 'ab' (map opened/returned): rare on purpose, with a cooldown, never while a game screen is open */
     function leoMap(kind){
       try{if(W.Metro&&W.Metro.gameOn&&!W.Metro.gameOn())return;if(D.getElementById('bl-duo'))return;}catch(e){}
+      if(kind==='g'){mapShow('g');return;}
       var c=kind==='c',key=c?'bl-leo-mapc':'bl-leo-map',now=Date.now(),last=0;try{last=+localStorage.getItem(key)||0;}catch(e){}
       if(now-last<(c?300000:1800000)||Math.random()>(c?.55:.25))return;
       try{localStorage.setItem(key,String(now));}catch(e){}
@@ -372,7 +411,7 @@
       function paint(){var v=get();b.className='dz-mopt'+(v?' on':'');b.setAttribute('aria-checked',v?'true':'false');}
       b.addEventListener('click',function(){var v=!get();try{localStorage.setItem('bl-leo-voice',v?'1':'0');}catch(e){}paint();if(v)LV.fx('rugido',.8);else LV.stop();});
       paint();return b;}
-    return {voiceItem:voiceItem,quiet:LV.stop,fx:LV.fx,voice:LV.on,card:card,hello:hello,react:react,clear:clear,finish:finish,idle:idle,leoMap:leoMap,mapShow:mapShow,mapClear:mapClear};
+    return {voiceItem:voiceItem,quiet:LV.stop,fx:LV.fx,voice:LV.on,card:card,hello:hello,react:react,lastQ:lastQ,clear:clear,finish:finish,idle:idle,leoMap:leoMap,mapShow:mapShow,mapClear:mapClear};
   })();
 
   /* ---------- sounds: real recordings in js/sfx/, played by js/sfx.js (only the character tunes are synthesised) ---------- */
@@ -1338,7 +1377,7 @@
     function fxOff(){var h=D.documentElement.classList;return h.contains('fx-off')||h.contains('gx-lite')||reduced();}
     function fitMain(){try{inn.style.zoom='';var z=1;if(main.scrollHeight<=main.clientHeight+1)return;while(main.scrollHeight>main.clientHeight+1&&z>.6){z=Math.round((z-.03)*100)/100;inn.style.zoom=z;}}catch(e){}}
     function show(){
-      VOX.stop();state='ask';foot.className='dz-foot';fb.hidden=true;fb.textContent='';if(game){LEO.clear(root);LEO.idle(root);}
+      VOX.stop();state='ask';foot.className='dz-foot';fb.hidden=true;fb.textContent='';if(game){LEO.clear(root);LEO.idle(root);if(!rv&&total>=5&&idx===total-1)LEO.lastQ(root);}
       btn.textContent=TB('check');btn.disabled=true;
       inn.textContent='';
       var s=steps[idx],g=s.g;
@@ -1501,7 +1540,7 @@
       if(!celeb)for(var q=0;q<stars;q++)star(q,2.7+q*.45);
       if(!celeb&&stars===3&&passed)sfx('sino',{v:.4,at:4.3});
       if(right===total&&total>0)setTimeout(function(){if(root.parentNode)fireworks(root);},2700);
-      if(game)LEO.finish(root,{over:over,pct:total?right/total:0,passed:passed,delay:reduced()?200:4300});
+      if(game)LEO.finish(root,{over:over,level:l2.l>l1.l,pct:total?right/total:0,passed:passed,delay:reduced()?200:4300});
       Promise.all(pending).then(function(){if(failed)sv.textContent=T('nosave');});
       setTimeout(function(){try{(mb||nb||cb).focus();}catch(e){}},reduced()?50:4300);
     }
