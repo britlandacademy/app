@@ -434,7 +434,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="espanol/js/plans-es.js" charset="utf-8"></script>
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
-<script src="js/conversa.js" charset="utf-8"></script><script src="js/dayoff.js" charset="utf-8"></script><script src="js/agenda.js" charset="utf-8"></script>
+<script src="js/saida.js" charset="utf-8"></script><script src="js/conversa.js" charset="utf-8"></script><script src="js/dayoff.js" charset="utf-8"></script><script src="js/agenda.js" charset="utf-8"></script>
 <script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closevoice.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script><script src="js/trial.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
@@ -918,12 +918,12 @@ function blRenderPagPane(p,host){
   const blkLab=el('label',{class:'blk-chk'+(p.status==='blocked'?' is-blk':''),style:'margin-top:4px',title:'Marque para bloquear o acesso do aluno'},blkChk,' Bloquear aluno');
   blkChk.addEventListener('change',async()=>{
     const want=blkChk.checked;
-    if(want&&!(await BL_DLG.confirm('Bloquear o acesso de '+(p.name||p.email)+'?'))){blkChk.checked=false;return;}
+    let ex=null;if(want&&!(ex=await BLSaida.pergunta(p))){blkChk.checked=false;return;}
     blkChk.disabled=true;
     STU_JUST_STAMPED=true;
-    update(p.id,{status:want?'blocked':'approved'}).catch(()=>{blkChk.checked=!want;blkChk.disabled=false;STU_JUST_STAMPED=false;});
+    update(p.id,{status:want?'blocked':'approved'}).then(()=>(want?(ex.reason?BLSaida.grava(sb,p.id,ex):null):BLSaida.voltou(sb,p.id)),()=>{blkChk.checked=!want;blkChk.disabled=false;STU_JUST_STAMPED=false;}).then(()=>{if(window.BLConversa)BLConversa.recarrega();},()=>BL_DLG.alert(want?'O aluno foi bloqueado, mas não consegui salvar o motivo. Anote de novo na ficha dele.':'O aluno foi liberado, mas a anotação da saída continua aberta. Tente de novo mais tarde.'));
   });
-  const cAcc=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Acesso')),blkLab);
+  const cAcc=el('div',{class:'hcell'},el('div',{class:'hcell-top'},el('label',{class:'flab'},'Acesso')),blkLab,p.status==='blocked'?BLSaida.linha(sb,p,()=>{if(window.BLConversa)BLConversa.recarrega();}):null);
 
   grid.append(cPlan,cWay,cPix,cCon,cPrime,cAcc);
   topBand.append(grid);

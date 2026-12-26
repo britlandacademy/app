@@ -1,12 +1,12 @@
 /* Painel > Inicio > Pendencias: "Vale uma conversa". Mostra fatos recentes (nunca uma nota de risco) que pedem uma conversa com o aluno:
-   nota baixa, faltou as 2 ultimas aulas, 14 dias sem aula e nada marcado, parou de estudar, mensalidade atrasada. O recesso nao conta.
+   disse que voltaria neste mes, nota baixa, faltou as 2 ultimas aulas, 14 dias sem aula e nada marcado, parou de estudar, mensalidade atrasada. O recesso nao conta.
    So o professor ve; nada e enviado ao aluno. "Ja conversei" silencia por 30 dias (tabela student_care).
    BLConversa.mount(caixa,{sb,el,profiles:fn,onCount}) · BLConversa.sinais(aluno,dados,hoje) */
 (function(W){
 'use strict';
 var D=document,DAY=864e5,X,el,BOX,C=null;
 var REC=[['2026-12-18','2027-01-10'],['2027-07-01','2027-07-11']]; /* manter igual a js/trial.js */
-var IC={nota:'<path d="M12 3.500l2.600 5.300 5.900.900-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.900z"/>',falta:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',aula:'<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',estudo:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',pag:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10.500h18"/>'};
+var IC={volta:'<path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/>',nota:'<path d="M12 3.500l2.600 5.300 5.900.900-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.900z"/>',falta:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',aula:'<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',estudo:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',pag:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10.500h18"/>'};
 function css(){if(D.getElementById('cv-css'))return;var s=D.createElement('style');s.id='cv-css';s.textContent=
 '.cv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}.cv h2{margin:0 0 6px;border:0;padding:0}.cv .m{color:var(--muted);font-size:.9rem;line-height:1.45;margin:0}'+
 '.cv-p{border-top:1px solid var(--line);padding:14px 0 12px;margin-top:12px}.cv-p+.cv-p{margin-top:0}.cv-p:last-child{padding-bottom:0}.cv-p h3{margin:0;font-size:1.05rem}.cv-f{display:grid;gap:7px;margin:10px 0 12px;padding:0;list-style:none}.cv-f li{display:flex;gap:9px;align-items:flex-start;font-size:.95rem;line-height:1.35;margin:0;padding:0;border:0}.cv-f svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}'+
@@ -21,6 +21,7 @@ function recesso(d){return REC.some(function(r){return d>=r[0]&&d<=r[1];});}
 function sinais(p,d,hoje){
   var o=[],me=function(l){return (l||[]).filter(function(x){return x.user_id===p.id;});},c=d.care[p.id];
   if(c&&num(hoje)-num(dia(c))<30)return o;
+  if(p.status==='blocked'){var b=d.volta&&d.volta[p.id];if(b&&b<=hoje)o.push(['volta','Disse que voltaria em '+W.BLSaida.mes(b,true)]);return o;}
   if(p.confirm_paused_until&&p.confirm_paused_until>=hoje)return o;
   var log=me(d.log).filter(function(x){return x.class_start&&/^(given|missed)$/.test(x.status);}).sort(function(a,b){return Date.parse(b.class_start)-Date.parse(a.class_start);}),fut=me(d.lessons).length,dadas=log.filter(function(x){return x.status==='given';});
   var r=me(d.ratings).sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at);})[0];
@@ -43,20 +44,22 @@ function carrega(){
     s.from('activity').select('user_id,day').gte('day',de(43).slice(0,10)).limit(1000),
     s.from('subs').select('id,user_id').eq('active',true),
     s.from('charges').select('sub_id,due_date').is('paid_on',null).lte('due_date',dia(now)).limit(500),
-    s.from('student_care').select('user_id,talked_at')
-  ]).then(function(r){r.forEach(function(x){if(x.error)throw x.error;});var sub={},care={};(r[4].data||[]).forEach(function(b){sub[b.id]=b.user_id;});(r[6].data||[]).forEach(function(c){care[c.user_id]=c.talked_at;});
-    return C={log:r[0].data||[],lessons:r[1].data||[],ratings:r[2].data||[],activity:r[3].data||[],charges:(r[5].data||[]).map(function(c){return {user_id:sub[c.sub_id],due_date:c.due_date};}).filter(function(c){return c.user_id;}),care:care};});}
+    s.from('student_care').select('user_id,talked_at'),
+    s.from('student_exit').select('user_id,back_month').is('returned_at',null).lte('back_month',dia(now)).order('at',{ascending:true}).limit(200)
+  ]).then(function(r){r.forEach(function(x){if(x.error)throw x.error;});var sub={},care={},vt={};(r[7].data||[]).forEach(function(v){vt[v.user_id]=v.back_month;});(r[4].data||[]).forEach(function(b){sub[b.id]=b.user_id;});(r[6].data||[]).forEach(function(c){care[c.user_id]=c.talked_at;});
+    return C={log:r[0].data||[],lessons:r[1].data||[],ratings:r[2].data||[],activity:r[3].data||[],charges:(r[5].data||[]).map(function(c){return {user_id:sub[c.sub_id],due_date:c.due_date};}).filter(function(c){return c.user_id;}),care:care,volta:vt};});}
 
 function nome(p){return String(p.display_name||p.name||'').trim().split(/\s+/)[0]||'aluno';}
 /* a conversa abre com um texto curto; o professor confere, muda o que quiser e envia. Pagamento nunca entra no texto */
 function texto(p,s){var k=s.map(function(x){return x[0];}),o='Oi, '+nome(p)+'! Tudo bem? ';
+  if(k.indexOf('volta')>=0)return o+'Você comentou que pensava em voltar às aulas neste mês. Quer que eu veja um horário para você?';
   if(k.indexOf('nota')>=0)return o+'Vi a sua avaliação da última aula e quero entender o que posso melhorar. O que você achou?';
   if(k.indexOf('falta')>=0)return o+'Senti a sua falta nas últimas aulas. Está tudo certo por aí?';
   if(k.indexOf('aula')>=0)return o+'Faz um tempinho que não temos aula. Quer que eu te ajude a achar um horário?';
   if(k.indexOf('estudo')>=0)return o+'Como estão os estudos? Se algo estiver difícil, me conta que eu te ajudo.';
   return o+'Passando para saber como você está.';}
 function desenha(){
-  var hj=dia(Date.now()),L=X.profiles().filter(function(p){return !p.is_admin&&!p.is_test&&p.status==='approved';}).map(function(p){return {p:p,s:sinais(p,C,hj)};}).filter(function(x){return x.s.length;}).sort(function(a,b){return b.s.length-a.s.length||nome(a.p).localeCompare(nome(b.p));});
+  var hj=dia(Date.now()),L=X.profiles().filter(function(p){return !p.is_admin&&!p.is_test&&(p.status==='approved'||p.status==='blocked');}).map(function(p){return {p:p,s:sinais(p,C,hj)};}).filter(function(x){return x.s.length;}).sort(function(a,b){return b.s.length-a.s.length||nome(a.p).localeCompare(nome(b.p));});
   BOX.textContent='';BOX.hidden=!L.length;if(X.onCount)X.onCount(L.length);if(!L.length)return;
   var c=el('div',{class:'cv'},el('h2',{},'Vale uma conversa ('+L.length+')'),el('p',{class:'m'},'Algo mudou com '+(L.length>1?'estes alunos':'este aluno')+'. Só você vê.'));BOX.append(c);
   L.forEach(function(x){
@@ -70,5 +73,5 @@ function chamar(x){
   W.open(f.length>=10?'https://wa.me/'+f+'?text='+m:'https://wa.me/?text='+m,'_blank','noopener');
   W.BL_DLG.confirm((f.length>=10?'Confira a mensagem e envie.':'Escolha a conversa no WhatsApp'+(p.wa_group?', grupo "'+p.wa_group+'"':'')+', confira a mensagem e envie.')+' Ao marcar, '+nome(p)+' sai desta lista por 30 dias.',{title:'Você falou com '+nome(p)+'?',ok:'Já falei',cancel:'Ainda não'}).then(function(ok){if(ok)marca(p);});}
 function mount(box,o){X=o;el=o.el;BOX=box;css();return carrega().then(desenha,function(){/* sem conexao: o cartao nao aparece, o resto do painel segue */});}
-W.BLConversa={mount:mount,sinais:sinais,texto:texto,atualiza:function(){if(X&&C)desenha();}};
+W.BLConversa={mount:mount,sinais:sinais,texto:texto,atualiza:function(){if(X&&C)desenha();},recarrega:function(){if(X)carrega().then(desenha,function(){});}};
 })(window);
