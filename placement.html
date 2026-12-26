@@ -334,14 +334,15 @@ body.pl-st-deal .pl-asm.pl-in:nth-of-type(even){animation:plDR .58s cubic-bezier
 </style>
 <div class="topbar" id="top"></div>
 <main class="pl" id="main">
-<section class="card" id="s-lang">
-  <h1 style="font-size:1.5em;margin-top:0">Placement test</h1>
-  <p id="t-lang-sub">I want to learn...</p>
-  <div class="btnrow" style="flex-direction:column">
-    <button type="button" class="btn primary" id="b-en" data-noi18n="1"><span class="bn" data-noi18n="1">English</span></button>
-    <button type="button" class="btn primary" id="b-es" data-noi18n="1"><span class="bn" data-noi18n="1">Español</span></button>
-    <button type="button" class="btn primary" id="b-pt" data-noi18n="1"><span class="bn" data-noi18n="1">Português</span></button>
+<section class="card" id="s-lang" data-noi18n="1">
+  <h1 id="t-lang">What language do you want to learn?</h1>
+  <p class="sb" id="t-lang-sub">Find out your level now.</p>
+  <div class="lgs">
+    <button type="button" id="b-en"><img src="img/flags/gb.svg" alt="" width="62" height="62"><span class="bn">English</span></button>
+    <button type="button" id="b-es"><img src="img/flags/es.svg" alt="" width="62" height="62"><span class="bn">Spanish</span></button>
+    <button type="button" id="b-pt"><img src="img/flags/br.svg" alt="" width="62" height="62"><span class="bn">Portuguese</span></button>
   </div>
+  <p class="ft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span id="t-lang-free">About 10 minutes, free</span></p>
 </section>
 <section class="card" id="s-start" hidden></section>
 <section class="card" id="s-q" hidden>
@@ -393,7 +394,7 @@ window.addEventListener('blur',noteBlur);
 var VOICE={en:'en-GB',es:'es-ES',pt:'pt-BR'};
 var LNAME={en:'English',es:'Spanish',pt:'Portuguese'};
 function ui(){return window.I18N?window.I18N.lang:'en';}
-function show(id){document.body.classList.toggle('pl-res',id==='s-res');document.body.classList.toggle('pl-start',id==='s-start');['s-lang','s-start','s-q','s-res'].forEach(function(x){$(x).hidden=(x!==id);});window.scrollTo(0,0);}
+function show(id){document.body.classList.toggle('pl-res',id==='s-res');document.body.classList.toggle('pl-start',id==='s-start'||id==='s-lang');['s-lang','s-start','s-q','s-res'].forEach(function(x){$(x).hidden=(x!==id);});window.scrollTo(0,0);}
 function speak(text,rate){
   try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text),L=VOICE[S.test]||'en-GB',pre=L.slice(0,2);u.lang=L;u.rate=rate;
     var vs=speechSynthesis.getVoices(),v=vs.find(function(x){return x.lang.replace('_','-').toLowerCase()===L.toLowerCase();})||vs.find(function(x){return x.lang.toLowerCase().indexOf(pre)===0;});
@@ -412,7 +413,10 @@ var LN={en:['English','inglês','inglés'],es:['Spanish','espanhol','español'],
 function lname(t){var u=ui();return LN[t][u==='pt'?1:u==='es'?2:0];}
 function texts(){
   if(window.BLLead)BLLead.refresh(ui(),S.test||undefined);
-  $('t-lang-sub').textContent=T('I want to learn...');
+  var u=ui()==='pt'?1:ui()==='es'?2:0,q=[['What language do you want to ','learn','?'],['Que idioma você quer ','aprender','?'],['¿Qué idioma quieres ','aprender','?']][u],h=$('t-lang');
+  h.textContent='';h.append(q[0],el('em',{},q[1]),q[2]);
+  $('t-lang-sub').textContent=['Find out your level now.','Descubra o seu nível agora.','Descubre tu nivel ahora.'][u];
+  $('t-lang-free').textContent=['About 10 minutes, free','Cerca de 10 minutos, grátis','Unos 10 minutos, gratis'][u];
   ['en','es','pt'].forEach(function(t){var n=lname(t);document.querySelector('#b-'+t+' .bn').textContent=n.charAt(0).toUpperCase()+n.slice(1);});
 }
 function render(){
@@ -738,7 +742,7 @@ $('next').addEventListener('click',function(){
   S.lvl++;render();
 });
 window.PLACEMENT={state:S,banks:BANKS};
-texts();
+texts();document.body.classList.add('pl-start');
 
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"433bcd8c841247cc8eb4c821e19671e8","r":1,"spa":2}' crossorigin="anonymous"></script>

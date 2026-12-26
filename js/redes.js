@@ -6,7 +6,7 @@ var L=[['Instagram','https://www.instagram.com/britlandacademy/','@britlandacade
 var es=/\/espanol\//.test(location.pathname);
 var css='.bl-soc{display:block;box-sizing:border-box;width:100%;padding:22px 16px;text-align:center;background:'+(es?'#1F0C0D':'#0B1733')+';color:'+(es?'#C8B6B7':'#B4BFD6')+';font:12px/1.5 Arial,Helvetica,sans-serif}'+
 '.bl-soc ul{list-style:none;margin:0 auto 12px;padding:0;display:inline-block;text-align:left}.bl-soc li{margin:0}'+
-'.bl-soc a{display:flex;align-items:center;gap:10px;min-height:32px;font-size:13.5px;text-decoration:none;color:'+(es?'#F0C766':'#E8C766')+'}.bl-soc a:hover span{text-decoration:underline}'+
+'.bl-soc a{display:flex;align-items:center;gap:10px;min-height:32px;font-size:13.5px;text-decoration:none;color:'+(es?'#F0C766':'#E8C766')+'!important}.bl-soc a:hover span{text-decoration:underline}'+
 '.bl-soc svg{width:16px;height:16px;flex:none;fill:currentColor;stroke:none}.bl-soc p{margin:0;font-size:11px}'+
 '.bl-soc.bl-round{border-radius:18px;margin-top:22px}.wrap:has(#s-q:not([hidden])) .bl-soc{display:none}@media print{.bl-soc{display:none}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
