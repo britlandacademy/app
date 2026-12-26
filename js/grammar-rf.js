@@ -23,7 +23,7 @@ function figure(path){
   }
   go();return b;
 }
-function item(it,n){
+function item(it,n,src){
   var opts=shuffle(it.opts.map(function(t,i){return {t:t,c:i===0};})),fs=el('fieldset'),radios=[],sent=false;
   fs.appendChild(el('legend','q',it.prompt));
   opts.forEach(function(o,i){
@@ -37,7 +37,7 @@ function item(it,n){
   return {nodes:nodes,get:function(){
     var k=radios.findIndex(function(r){return r.checked;}),model=it.opts[0];
     if(k<0)return {ok:false,msg:'Choose an option.',model:model};
-    var ok=!!opts[k].c;if(!sent){sent=true;report(it.id,ok,'reinforce');}
+    var ok=!!opts[k].c;if(!sent){sent=true;report(it.id,ok,src||'reinforce');}
     return ok?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
   },lock:function(){radios.forEach(function(r){r.disabled=true;});}};
 }
@@ -68,7 +68,11 @@ function wrap(){
     return orig.apply(this,arguments);};
   Duo.start.__rf=true;return true;
 }
-W.GrammarRF={report:report,prefetch:prefetch,_item:item};
+/* one-line route (js/legs.js): a Grammar station ends with 3 questions of the Grammar Units of its lesson. cb always runs, with [] when there is no answer in 2.5 s */
+function unitOf(l,cb){var over=false,end=function(a){if(over)return;over=true;cb(a);};setTimeout(function(){end([]);},2500);
+  try{Promise.resolve(Gate.sb.rpc('grammar_pick',{p_lesson:l,p_n:3})).then(function(r){end((r&&!r.error&&Array.isArray(r.data)?r.data:[]).filter(function(x){return x&&x.opts&&x.opts.length>1;}).map(function(it,i){
+    return {title:'Grammar Unit '+it.unit_number,pre:function(){return [el('p','instr',it.instruction||'')];},items:[{why:'',ans:[it.opts[0]],make:function(){return item(it,'u'+Date.now()+'-'+i,'game');}}]};}));},function(){end([]);});}catch(e){end([]);}}
+W.GrammarRF={unitOf:unitOf,report:report,prefetch:prefetch,_item:item};
 wrap();
 if(en()){var t0=0,iv=setInterval(function(){t0++;if(sbOk()&&Gate.sb.auth){clearInterval(iv);setTimeout(prefetch,800);}if(t0>40)clearInterval(iv);},500);}
 })();

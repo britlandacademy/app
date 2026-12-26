@@ -99,7 +99,9 @@ function town(Z,g0,ok){Z.S.forEach(function(s,si){var g=part(g0,s.y-40,s.e+10);v
   }
   ['sh','b0','b1','b2','bsd','bt0','bt1','bw','bwo'].forEach(function(c){if(p[c])el('path',{'class':c,d:p[c]},g);});
 });}
-W.BL_ART={add:function(k,d){CITY[k]=d;},has:function(k){return!!CITY[k];},
+W.BL_ART={add:function(k,d){CITY[k]=d;},
+/* lines of the one-line route (js/legs.js): another city drawn with the art of this one; lmi = landmarks that are pictures (img/lm3) */
+zones:function(k,z){var c=CITY[k],i;if(!c)return;c.zones=c.zones||{};for(i in z)c.zones[i]=z[i];},hasZ:function(k,i){return!!(CITY[k]&&CITY[k].zones&&CITY[k].zones[i]);},lmi:function(k,i){return CITY[k]&&CITY[k].zones&&CITY[k].zones[i]&&CITY[k].zones[i].lmi||[];},has:function(k){return!!CITY[k];},
 draw:function(svg,o){
   var d=CITY[o.key];if(!d)return null;
   if(!D.getElementById('bl-art-css')){var st=D.createElement('style');st.id='bl-art-css';st.textContent=CSS;D.head.appendChild(st);}

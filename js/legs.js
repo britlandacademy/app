@@ -1,0 +1,80 @@
+/* Britland Game Mode: one line with every activity (English app only).
+   Each lesson has three stations, in this order: Workbook, Grammar, Lesson Check; a Review comes after every 4th lesson of a Stage (not at its end).
+   The route is cut into legs of about 6 lessons; each leg is one real line of one city, and Leo flies to the next one.
+   Shown only when on(): test students (profiles.is_test) or ?one=1 on this device (?one=0 turns it off).
+   legs.js builds what Metro.mount needs; the drawing stays in metro.js. */
+(function(){
+'use strict';
+var W=window,KS=['wb','gr','lc'],NM={wb:'Workbook',gr:'Grammar',lc:'Lesson Check'},SET={wb:'workbook',gr:'grammar',lc:'check'};
+/* first lesson, last lesson, line */
+var ROUTE=[[1,6,"bak"],[7,12,"i6"],[13,17,"n6"],[18,22,"e1"],[23,27,"s1"],[28,33,"nor"],[34,39,"i4"],[40,44,"t1"],[45,51,"n2"],[52,57,"c1"],[58,63,"cen"],[64,70,"i7"],[71,76,"d1"],[77,82,"n7"],[83,89,"g1"],[90,95,"pic"],[96,101,"i11"],[102,108,"s2"],[109,114,"na"],[115,120,"jub"],[121,126,"i3"],[127,132,"t2"],[133,138,"nq"],[139,144,"dis"],[145,150,"c2"],[151,156,"i5"],[157,162,"nl"],[163,168,"d2"],[169,174,"dlr"],[175,180,"i8"],[181,185,"g2"],[186,190,"ng"],[191,196,"nob"],[197,201,"i2"],[202,206,"nd"]];
+/* lines of the new cities (OpenStreetMap; L = station, R = Review, T = passes through) */
+var GEO={"Edinburgh":[{"id":"e1","line":"Tram line","color":"#8b1d41","dk":"#6b1230","ink":"#fff","stops":"L|Newhaven|183|96|r;L|Ocean Terminal|195|149|r;T|Port of Leith|211|183|r;L|The Shore|217|221|l;L|Foot of the Walk|219|275|l;L|Balfour Street|223|328|l;L|McDonald Road|225|382|l;L|Picardy Place|225|436|l;L|St Andrew Square|222|490|l;L|Princes Street|221|544|l;R|Edinburgh Castle|216|591|l;L|West End|211|638|r;L|Haymarket|208|692|r;L|Murrayfield Stadium|192|743|l;L|Balgreen|182|796|r;T|Saughton|165|848|r;T|Bankhead|150|887|r;L|Edinburgh Park|137|923|r;T|Gyle Centre|105|944|l;T|Gogarburn|90|972|r;L|Edinburgh Airport|40|984|r|-24","night":"#d9698f"}],"Sydney":[{"id":"s1","line":"Light Rail L1","color":"#be1622","dk":"#8f0f19","ink":"#fff","stops":"L|Central|138|96|r;T|Capitol Square|127|132|r;L|Paddy’s Markets|125|170|r;L|Exhibition Centre|115|223|r;L|Convention|93|273|r;L|Pyrmont Bay|78|325|r;L|The Star|70|378|r;R|Pirrama Park|69|425|r;T|John Street Square|69|463|r|12;L|Wentworth Park|102|482|r;L|Glebe|115|534|r;L|Jubilee Park|106|595|r;T|Rozelle Bay|90|636|r;L|Lilyfield|101|689|r;L|Leichhardt North|104|763|r;T|Marion|147|827|r|12;L|Taverners Hill|170|857|r;L|Lewisham West|193|906|l;L|Arlington|231|944|l|-12;L|Dulwich Hill|271|981|l|-12"},{"id":"s2","line":"Metro M1","color":"#168388","dk":"#0f6266","ink":"#fff","stops":"L|Macquarie University|99|96|r;L|Macquarie Park|114|148|b;L|Chatswood|175|152|r;L|Crows Nest|203|198|r;L|Victoria Cross|216|251|l;L|Barangaroo|219|304|l;L|Martin Place|230|357|l;L|Gadigal|230|411|l;L|Central|232|465|l;L|Waterloo|230|519|l;L|Sydenham|200|565|r;L|Marrickville|187|617|r;R|Cooks River|179|664|r;L|Dulwich Hill|172|710|r;L|Hurlstone Park|162|763|r;L|Canterbury|148|815|r;L|Campsie|130|866|r;L|Belmore|118|919|r;L|Lakemba|105|971|r;L|Wiley Park|97|1025|r;L|Punchbowl|86|1078|r;L|Bankstown|62|1126|r","night":"#4fc0c5"}],"Toronto":[{"id":"t1","line":"Line 2","color":"#00923f","dk":"#006d2f","ink":"#fff","stops":"L|Old Mill|54|96|r;T|Jane|51|173|r;L|Runnymede|64|236|r;L|High Park|80|302|r;L|Keele|92|358|r;L|Dundas West|107|424|r;L|Lansdowne|119|494|r;L|Dufferin|125|548|r;L|Ossington|140|613|r;T|Christie|154|679|r;L|Bathurst|167|732|r;L|Spadina|176|785|r;L|St. George|186|838|r;T|Bay|198|903|r;L|Bloor-Yonge|201|941|r;T|Castle Frank|219|1066|r;R|Riverdale Park|232|1106|l;L|Broadview|244|1152|l;T|Chester|257|1200|r;L|Pape|268|1260|l;L|Greenwood|289|1370|l","night":"#45c47c"},{"id":"t2","line":"Line 1","color":"#f8c300","dk":"#8a6c00","ink":"#10224a","stops":"L|Finch|51|96|r;L|North York Centre|71|205|r;L|Sheppard-Yonge|82|268|r;L|York Mills|113|393|r;L|Lawrence|135|518|r;L|Eglinton|159|643|r;R|Mount Pleasant|164|690|r;L|Davisville|168|737|r;L|St. Clair|191|819|r;L|Summerhill|210|877|r;L|Rosedale|221|930|l;L|Bloor-Yonge|240|985|l;L|Wellesley|252|1038|l;L|College|257|1091|l;L|TMU|269|1144|l;L|Queen|278|1197|l;L|King|289|1250|l;L|Union|273|1302|l;L|St. Andrew|244|1347|l;R|Harbourfront|226|1391|l"}],"Chicago":[{"id":"c1","line":"Red Line","color":"#c60c30","dk":"#960923","ink":"#fff","stops":"L|Howard|51|96|r;L|Morse|90|171|r;L|Loyola|110|222|r;T|Granville|125|273|r;R|Hollywood Beach|126|311|r;L|Bryn Mawr|127|358|r;L|Berwyn|128|412|r;L|Argyle|129|466|r;L|Wilson|131|528|r;T|Sheridan|142|606|r;L|Addison|154|647|r;L|Belmont|156|707|r;L|Fullerton|158|802|r;L|North/Clybourn|174|903|l;L|Clark/Division|262|952|l|-24;L|Chicago|285|1001|l|-12;L|Grand|286|1055|l;L|Lake|287|1109|l;R|Millennium Park|287|1156|l;L|Jackson|288|1203|l;L|Roosevelt|289|1270|l;L|Cermak-Chinatown|269|1372|l","night":"#ef5d78"},{"id":"c2","line":"Brown Line","color":"#62361b","dk":"#452511","ink":"#fff","stops":"L|Kimball|118|96|r;L|Kedzie|121|150|r|12;L|Francisco|161|186|r|12;L|Western|238|255|l|-12;L|Damen|289|301|l|-12;L|Montrose|288|360|l;R|Welles Park|266|401|l;L|Irving Park|244|443|l;L|Addison|204|498|r;L|Paulina|195|551|l;L|Southport|235|587|l|-12;T|Belmont|274|672|r;L|Wellington|253|704|l;L|Diversey|230|753|l;T|Fullerton|186|814|l|12;L|Armitage|143|872|r;L|Sedgwick|164|997|r;L|Chicago|99|1122|r;L|Merchandise Mart|65|1186|r;L|Clark/Lake|53|1239|r;L|Adams/Wabash|51|1314|r;R|Grant Park|51|1361|r","night":"#c08a63"}],"Washington":[{"id":"d1","line":"Orange Line","color":"#ed8b00","dk":"#9a5a00","ink":"#10224a","stops":"L|Stadium–Armory|160|96|r;L|Potomac Avenue|206|149|l|-12;L|Eastern Market|187|225|r;R|Library of Congress|187|272|l;L|Capitol South|187|319|r;L|Federal Center SW|192|384|l;L|L’Enfant Plaza|197|438|r;L|Smithsonian|173|487|r;L|Federal Triangle|135|526|r|-12;L|Metro Center|97|564|r|-12;L|McPherson Square|75|613|r;L|Farragut West|79|672|r;L|Foggy Bottom|90|743|r;L|Rosslyn|137|868|r;L|Court House|191|980|r;L|Clarendon|222|1034|l;R|Quincy Park|237|1079|l;L|Virginia Square|253|1123|l;L|Ballston|265|1182|l;L|East Falls Church|260|1307|l"},{"id":"d2","line":"Yellow Line","color":"#ffd100","dk":"#806900","ink":"#10224a","stops":"L|Hyattsville Crossing|289|96|l;L|West Hyattsville|255|168|l|12;L|Fort Totten|128|234|l;L|Petworth|70|343|r;L|Columbia Heights|51|399|r|12;L|U Street|98|449|r;R|Meridian Hill Park|110|495|r;L|Shaw|122|540|r;L|Mount Vernon Square|137|592|r;L|Gallery Place|150|644|r;L|Archives|160|697|r;L|L’Enfant Plaza|176|749|r;L|Pentagon|76|874|r;L|Pentagon City|67|927|r|12;L|Crystal City|113|955|r;L|National Airport|146|998|r;L|Braddock Road|181|1123|r;L|King Street|167|1175|r;L|Huntington|133|1264|r;R|Jones Point|112|1318|r"}],"Singapore":[{"id":"g1","line":"North–South Line","color":"#dc241f","dk":"#a81a16","ink":"#fff","stops":"L|Marina South Pier|279|96|l;L|Marina Bay|289|149|l;L|Raffles Place|280|202|l;L|City Hall|264|254|l;L|Dhoby Ghaut|267|308|l;L|Somerset|279|360|l;L|Orchard|287|414|l;L|Newton|260|461|l;L|Novena|234|508|l;L|Toa Payoh|206|554|r;L|Braddell|193|607|r;L|Bishan|171|656|r;R|Bishan Park|154|700|r;L|Ang Mo Kio|137|743|r;L|Yio Chu Kang|126|796|r;L|Khatib|89|921|r;L|Yishun|64|969|r;L|Canberra|51|1026|r;L|Sembawang|61|1079|r|12;L|Admiralty|114|1102|r;L|Woodlands|151|1142|r;L|Marsiling|184|1184|r","night":"#f3716d"},{"id":"g2","line":"North East Line","color":"#9016b2","dk":"#6c0f86","ink":"#fff","stops":"L|HarbourFront|65|96|r;L|Outram Park|51|221|r;L|Chinatown|54|275|r;L|Clarke Quay|58|329|r|12;T|Dhoby Ghaut|106|369|r;L|Little India|116|412|r;L|Farrer Park|119|466|r;R|Kallang River|119|513|r;L|Boon Keng|118|560|r;L|Potong Pasir|134|636|r;L|Woodleigh|159|684|r;L|Serangoon|187|738|r;L|Kovan|183|824|r;L|Hougang|199|901|r;L|Buangkok|240|949|l;L|Sengkang|263|998|l;L|Punggol|289|1081|l","night":"#cf6fe8"}]};
+var CITY={
+Edinburgh:{flag:'sc',art:'church',fly:['Edimburgo','Edimburgo','lm3/castle.webp','b']},
+Sydney:{flag:'au',art:'opera',fly:['Sydney','S\u00eddney','lm3/opera.webp','g']},
+Toronto:{flag:'ca',art:'houses',fly:['Toronto','Toronto','lm3/casaloma.webp','r']},
+Chicago:{flag:'us',art:'houses',fly:['Chicago','Chicago','lm3/watertower.webp','r']},
+Washington:{flag:'us',art:'scales',fly:['Washington','Washington','lm3/capitol.webp','b']},
+Singapore:{flag:'sg',art:'harbour',fly:['Singapura','Singapur','',"r"]},
+London:{fly:['Londres','Londres','leo/fly-london.svg','r']},
+'New York':{fly:['Nova York','Nueva York','leo/fly-newyork.svg','b']},
+Ireland:{fly:['Irlanda','Irlanda','leo/fly-ireland.svg','g']}};
+/* the Irish lines carry the name of their main city */
+var IRE={i6:'Dublin',i7:'Dublin',i12:'Dublin',i2:'Cork',i3:'Killarney',i4:'Galway',i5:'Derry',i8:'Sligo',i11:'Waterford',i10:'Athlone'};
+var FLAG={"ca":"<svg viewBox=\"0 0 60 40\"><path fill=\"#fff\" d=\"M0 0h60v40H0z\"/><path fill=\"#d52b1e\" d=\"M0 0h15v40H0zM45 0h15v40H45zM30 7l3 6 4-2-1.5 8 4-3 1 3 4 .5-6 6 1 2-7-1v7h-1v-7l-7 1 1-2-6-6 4-.5 1-3 4 3L23 11l4 2z\"/></svg>","sg":"<svg viewBox=\"0 0 60 40\"><path fill=\"#fff\" d=\"M0 0h60v40H0z\"/><path fill=\"#ed2939\" d=\"M0 0h60v20H0z\"/><circle cx=\"14\" cy=\"10\" r=\"7\" fill=\"#fff\"/><circle cx=\"17\" cy=\"10\" r=\"7\" fill=\"#ed2939\"/></svg>","sc":"<svg viewBox=\"0 0 60 40\"><path fill=\"#0065bd\" d=\"M0 0h60v40H0z\"/><path stroke=\"#fff\" stroke-width=\"7\" d=\"M0 0l60 40M60 0L0 40\"/></svg>"};
+function on(pf){var q=/[?&]one=([01])\b/.exec((W.location&&W.location.search)||'');try{if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');if(W.BL_COURSE||W.CBUS)return false;if(v==='1')return true;if(v==='0')return false;}catch(e){}return !!(pf&&pf.is_test);}
+function parse(s){return typeof s==='string'?s.split(';').map(function(t){var p=t.split('|');return{k:p[0],n:p[1],x:+p[2],y:+p[3],lb:p[4],up:+p[5]||0};}):s;}
+/* give an existing line the stations of a leg: want = 'LLLR...' ; the cheapest way to change as few stops as possible. The stops left at the end are not used. */
+function retype(src,want){
+  var S=parse(src),n=S.length,m=want.length,INF=1e9,C=[],F=[],i,j;
+  for(i=0;i<=n;i++){C.push([]);F.push([]);for(j=0;j<=m;j++){C[i][j]=INF;F[i][j]=0;}}C[0][0]=0;
+  for(i=1;i<=n;i++)for(j=0;j<=m;j++){var q=S[i-1],sk=j===m?0:q.k==='T'?0:q.k==='R'?.35:.6,c=C[i-1][j]+sk;C[i][j]=c;F[i][j]=0;
+    if(j){c=C[i-1][j-1]+(q.k===want[j-1]?0:want[j-1]==='R'?1.5:q.k==='T'?.8:1.2);if(c<C[i][j]){C[i][j]=c;F[i][j]=1;}}}
+  if(C[n][m]>=INF)return null;
+  var out=[],used=false;for(i=n,j=m;i>0;i--){var o={},k;for(k in S[i-1])o[k]=S[i-1][k];if(F[i][j]){o.k=want[--j];used=true;}else o.k='T';if(used)out.unshift(o);}
+  return out;}
+/* the 35 legs: stations, reviews and the line drawn for each */
+function legs(stages){
+  if(legs.v)return legs.v;var MG=W.Metro&&Metro.geo;if(!MG)return null;
+  Object.keys(GEO).forEach(function(c){if(!MG.lines[c])MG.lines[c]=GEO[c];});
+  var find=function(id){for(var c in MG.lines)for(var i=0;i<MG.lines[c].length;i++)if(MG.lines[c][i].id===id)return{c:c,g:MG.lines[c][i]};return null;};
+  legs.v=ROUTE.map(function(r,ix){
+    var a=r[0],b=r[1],st=0,k,l,seq=[],S=[],want='';stages.forEach(function(q,i){if(a>=q[0]&&a<=q[1])st=i;});
+    for(l=a;l<=b;l++){KS.forEach(function(kk){S.push({l:l,k:kk});seq.push({t:'L',l:S.length});want+='L';});
+      if((l-stages[st][0]+1)%4===0&&l<stages[st][1]){seq.push({t:'R',id:st*10+(l-stages[st][0]+1)/4,from:l-3,to:l,pos:S.length,ri:seq.filter(function(z){return z.t==='R';}).length});want+='R';}}
+    var f=find(r[2]),src=f.g,isNew=!!GEO[f.c],stops=isNew?parse(src.stops):retype(src.stops,want),g={},base=f.c;
+    for(k in src)g[k]=src[k];delete g.L;delete g.R;g.a=0;g.n=S.length;g.stops=stops;g.src=src;
+    var c0=MG.city(base),c={};if(c0)for(k in c0)c[k]=c0[k];var N=CITY[base]||{};
+    if(!c0){c.flag=N.flag;c.art=N.art;c.phrase='';c.tr={};c.sp=[];c.stn=stops.map(function(q){return q.n;});}
+    c.base=base;c.city=IRE[r[2]]||base;c.line=g.line;c.geo=[g];c.one=1;if(FLAG[c.flag])c.fl=FLAG[c.flag];
+    var fly=(N.fly||[]).slice();if(IRE[r[2]])fly[0]=fly[1]=c.city;
+    return{ix:ix,key:'leg'+ix,id:r[2],a:a,b:b,stage:st+1,n:S.length,S:S,seq:seq,want:want,c:c,fly:fly};});
+  return legs.v;}
+/* what Metro.mount gets. d = {upto,lcUp,stages,done(k,l),stars(k,l),pct(k,l),rv(id)->best of the three reviews or null,rtoday(id),pick:{k,l,old}|null} */
+function build(d){
+  var LG=legs(d.stages);if(!LG)return null;
+  var open=function(s){return s.k==='lc'?s.l<=d.lcUp:s.l<=d.upto;},rok=function(id){var v=d.rv(id);return v!=null&&v>=.7;};
+  var sg=function(l){var i=0;d.stages.forEach(function(q,k){if(l>=q[0]&&l<=q[1])i=k;});return i;};
+  var acts=LG.map(function(g){
+    var on=0;for(var i=0;i<g.seq.length;i++){var q=g.seq[i];if(q.t==='L'?open(g.S[q.l-1]):q.to<=d.lcUp)on=i+1;else break;}
+    var at=function(p){return g.S[p-1];};
+    return{key:g.key,leg:g,one:1,c:g.c,seq:g.seq,n:g.n,openN:on,label:'',short:'',city:g.c.city,at:at,
+      done:function(p){var s=at(p);return!!s&&d.done(s.k,s.l);},stars:function(p){var s=at(p);return s?d.stars(s.k,s.l):0;},pct:function(p){var s=at(p);return s?d.pct(s.k,s.l):null;},
+      href:function(p){var s=at(p);return{lc:'check.html',gr:'exercises.html',wb:'workbook.html'}[s.k]+'?stage='+(sg(s.l)+1)+'&lesson='+s.l;},
+      rdone:rok,rpct:function(id){return d.rv(id);},rtoday:d.rtoday,rstars:function(id){var v=d.rv(id);return!rok(id)?0:v>=.9?3:v>=.6?2:1;},
+      rlink:function(r){return'check.html?rev='+r.from+'-'+r.to+'&rid='+r.id+'&stage='+(sg(r.from)+1);}};});
+  /* where the train stops: the activity chosen by nextup.js, or the first one not done from the start of the Stage; a Review before it comes first, once a day */
+  var p=d.pick,leg=-1,pos=0,i,j,q;
+  if(!p){var lo=d.stages[sg(Math.max(1,d.upto))][0];for(i=0;i<LG.length&&!p;i++)LG[i].S.forEach(function(s){if(!p&&s.l>=lo&&open(s)&&!d.done(s.k,s.l))p={k:s.k,l:s.l,old:true};});}
+  if(p)for(i=0;i<LG.length;i++)for(j=0;j<LG[i].seq.length;j++){q=LG[i].seq[j];if(q.t==='L'&&LG[i].S[q.l-1].l===p.l&&LG[i].S[q.l-1].k===p.k){leg=i;pos=j+1;}}
+  if(p){var S0=d.stages[sg(p.l)][0],got=false;for(i=0;i<=leg&&!got;i++)for(j=0;j<acts[i].openN&&!got;j++){q=LG[i].seq[j];if(q.t!=='R'||q.from<S0||q.to>=p.l||rok(q.id)||d.rtoday(q.id))continue;
+    var all=true;for(var l=q.from;l<=q.to;l++)KS.forEach(function(k){if(!d.done(k,l))all=false;});if(all){leg=i;pos=j+1;got=true;}}}
+  if(leg<0){leg=0;for(i=0;i<LG.length;i++)if(LG[i].a<=Math.max(1,d.upto))leg=i;}
+  acts.forEach(function(a,ix){a.cur=ix===leg?pos:0;a.after=ix>leg;a.next=acts[ix+1]||null;});
+  return{acts:acts,start:leg,stages:d.stages,done:d.done,upto:d.upto,names:NM,sets:SET,pick:p};}
+/* the station of an activity, for the exercise pages: the same answer as Metro.info / Metro.scene */
+function where(k,l,stages){var LG=legs(stages||(W.STAGES&&STAGES.map?STAGES.map(function(t){return t.from?[t.from,t.to]:t;}):STG));if(!LG)return null;for(var i=0;i<LG.length;i++)if(l>=LG[i].a&&l<=LG[i].b)for(var j=0;j<LG[i].S.length;j++)if(LG[i].S[j].l===l&&LG[i].S[j].k===k)return{leg:LG[i],i:j};return null;}
+var STG=[[1,12],[13,27],[28,44],[45,63],[64,82],[83,101],[102,120],[121,138],[139,156],[157,174],[175,190],[191,206]];
+W.BLOne={on:on,build:build,legs:legs,where:function(k,l){return where(k,l,STG);},retype:retype,NM:NM};
+})();

@@ -281,7 +281,7 @@ function todoOf(row,o,L,St){
  if(!ES){it.push({k:'gr',n:L,d:done.gr[L],h:'exercises.html?lesson='+L});it.push({k:'wb',n:L,d:done.wb[L],h:'workbook.html?lesson='+L});}
  ms.slice().reverse().forEach(function(m){var M=m.lesson;if(!M||m.conversation||M>=L||seen[M]||(up>0&&M>up))return;seen[M]=1;
   if(!ES&&!done.gr[M])ex.push({k:'gr',n:M,miss:1,h:'exercises.html?lesson='+M});if(!ES&&!done.wb[M])ex.push({k:'wb',n:M,miss:1,h:'workbook.html?lesson='+M});});
- var O={lc:0,gr:1,wb:2},r=ex.concat(it).filter(function(x){return !x.d;}).sort(function(a,b){return a.n-b.n||O[a.k]-O[b.k];}).slice(0,2);
+ var O=window.BL_ONE?{wb:0,gr:1,lc:2}:{lc:0,gr:1,wb:2},r=ex.concat(it).filter(function(x){return !x.d;}).sort(function(a,b){return a.n-b.n||O[a.k]-O[b.k];}).slice(0,2);
  if(r.length<2)it.filter(function(x){return x.d;}).sort(function(a,b){return b.n-a.n||O[a.k]-O[b.k];}).slice(0,2-r.length).forEach(function(x){x.redo=1;r.push(x);});
  return r;
 }

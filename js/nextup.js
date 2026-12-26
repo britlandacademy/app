@@ -6,7 +6,10 @@
    NextUp.load(ctx,{stages}) -> Promise of {L, pick(), tasks(), done(k,l), today(..)} or null. Keys: lc, gr, wb. */
 (function(){
 'use strict';
-var W=window,ORD={lc:0,gr:1,wb:2},QUOTA=3;
+var W=window,ORD={lc:0,gr:1,wb:2},ORD1={wb:0,gr:1,lc:2},QUOTA=3;
+/* one-line route (js/legs.js): Workbook, Grammar, Lesson Check */
+function one(){return !!W.BL_ONE;}
+function oneOn(pf){try{var q=/[?&]one=([01])\b/.exec(W.location.search||'');if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');return !W.BL_COURSE&&(v==='1'||(v!=='0'&&!!pf.is_test));}catch(e){return !!pf.is_test;}}
 var PAGE={lc:'check.html',gr:'exercises.html',wb:'workbook.html'},NAME={lc:'Lesson Check',gr:'Grammar Exercises',wb:'Workbook'};
 function day(t){var d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();}
 function kindOf(a){var e=String(a.e);if(a.k==='check'||/^c\d+$/.test(e))return 'lc';if(/^wb/.test(e))return 'wb';return /^l\d+a\d/.test(e)?null:'gr';}
@@ -31,8 +34,8 @@ function make(o){
     (o.missed||[]).forEach(function(l){add('gr',l,true);add('wb',l,true);});
     for(var l=lo;l<L;l++){add('lc',l);add('gr',l);add('wb',l);}
     add('lc',L-1);
-    return r.sort(function(a,b){return a.l-b.l||ORD[a.k]-ORD[b.k];});}
-  function curs(){var r=[];if(L<=o.lcUp)r.push(act('lc',L));r.push(act('gr',L),act('wb',L));return r;}
+    return r.sort(function(a,b){var R=one()?ORD1:ORD;return a.l-b.l||R[a.k]-R[b.k];});}
+  function curs(){var r=[];if(one()){r.push(act('wb',L),act('gr',L));if(L<=o.lcUp)r.push(act('lc',L));return r;}if(L<=o.lcUp)r.push(act('lc',L));r.push(act('gr',L),act('wb',L));return r;}
   function calc(){
     var X=index(),nd=function(a){return !when(X,a.k,a.l);},O=olds(),C=curs(),op=O.filter(nd),cp=C.filter(nd),now=o.now||Date.now(),td=day(now),p=null;
     /* a Lesson Check only opens after the ones before it in the Stage */
@@ -68,6 +71,7 @@ function parts(sb,uid,lo,hi){
 function game(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}}
 function load(ctx,o){
   var sb=W.Gate&&Gate.sb,pf=(ctx&&ctx.profile)||{},up=(ctx&&ctx.upto)||0,ST=o.stages;
+  W.BL_ONE=oneOn(pf);
   if(!sb||W.CBUS||up<1||pf.is_admin)return Promise.resolve(null);
   var auto=pf.auto_release!==false,lcUp=auto&&pf.lc_auto!=null?Math.min(up,pf.lc_auto):up,att=ctx.attempts||[],
     other=o.have==='check'?'ex':o.have==='ex'?'check':'';
