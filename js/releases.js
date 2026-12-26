@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.30.0',d:['26 de dezembro','26 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.29.0',d:['26 de dezembro','26 de diciembre'],t:['Bilhete de sotaque','Billete de acento'],p:['Quando você libera um sotaque no Modo Jogo, ganha um bilhete para ouvir e usar na hora.','Cuando desbloqueas un acento en el Modo Juego, recibes un billete para escucharlo y usarlo al momento.']},
 {v:'3.28.0',d:['26 de dezembro','26 de diciembre'],t:['Bloco de notas','Bloc de notas'],p:['Toque no lápis, na barra do topo, para anotar algo rápido ou guardar uma dúvida para a aula. Nas lições, toque em uma palavra para ver a tradução e guardar.','Toca el lápiz, en la barra superior, para anotar algo rápido o guardar una duda para la clase. En las lecciones, toca una palabra para ver la traducción y guardarla.']},
 {v:'3.27.2',d:['26 de dezembro','26 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
