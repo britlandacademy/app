@@ -105,7 +105,7 @@ function canUse(m){return m==='escola'||vip||!!freeModes[m];}
 function getGoStore(){try{return JSON.parse(localStorage.getItem('leo-go-map')||'{}');}catch(e){return {};}}
 function saveGo(id,d){if(!id||!d||!d.go)return;try{var m=getGoStore();m[String(id)]={go:d.go,mock:!!d.mock,unit:d.unit||null,unitTitle:d.unitTitle||null,tab:d.tab||null,lesson:d.lesson||null,course:d.course||null};var ks=Object.keys(m);if(ks.length>80)ks.slice(0,ks.length-80).forEach(function(k){delete m[k];});localStorage.setItem('leo-go-map',JSON.stringify(m));}catch(e){}}
 function showCount(){var c=$('count'),n=mode==='escola'?qLeft:(mode==='warmup'&&!vip?warmupLeft:vipLeft);if(!c)return;if(n==null){c.hidden=true;return;}c.hidden=false;
-  var mob=window.innerWidth<=540,lg=lang();
+  var mob=window.innerWidth<=540,lg=LG;
   if(mob){c.textContent=n+' '+(lg==='pt'?'rest.':lg==='es'?'rest.':'left');}
   else{c.textContent=mode==='escola'?(n===1?tx('qleft1'):tx('qleft',n)):(n===1?tx('left1'):tx('left',n));}}
 function note(s){var n=$('note');if(!n)return;n.textContent=s;n.hidden=!s;}

@@ -34,7 +34,7 @@ function drop(){if(box&&box.parentNode)box.parentNode.removeChild(box);box=null;
 function unwait(){if(busyEl&&busyEl.parentNode)busyEl.parentNode.removeChild(busyEl);busyEl=null;}
 function wait(){busyEl=say(P.busy);return run;}
 function end(){drop();unwait();run++;active=false;}
-function say(t){drop();unwait();var d=api.add('leo',t,'faq');api.scroll();return d;}
+function say(t){drop();unwait();var d=api.add('leo',t,'f-proud');api.scroll();return d;}
 function stop(t,pose){active=false;say(t);api.pose(pose||'c-thumb');}
 /* buttons under Leo's last message; each: [label, fn, class] */
 function ask(text,btns,cls){var d=say(text);box=document.createElement('div');box.className='lacts'+(cls?' '+cls:'');
