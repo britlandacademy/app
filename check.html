@@ -199,7 +199,7 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 <script src="js/grammar-rf.js" charset="utf-8"></script><script src="js/review.js" charset="utf-8"></script>
 <script src="js/leveltest.js" charset="utf-8"></script>
 <script>
-Gate.start({kinds:['check'],attempts:'check'},function(ctx){
+Gate.start({kinds:/[?&]rev=.*[?&]mix=1/.test(location.search)?['check','ex']:['check'],attempts:'check'},function(ctx){
 if(window.Protect)Protect.on((ctx.profile&&ctx.profile.name||'')+' · '+(ctx.user&&ctx.user.email||''));
 'use strict';
 const BUS=!!window.CBUS;const SLAB=n=>BUS?'Business':'Stage '+n;
@@ -271,7 +271,7 @@ function bFix(it,id,n){
     row.append(b);return b;});
   const alt=el('button',{type:'button',class:'wdalt'},'Type the whole sentence instead');
   alt.addEventListener('click',()=>{mode='full';row.hidden=true;box.hidden=true;hint.hidden=true;fullBox.hidden=false;alt.hidden=true;full.focus();});
-  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),hint,row,box,fullBox,alt];
+  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),it.tip?el('p',{class:'hint tip'},it.tip):null,hint,row,box,fullBox,alt];
   const build=()=>{if(mode==='full')return full.value;const first=Math.min(...sel),out=[];words.forEach((w,i)=>{if(i===first)out.push(inp.value.trim());else if(!sel.has(i))out.push(w);});return out.join(' ').replace(/\s+/g,' ').trim();};
   return {fx:{words:words,sel:sel,inp:inp,box:box,hint:hint,lab:box.firstChild},nodes,get:()=>{if(mode==='tap'&&!sel.size)return {ok:false,msg:'Tap the wrong word and write the correct one.',model:it.ans[0]};let r=evalAns(build(),it.ans);/* frase inteira certa digitada no campo da palavra tambem vale */if(!r.ok&&mode==='tap'&&/\s/.test(inp.value.trim())){const w=evalAns(inp.value,it.ans);if(w.ok)r=w;}r.model=it.ans[0];return r;},lock:()=>{inp.disabled=true;full.disabled=true;alt.disabled=true;btns.forEach(b=>{b.disabled=true;});}};
 }
@@ -292,7 +292,7 @@ function bCloze(it,id,n){
   const parts=it.tpl.split('___');
   const inp=it.opts?el('select',{id:id,class:'inl','aria-label':'Missing word'},el('option',{value:''},'Choose…'),...it.opts.map(o=>el('option',{value:o},o)))
     :el('input',{type:'text',id:id,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Missing word',enterkeyhint:'done'});
-  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',Object.assign({class:'cloze'},it.first?{'data-first':it.first}:{}),parts[0],inp,parts[1])];
+  const nodes=[ctxEl(it.ctx),sitEl(it.sit),el('p',{class:'q'},it.q),el('p',Object.assign({class:'cloze'},it.first?{'data-first':it.first}:{}),parts[0],inp,parts[1]),it.cue?el('p',{class:'hint cue'},'Use o verbo: ',el('b',{},'('+it.cue+')')):null];
   return {nodes,get:()=>{
     const t=inp.value.trim(),nt=norm(t);
     const model=parts[0]+it.ans[0]+parts[1];
@@ -587,7 +587,14 @@ function revGroup(ex){
     pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
     items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'rv'+ex.id+'i'+(i+1),i+1,pool)}))};
 }
-function revStart(){Review.run({tab:'check',cands:l=>{const L=BYID[l];return L?L.ex.map(revGroup):[];}});}
+function revStart(){
+  const X={};(window.EXLESSONS||[]).forEach(L=>{X[L.id]=L;});
+  const grp=ex=>{const g=revGroup(Object.assign({id:'x'+Math.random().toString(36).slice(2,7)},ex));if(ex.nobank)g.items.forEach(i=>{i.nobank=true;});
+    if(ex.img||ex.read){const p0=g.pre;g.pre=()=>p0().concat(ex.img?el('img',{src:ex.img,alt:'Picture',style:'display:block;max-width:100%;max-height:30vh;margin:8px auto 12px;border-radius:12px;background:#fff'}):el('p',{class:'facts'},ex.head?el('b',{},ex.head):null,ex.read));}
+    return g;};
+  Review.run({tab:'check',cands:l=>{const L=BYID[l];return L?L.ex.map(revGroup):[];},
+    mix:l=>({wb:Review.wbSets(X[l]).map(grp),gr:((X[l]&&X[l].ex)||[]).filter(ex=>BUILD[ex.type]).map(grp)})});
+}
 
 /* ---------- tabs, history, student ---------- */
 let curTab='1';

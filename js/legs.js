@@ -63,7 +63,7 @@ function build(d){
       done:function(p){var s=at(p);return!!s&&d.done(s.k,s.l);},stars:function(p){var s=at(p);return s?d.stars(s.k,s.l):0;},pct:function(p){var s=at(p);return s?d.pct(s.k,s.l):null;},
       href:function(p){var s=at(p);return{lc:'check.html',gr:'exercises.html',wb:'workbook.html'}[s.k]+'?stage='+(sg(s.l)+1)+'&lesson='+s.l;},
       rdone:rok,rpct:function(id){return d.rv(id);},rtoday:d.rtoday,rstars:function(id){var v=d.rv(id);return!rok(id)?0:v>=.9?3:v>=.6?2:1;},
-      rlink:function(r){return'check.html?rev='+r.from+'-'+r.to+'&rid='+r.id+'&stage='+(sg(r.from)+1);}};});
+      rlink:function(r){return'check.html?rev='+r.from+'-'+r.to+'&rid='+r.id+'&stage='+(sg(r.from)+1)+'&mix=1';}};});
   /* where the train stops: the activity chosen by nextup.js, or the first one not done from the start of the Stage; a Review before it comes first, once a day */
   var p=d.pick,leg=-1,pos=0,i,j,q;
   if(!p){var lo=d.stages[sg(Math.max(1,d.upto))][0];for(i=0;i<LG.length&&!p;i++)LG[i].S.forEach(function(s){if(!p&&s.l>=lo&&open(s)&&!d.done(s.k,s.l))p={k:s.k,l:s.l,old:true};});}
