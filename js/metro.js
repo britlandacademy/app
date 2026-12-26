@@ -1013,6 +1013,7 @@ function mount(c,o){
   var lk=h('div','lk','<img alt="" src="'+B+'img/britland-shield.svg">'+(window.BLWordmark?BLWordmark.html({base:B,k:6.22,tag:'div'}):'<div><b>BRITLAND</b><i>ACADEMY</i></div>'));
   var fl=h('div','fl');fl.id='mt-fl';fl.textContent='🔥 0';
   top.append(av,lk,fl);
+  (function(){var put=function(){if(!top.querySelector('.bln-b'))top.insertBefore(W.BLNotes.button(),fl);};if(W.BLNotes&&BLNotes.ready())put();else D.addEventListener('bl-notes',put,{once:true});})();
   var vw=h('div');vw.id='mt-view';
   signEl=h('div','sign');toastEl=h('div','toast');toastEl.setAttribute('role','status');
   var bar=h('nav','tabbar');bar.setAttribute('role','tablist');

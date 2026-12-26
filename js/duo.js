@@ -1428,10 +1428,20 @@
       var flds=[].slice.call(root.querySelectorAll('.dz-q input.txt,.dz-q textarea,.dz-q .area,.dz-q .oline'));
       flds.forEach(function(f){if(f.style.display!=='none'&&!f.closest('[hidden]'))f.classList.add(r.ok?'dz-ans-ok':'dz-ans-bad');});
     }catch(e){}}
+    /* resposta errada: guarda pergunta, resposta e gabarito; Gate.saveAttempt grava em attempt_errors, como na pagina normal */
+    function noteErr(g,r){
+      if(/^(No answer|Choose |Tap the wrong word|Write |Use all )/.test(r.msg||'')||!r.model)return;
+      var q=root.querySelector('.dz-q');if(!q)return;var tx=q.querySelector('input.txt,textarea,select'),v=tx?String(tx.value||'').trim():'',ck=q.querySelector('input[type=radio]:checked,input[type=checkbox]:checked'),pk=q.querySelector('.pk button.on'),
+        ls=function(s){return [].map.call(q.querySelectorAll(s),function(b){return b.textContent.trim();});},wx=ls('.wd.x'),ar=ls('.area .chip'),gv='';
+      if(ck)gv=((ck.closest('label')||{}).textContent||ck.value).trim()+(v?' -> '+v:'');else if(pk)gv=pk.textContent.trim();else if(wx.length)gv=wx.join(' ')+(v?' -> '+v:'');else if(ar.length)gv=ar.join(' ');else gv=v;
+      var k=q.cloneNode(true);[].forEach.call(k.querySelectorAll('button,.pool'),function(b){b.remove();});
+      (g.errs=g.errs||[]).push({item:(k.textContent||'').replace(/\s+/g,' ').trim(),given:gv,expected:r.model});
+    }
     function doCheck(){
       if(state!=='ask')return;
       var s=steps[idx],g=s.g,r=cur.get();
       if(!r.ok&&r.soft&&!s._soft){s._soft=1;fb.hidden=false;fb.textContent='';fb.appendChild(el('p','',r.soft));return;}   // quase certo ou resposta curta: uma segunda chance
+      if(!rv&&!r.ok)try{noteErr(g,r);}catch(e){}
       try{cur.lock();}catch(e){}
       if(game)markOpts(r);
       state='done';btn.disabled=false;
@@ -1454,7 +1464,7 @@
       setBar(idx+1);
       var last=!rv&&g.n===g.items.length;
       if(last&&g.save){
-        var pr;try{pr=Promise.resolve(g.save(g.right,g.items.length));}catch(e){pr=Promise.reject(e);}
+        var pr;W.BL_DUO_ERRS=g.errs||null;try{pr=Promise.resolve(g.save(g.right,g.items.length));}catch(e){pr=Promise.reject(e);}W.BL_DUO_ERRS=null;
         anySaved=true;pending.push(pr.catch(function(){failed=true;}));
       }
       var willRv=game&&!rv&&wrongs.length&&!passMin;

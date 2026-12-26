@@ -703,6 +703,7 @@ function gameNav(){
   var a=function(href,ico,lab,act){return el('a',{href:href,class:'gn-i'+(act?' on':''),'data-noi18n':'1'},el('span',{class:'gn-e'},ico),el('span',{},lab));};
   var nav=el('nav',{class:'g-nav','aria-label':'Game'},a('index.html',ico('map'),['Map','Mapa','Mapa'][L],!onProf));
   if(COURSE.profile!==false)nav.append(a('account.html',ico('user'),['Profile','Perfil','Perfil'][L],onProf));
+  if(!/(^|\/)exam(\.html)?$/.test(location.pathname)){var nb=a('#',ico('edit'),['Notes','Anotar','Anotar'][L]);nb.setAttribute('role','button');nb.addEventListener('click',function(e){e.preventDefault();if(window.BLNotes)window.BLNotes.toggle();});nav.append(nb);}
   document.body.append(nav);document.body.classList.add('g-gamebody');
 }
 /* sotaque do Game Mode: 'all' (cada questao sorteia um dos liberados) ou um pais so; fica no aparelho e na conta do aluno (profiles.accents).
@@ -831,6 +832,7 @@ function addBar(){
   if(gameIsOn()){top.style.display='none';bar.style.display='none';if(!/(^|\/)(index\.html)?$/.test(location.pathname))gameNav();}
   paintAvatars();
   if(!OPTS.admin)try{var ns=document.createElement('script');ns.src=(window.BL_BASE||'')+'js/notif.js?v='+(window.BL_VERSION||'3.0.1');ns.onload=function(){try{window.Notif.init(bar,sb,{es:COURSE.id==='es'});}catch(e){}};document.head.appendChild(ns);}catch(e){}
+  if(!OPTS.admin&&!/(^|\/)exam(\.html)?$/.test(location.pathname))try{var nt=document.createElement('script');nt.src=(window.BL_BASE||'')+'js/notes.js?v='+(window.BL_VERSION||'3.28.0');nt.onload=function(){try{window.BLNotes.init({sb:sb,user:user,bar:bar,es:COURSE.id==='es'});}catch(e){}};document.head.appendChild(nt);if(!prof.is_admin){var rt=document.createElement('script');rt.src=(window.BL_BASE||'')+'js/ritmo.js?v='+(window.BL_VERSION||'3.28.0');rt.onload=function(){try{window.BLRitmo.init({sb:sb,es:COURSE.id==='es'});}catch(e){}};document.head.appendChild(rt);}}catch(e){}
   if(BUS)fixLinks();
 }
 function fixLinks(){
@@ -975,6 +977,7 @@ function fetchAttempts(kind){
     });
 }
 function saveAttempt(kind,a){
+  if(window.BL_DUO_ERRS){var de=window.BL_DUO_ERRS;window.BL_DUO_ERRS=null;logErrors(kind,a,de);} /* erros do Modo Jogo (js/duo.js) */
   var row={kind:kind,lesson:BUS?a.l+1000:a.l,ex:a.e,score:a.s,total:a.total!==undefined?a.total:a.t,mode:a.mode==='listening'?'listening':'reading'};
   var stamp=null,settled=false;
   function later(){var q=pq();stamp=new Date().toISOString();q.push({kind:row.kind,lesson:row.lesson,ex:row.ex,score:row.score,total:row.total,mode:row.mode,created_at:stamp});pqSet(q);offBanner(true);}
