@@ -606,7 +606,7 @@ const hosts={};
 function givenOf(li){
   const ck=li.querySelector('input[type="radio"]:checked,input[type="checkbox"]:checked');
   if(ck)return (ck.closest('label')?.textContent||ck.value||'').trim();
-  const pk=li.querySelector('.pk button.on');
+  const pk=li.querySelector('.pk button.on,.cho.on');
   if(pk)return (pk.textContent||'').trim();
   const tk=[...li.querySelectorAll('.tok.on')].map(b=>b.textContent.trim());
   const tx=li.querySelector('input.txt,textarea,select');

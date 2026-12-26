@@ -1,0 +1,12 @@
+const C={T:{1:.4,2:6.2,3:8.9,4:12.2,5:17.9,6:21.9,7:26.8},D:{1:2.16,2:1.98,3:1.97,4:4.86,5:3.16,6:3.86,7:3.28},END:32.4,
+wrong:{p:[['What '],['you '],['like?']],gap:1,size:128},right:{p:[['What '],['do ','g'],['you '],['like?']],size:94},
+chips:[['What','pergunta','n',.05],['do','do/does','g',1.55],['you','pessoa','l',2.85],['like','verbo','l',4.1]],
+ex:[{swap:['You','are','you','Are','sitting.','sitting?'],at:1.0},{wrong:[[['Is the book '],['is']],[['on the table?']]],mark:[0,1],right:[[['Is ','g'],['the book']],[['on the table?']]],at:1.3}],
+cta:['Escreva uma','pergunta em inglês','nos comentários'],
+cap:{1:[{s:[[.04,.4,'Hi!'],[.81,2.05,'Can you spot the mistake?']],pt:'Consegue achar o erro?'}],
+2:[{s:[[.04,.9,"We don't say"],[1.09,1.9,'“What you like?”']],pt:'Não dizemos assim.'}],
+3:[{s:[[.04,.68,'We say:'],[.98,1.88,'“What do you like?”']],pt:'Dizemos assim.'}],
+4:[{s:[[.05,1.22,'First the question word,']],pt:'Primeiro, a pergunta'},{s:[[1.57,2.42,'then “do”,']],pt:'depois, do'},{s:[[2.85,3.78,'then the person,']],pt:'depois, a pessoa'},{s:[[4.12,4.8,'then the verb.']],pt:'e o verbo.'}],
+5:[{s:[[.04,.78,'With “are”,'],[1.06,1.82,'just swap them:']],pt:'Com are, é só trocar.'},{s:[[2.31,3.1,'“Are you sitting?”']],pt:'Você está sentado?'}],
+6:[{s:[[.04,1.92,'And use only one “is”:']],pt:'Use is uma vez só.'},{s:[[2.59,3.8,'“Is the book on the table?”']],pt:'O livro está na mesa?'}],
+7:[{s:[[.04,1.12,"Now it's your turn."]],pt:'Agora é a sua vez.'},{s:[[1.56,3.2,'Write a question in the comments!']],pt:'Escreva uma pergunta!'}]}};

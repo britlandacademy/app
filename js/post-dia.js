@@ -17,7 +17,7 @@ var CSS='.igp-c{--igk:#e4c06a;--igg:#8fd3a8;background:var(--card,#fff);border:1
 +'.igp-d{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;max-width:592px}.igp-d button{flex:0 0 auto;min-width:92px;min-height:58px;padding:7px 12px;border-radius:16px;border:2px solid var(--line,#e3dccd)!important;background:var(--card,#fff)!important;color:inherit!important;box-shadow:none!important;font:inherit;text-align:center;cursor:pointer;display:block!important;line-height:1.3}.igp-d button[aria-current]{border-color:#C5A880!important}.igp-d b{display:block;font-size:.95rem}.igp-d span{font-size:.78rem;white-space:nowrap}.igp-d button[disabled]{opacity:.6;cursor:default}';
 var ST={em_preparo:'Em preparo',pronto_para_publicar:'Falta seu okay',aprovado:'Aprovado',publicando:'Publicando',publicado:'Publicado',erro_publicar:'Não saiu',aguardando_aprovacao:'Falta seu okay'};
 var FT={reel:'Reel',carrossel:'Carrossel',imagem:'Imagem'};
-var COLS='id,data,formato,titulo,tema_palavras,legenda,url_video,url_feed,url_imagens,sticker,status,aprovado_em,publicar_em,publicado_em,ig_link,ig_erro';
+var COLS='id,data,formato,titulo,tema_palavras,legenda,url_video,url_feed,url_imagens,sticker,status,aprovado_em,publicar_em,publicado_em,ig_link,ig_erro,autor';
 function el(t,a,k){var e=document.createElement(t);for(var x in a||{}){if(x==='onclick')e.onclick=a[x];else if(a[x]!=null)e.setAttribute(x,a[x]);}[].concat(k==null?[]:k).forEach(function(c){if(c!=null&&c!==false)e.append(c);});return e;}
 function ico(k){var d=document.createElement('div');d.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[k]+'"/></svg>';return d.firstChild;}
 function btn(c,k,t,f){return el('button',{type:'button','class':c||null,onclick:f},[ico(k),t]);}
@@ -55,7 +55,7 @@ function card(p,sb,conta,again){
     if(p.status==='erro_publicar')fim.push(el('p',{'class':'igp-e'},p.ig_erro||'O post não saiu.'));
     else if(p.ig_erro)fim.push(el('p',{'class':'igp-e'},p.ig_erro));
     if(conta.ligado){
-      var alvo=new Date(p.data+'T18:30:00'),ag=new Date();
+      var alvo=new Date(p.data+(p.autor==='Tema da semana'?'T13:00:00':'T18:30:00')),ag=new Date();
       quando=el('input',{type:'datetime-local','aria-label':'Dia e hora em que o post sai',value:alvo>ag?local(alvo):local(ag),min:local(ag)});
       fim.push(el('label',{'class':'igp-h'},['Vai ao ar',quando]));
       var ok=btn('g','ok','Okay, pode postar',function(){
@@ -121,6 +121,7 @@ function ligar(sb,conta,again){
 }
 function mount(box,o,sel){
   if(!document.getElementById('igp-css'))document.head.append(el('style',{id:'igp-css'},CSS));
+  if(PostDia.abrir){sel=PostDia.abrir;PostDia.abrir=null;} /* pedido do Tema da semana (js/tema.js) */
   var sb=o.sb;
   Promise.all([sb.from('instagram_posts').select(COLS).neq('status','cancelado').order('data',{ascending:false}).limit(40),sb.rpc('ig_ligado')]).then(function(R){
     var r=R[0],conta=(R[1]&&R[1].data)||{};
