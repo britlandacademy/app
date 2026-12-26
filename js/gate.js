@@ -758,7 +758,9 @@ window.BLAccent=(function(){
     w.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ls.hidden){e.stopPropagation();open(false);b.focus();}});
     window.addEventListener('bl-accent',paint);window.addEventListener('bl-accent-open',paint);
     w.append(el('div',{class:'bla-h'},ico('voice'),el('span',{},lab),b),ls);paint();w.shut=function(){open(false);};return w;}
-  return {get:get,set:set,row:row,course:c,isOpen:isOpen,progress:progress,count:function(S){return LIST.filter(function(v){return met(v,S)||isOpen(v);}).length;},total:LIST.length,name:function(v,i){return NM[v][i];}};
+  /* por que abriu (texto do bilhete, js/bilhete.js) */
+  function why(v,l){var r=(RULE[v]||[]).filter(function(x){return now&&x.v(now)>=x.n;})[0];return r?r.t[l]:gifts().indexOf(v)>=0?['A gift from your teacher','Presente do professor','Regalo del profesor'][l]:'';}
+  return {had:function(){return cache();},locked:function(){return LIST.filter(function(v){return RULE[v];});},sample:sample,why:why,get:get,set:set,row:row,course:c,isOpen:isOpen,progress:progress,count:function(S){return LIST.filter(function(v){return met(v,S)||isOpen(v);}).length;},total:LIST.length,name:function(v,i){return NM[v][i];}};
 })();
 function addBar(){
   try{var pf=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'');if(prof&&prof.is_admin&&!OPTS.admin&&pf!=='index'&&pf!=='admin'&&pf!=='payments'&&pf!=='pagamentos'&&pf!=='loadtest')localStorage.setItem('bl-stay-student',String(Date.now()));}catch(e){}

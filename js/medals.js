@@ -265,12 +265,17 @@ async function check(){
     if(hist){await award({id:'_sync',tier:'b',n:['sync']},true);mine._sync=1;}
     if(ch)seenSet(seen);
     /* sotaques que acabaram de abrir: uma faixa so, junto com a da medalha */
-    var na=window.BLAccent?BLAccent.progress(S):[];
-    if(na.length){var an=na.map(function(v){return BLAccent.name(v,ES?2:0);}).join(', '),ap=na.map(function(v){return BLAccent.name(v,1).toLowerCase();}).join(', ');
-      queue.push({id:'_acc',tier:'g',n:na.length>1?[na.length+' new accents',na.length+' nuevos acentos']:['New accent: '+an,'Nuevo acento: '+an],h:[(na.length>1?'Sotaques liberados: ':'Sotaque liberado: ')+ap+'. Escolha no menu, em Sotaque.',(na.length>1?an+'. Elígelos':'Elígelo')+' en el menú, en Acento.']});}
+    var had=window.BLAccent?BLAccent.had():[],na=window.BLAccent?BLAccent.progress(S):[],kn=(S.g&&S.g.ac)||[];
+    if(window.BLAccent&&!(C.ctx&&C.ctx.profile&&C.ctx.profile.is_admin)){var op=BLAccent.had().filter(function(v){return kn.indexOf(v)<0;});
+      if(op.length)game(function(d){d.ac=(d.ac||[]).concat(op.filter(function(v){return (d.ac||[]).indexOf(v)<0;}));});} /* fica na conta: em outro aparelho o bilhete nao repete */
+    na=na.filter(function(v){return kn.indexOf(v)<0;});
+    if(na.length)bilhete(function(ok){if(ok){Bilhete.add(na,!had.length&&!kn.length,C.uid);return;}var an=na.map(function(v){return BLAccent.name(v,ES?2:0);}).join(', '),ap=na.map(function(v){return BLAccent.name(v,1).toLowerCase();}).join(', ');
+      queue.push({id:'_acc',tier:'g',n:na.length>1?[na.length+' new accents',na.length+' nuevos acentos']:['New accent: '+an,'Nuevo acento: '+an],h:[(na.length>1?'Sotaques liberados: ':'Sotaque liberado: ')+ap+'. Escolha no menu, em Sotaque.',(na.length>1?an+'. Elígelos':'Elígelo')+' en el menú, en Acento.']});run();});
     if(queue.length)run();
   }catch(e){}finally{C.busy=false;}
 }
+var bilP=null;
+function bilhete(fn){if(!bilP)bilP=new Promise(function(ok){if(window.Bilhete)return ok(true);var sc=document.createElement('script');sc.src=BASE()+'js/bilhete.js?v='+(window.BL_VERSION||'3.29.0');sc.onload=function(){ok(!!window.Bilhete);};sc.onerror=function(){bilP=null;ok(false);};document.head.appendChild(sc);});bilP.then(fn);}
 /* ---------- sound: harp at the start and at the exit ---------- */
 function sndOn(){try{return localStorage.getItem('bl-medal-snd')!=='0';}catch(e){return true;}}
 function harp(){if(!sndOn()||!window.BLSfx)return;BLSfx.play('harpa',{v:.5,at:.35});BLSfx.play('harpa2',{v:.4,at:6.9});}
@@ -319,7 +324,7 @@ function coinInto(b,m){
       else{c.style.transition='transform 2s cubic-bezier(.15,.7,.2,1)';c.style.transform='rotateY(0deg)';}
     }catch(e){}});}
 function run(){
-  if(showing||!queue.length)return;if(document.querySelector('.lm,.lmd')){setTimeout(run,1500);return;} /* not over Leo's conversation */showing=true;css();
+  if(showing||!queue.length)return;if(document.querySelector('.lm[role=dialog],.lmd')){setTimeout(run,1500);return;} /* not over Leo's conversation */showing=true;css();
   var m=queue.shift(),b=el('div','mdb t'+m.tier);b.setAttribute('role','status');b.setAttribute('aria-live','polite');
   b.innerHTML='<div class="gd"></div><div class="sc">'+shield()+'</div><div class="t2"><small></small><b></b><span></span></div>';
   b.querySelector('small').textContent=s('unlocked');b.querySelector('b').textContent=m.n[L];b.querySelector('span').textContent=m.h[L];
@@ -366,7 +371,7 @@ async function render(box,all){
 function hook(){
   if(!window.Gate||!Gate.start||Gate.__md)return;Gate.__md=1;
   var st=Gate.start;Gate.start=function(o,cb){return st.call(Gate,o,function(ctx){
-    try{C.ctx=ctx;C.uid=ctx&&ctx.user&&ctx.user.id;C.sb=Gate.sb;}catch(e){}
+    try{C.ctx=ctx;C.uid=ctx&&ctx.user&&ctx.user.id;C.sb=Gate.sb;if(localStorage.getItem('bl-bilhete-'+(ES?'es-':'en-')+C.uid))bilhete(function(ok){if(ok)Bilhete.volta(C.uid);});}catch(e){}
     var r;try{r=cb&&cb(ctx);}finally{setTimeout(check,1800);}return r;});};
   var sa=Gate.saveAttempt;if(sa)Gate.saveAttempt=function(kind,a){var p=sa.apply(Gate,arguments);
     try{Promise.resolve(p).then(function(){if(C.all)C.all.then(function(arr){arr.push({kind:kind,lesson:a.l,ex:a.e,score:a.s,total:a.total!==undefined?a.total:a.t,created_at:new Date().toISOString()});setTimeout(check,400);});});}catch(e){}return p;};
