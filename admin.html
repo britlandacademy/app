@@ -435,7 +435,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="espanol/js/plans-es.js" charset="utf-8"></script>
 <script src="js/newstudent.js" charset="utf-8"></script>
 <script src="js/holidays.js" charset="utf-8"></script>
-<script src="js/saida.js" charset="utf-8"></script><script src="js/conversa.js" charset="utf-8"></script><script src="js/tema.js" charset="utf-8"></script><script src="js/dayoff.js" charset="utf-8"></script><script src="js/agenda.js" charset="utf-8"></script>
+<script src="js/saida.js" charset="utf-8"></script><script src="js/conversa.js" charset="utf-8"></script><script src="js/tema.js" charset="utf-8"></script><script src="js/voice.js" charset="utf-8"></script><script src="js/dayoff.js" charset="utf-8"></script><script src="js/agenda.js" charset="utf-8"></script>
 <script src="js/dialog.js" data-lang="pt" charset="utf-8"></script><script src="js/acctguard.js" charset="utf-8"></script><script src="js/placement-admin.js" charset="utf-8"></script><script src="js/examcalc.js" charset="utf-8"></script><script src="js/oralgen.js" charset="utf-8"></script><script src="js/tbook.js" charset="utf-8"></script><script src="js/closevoice.js" charset="utf-8"></script><script src="js/closeclass.js" charset="utf-8"></script><script src="js/classday-admin.js" charset="utf-8"></script><script src="js/pending-admin.js" charset="utf-8"></script><script src="js/reviews-admin.js" charset="utf-8"></script><script src="js/forecast.js" charset="utf-8"></script><script src="js/invite.js" charset="utf-8"></script><script src="js/nextclass.js" charset="utf-8"></script><script src="js/trial.js" charset="utf-8"></script>
 <script>
 Gate.start({admin:true,kinds:[]},function(ctx){
@@ -1470,6 +1470,8 @@ function blBuildCardLayer(p,isUnder){
     bandAcadHist.append(hBody);
   }
   pProg.append(bandAcad1,bandAcad2,bandAcadHist);
+  /* gravacoes da voz do aluno (js/voice.js): o professor so ouve */
+  if(window.BLVoice)['en','es'].forEach(l=>{const vb=el('div'),band=el('div',{class:'hband',hidden:true},el('div',{class:'hband-head'},'Voz do aluno · '+(l==='es'?'Espanhol':'Inglês')),vb);pProg.append(band);BLVoice.list(vb,{sb,uid:p.id,es:l==='es',admin:true}).then(n=>{band.hidden=!n;},()=>{});});
 
   const panes={dados:pDados,prog:pProg,aulas:pAulas,pag:pPag};
   const pick=(k,focusRepo)=>{

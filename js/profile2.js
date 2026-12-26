@@ -233,6 +233,9 @@ async function journey(){
         d.appendChild(s);var bd=t.body||{};d.appendChild(el('p','',bd.praise||''));
         (bd.fixes||[]).forEach(function(f){var p=el('p','hint');p.appendChild(el('b','',f.t||''));p.appendChild(document.createTextNode(' — '+(f.d||'')));d.appendChild(p);});
         box.appendChild(d);});}}catch(e){}
+  /* gravacoes da voz (js/voice.js) */
+  try{if(window.BLVoice){var vi=el('div'),vb=el('div'),vo={sb:S.sb,uid:S.ctx.user.id,es:ES},vl=function(){BLVoice.list(vb,vo).catch(function(){});};vi.hidden=true;vi.style.marginTop='16px';box.appendChild(vi);box.appendChild(vb);vl();
+    if(!(S.me&&S.me.is_admin)){var vs=1;STG.forEach(function(r,k){if(Math.max(up,1)>=r[0])vs=k+1;});BLVoice.home(vi,{sb:S.sb,uid:vo.uid,upto:up,stage:vs,es:ES,jornada:true,done:vl});}}}catch(e){}
   /* exercise history: reached from here, not from the Stage screens */
   try{box.appendChild(el('h3','sec','My history'));
     var hl=el('p','hint');

@@ -118,6 +118,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 
 <section id="tips" hidden></section>
 <section class="today" id="today" hidden></section>
+<section id="voice" hidden></section>
 <div class="stats" id="stats" hidden style="display:none"><div class="st"><b id="s1">0</b><span>lessons available</span></div><div class="st"><b id="s2">0</b><span>ejercicios de repaso hechos</span></div><div class="st"><b id="s3">–</b><span>average score</span></div></div>
 <div id="streak" hidden></div>
 <div class="grid">
@@ -142,7 +143,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <script src="../js/forecast.js" charset="utf-8"></script><script src="../js/classday.js" charset="utf-8"></script>
 <script src="../js/reviews.js" charset="utf-8"></script>
 <script src="../js/today.js" charset="utf-8"></script><script src="../js/taskcard.js" charset="utf-8"></script>
-<script src="../js/tips.js" charset="utf-8"></script>
+<script src="../js/tips.js" charset="utf-8"></script><script src="../js/voice.js" charset="utf-8"></script>
 <script src="../js/landmarks.js" charset="utf-8"></script>
 <script src="../js/obra.js" charset="utf-8"></script>
 <script>window.__BL_METRO_P=null;try{if(localStorage.getItem('bl-game')==='1'){window.__BL_METRO_P=new Promise(function(res){var s=document.createElement('script');s.src='../js/metro.js';s.charset='utf-8';s.onload=s.onerror=res;document.head.appendChild(s);});}}catch(e){}</script>
@@ -212,6 +213,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     try{Gate.sb.from('plan_progress').select('lesson,data').eq('user_id',ctx.user.id).maybeSingle().then(function(q){go(q&&q.data);},function(){go(null);});}catch(e){go(null);}
   }
   if(upto>0){try{BK=Book.mount({box:document.getElementById('cont'),ctx:ctx,upto:upto,stages:STAGES,es:true,key:(window.BL_COURSE&&BL_COURSE.stageKey)||'callan-stage',sb:Gate.sb,acts:BA,stat:bStat,nextL:bNext,onChange:function(n){bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());}catch(e){}}
+  try{if(window.BLVoice&&!(ctx.profile&&ctx.profile.is_admin))BLVoice.home(document.getElementById('voice'),{sb:Gate.sb,uid:ctx.user.id,upto:upto,stage:realSt,es:true});}catch(e){}
   taskCard();
 });
 </script><script src="../js/track.js" defer></script>

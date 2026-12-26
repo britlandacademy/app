@@ -118,6 +118,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 
 <section id="tips" hidden></section>
 <section class="today" id="today" hidden></section>
+<section id="voice" hidden></section>
 <div class="stats" id="stats" hidden style="display:none"><div class="st"><b id="s1">0</b><span>lessons available</span></div><div class="st"><b id="s2">0</b><span>Lesson Checks done</span></div><div class="st"><b id="s3">–</b><span>average score</span></div></div>
 <div id="streak" hidden></div>
 <div class="grid">
@@ -143,7 +144,7 @@ a.card:hover .i-tg .r2,a.card:focus-visible .i-tg .r2{animation:rp 1.8s ease inf
 <script src="js/forecast.js" charset="utf-8"></script><script src="js/classday.js" charset="utf-8"></script>
 <script src="js/reviews.js" charset="utf-8"></script>
 <script src="js/today.js" charset="utf-8"></script><script src="js/nextup.js" charset="utf-8"></script><script src="js/taskcard.js" charset="utf-8"></script>
-<script src="js/tips.js" charset="utf-8"></script>
+<script src="js/tips.js" charset="utf-8"></script><script src="js/voice.js" charset="utf-8"></script>
 <script src="js/home2.js" charset="utf-8"></script>
 <script src="js/landmarks.js" charset="utf-8"></script>
 <script src="js/obra.js" charset="utf-8"></script>
@@ -257,6 +258,7 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
   if(upto>0){try{BK=Book.mount({box:document.getElementById('cont'),ctx:ctx,upto:upto,stages:STAGES,es:false,key:'callan-stage',sb:Gate.sb,acts:BA,
     lineDone:function(k,l){if(NU)return NU.done({check:'lc',ex:'gr',wb:'wb'}[k],l);return !!({check:TD.lc,ex:TD.gr,wb:TD.wb}[k][l]);},lineTop:function(k){return k==='check'?lcUp:upto;},lineClass:function(){return NU?NU.L:0;},
     next:function(n){var p=NU&&n===Covers.stageOf(NU.L)?NU.pick():null;return p?p.href:'';},onChange:function(n){bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());NUP.then(function(){if(NU)BK.refresh();});}catch(e){}}
+  try{if(window.BLVoice&&!(ctx.profile&&ctx.profile.is_admin))BLVoice.home(document.getElementById('voice'),{sb:Gate.sb,uid:ctx.user.id,upto:upto,stage:realSt,es:false});}catch(e){}
   taskCard();
   try{(function(){var l=next||upto||1,stg=1,r0=STAGES[0];STAGES.forEach(function(r,k){if(l>=r[0]&&l<=r[1]){stg=k+1;r0=r;}});
     var tot=r0[1]-r0[0]+1,dn=0;for(var q=r0[0];q<=Math.min(upto,r0[1]);q++)if(best[q]!==undefined)dn++;
