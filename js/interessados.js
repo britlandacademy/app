@@ -109,6 +109,15 @@ function cartao(x){
   r.append(b('Ver o teste',true,function(){W.BLPlace.open(p,X,function(){desenha();});}));
   return el('article',{class:'in-p'},[el('div',{class:'h'},[el('span',{},p.name||'Sem nome'),el('small',{},ha(p.created_at)+(o==='Não informada'?'':' · '+o)+(p.cefr?' · '+p.cefr:''))]),d,el('p',{class:precisa(x)?'w':''},parado(x)),p.contacted_at&&x.e<5?el('p',{},'Chamado '+ha(p.contacted_at)):'',r]);}
 
+/* 7 dias depois do mapa, sem aula marcada: um exercicio do nivel, uma unica vez (teste de ingles, em portugues).
+   Os mesmos textos do e-mail automatico: supabase/functions/nivel-semana. Mudou aqui, mude la. */
+var SEMANA={A1:['Diga em voz alta quem você é e onde mora.','My name is Ana. I live in Franca.','com frases novas','se apresentar sem ler e sem traduzir'],
+ A2:['Conte em voz alta três coisas que você fez ontem.','Yesterday I went to the market.','com frases novas','contar o seu dia sem parar a cada frase'],
+ B1:['Dê a sua opinião sobre três assuntos e diga o motivo.',"I prefer working from home because it's quieter.",'com outros assuntos','defender uma ideia sem voltar para o português'],
+ B2:['Troque o "very" por uma palavra mais forte.','very tired: exhausted. very cold: freezing.','com outras palavras','escolher a palavra certa, não a primeira que vem'],
+ C1:['Ouça 10 minutos de uma entrevista sem legenda e anote 5 expressões.','','com outra entrevista','falar de assunto difícil com palavras simples'],
+ C2:['Ouça o mesmo assunto em dois sotaques e compare a pronúncia.','','com outro assunto','ter o mesmo domínio em qualquer situação']};
+function semana(x){var p=x.p,d=p.sent_at||p.contacted_at;return !p.week_sent_at&&p.test_lang==='en'&&p.map&&p.map.t!=='en'&&p.map_code&&(x.e===1||x.e===2)&&d&&Date.now()-Date.parse(d)>=7*DAY?SEMANA[String(p.cefr||'').slice(0,2)]||null:null;}
 /* a mensagem abre pronta no aplicativo; quem envia e o professor */
 function texto(x){
   var p=x.p,n=String(p.name||'').trim().split(/\s+/)[0],pt=p.map?p.map.t!=='en':(p.test_lang!=='pt'),lk=p.map_code&&(p.sent_at||p.contacted_at)?'https://www.britlandacademy.co.uk/app/mapa.html#c='+p.map_code:'';
@@ -120,10 +129,12 @@ function texto(x){
   var s='Oi, '+n+'! Aqui é o Professor Paulo, da Britland Academy. ';
   if(x.e===4)return s+'O que você achou da aula experimental? Se tiver alguma dúvida, é só me perguntar.';
   if(x.e===3)return s+'Recebi o seu pedido das duas aulas experimentais. Quais dias e horários ficam melhores para você?';
+  var w=semana(x);if(w){var z=/^(X|Instagram) @/.test(String(p.contact||''))&&!p.whatsapp?'':'*';
+    return s+(Date.now()-Date.parse(p.sent_at||p.contacted_at)<11*DAY?'Faz uma semana que te mandei o seu mapa de nível.':'Há alguns dias te mandei o seu mapa de nível.')+' Hoje quero deixar só um exercício, para fazer agora mesmo:\n\n'+z+w[0]+z+(w[1]?'\n'+w[1]:'')+'\n\nRepita amanhã, '+w[2]+'. O objetivo da semana é '+w[3]+'.\n\nSe quiser fazer isso comigo, tenho duas aulas experimentais, sem compromisso. É só me responder aqui.';}
   if(x.e===2)return s+'Vi que você abriu o seu mapa de nível. Quer fazer duas aulas experimentais, sem compromisso, para conhecer o método?';
   return s+(lk?'Preparei o seu mapa de nível: '+lk:'Estou analisando o seu teste e logo te mando o seu mapa de nível.');}
 function chamar(x){
-  var p=x.p,c=String(p.contact||''),m=texto(x),wa=p.whatsapp||(/@/.test(c)?'':c),u,copia=false,k;
+  var p=x.p,sw=!!semana(x),c=String(p.contact||''),m=texto(x),wa=p.whatsapp||(/@/.test(c)?'':c),u,copia=false,k;
   if(dig(wa).length>=8){var n=dig(wa);if(!/\+/.test(wa)&&(n.length===10||n.length===11))n='55'+n;u='https://wa.me/'+n+'?text='+encodeURIComponent(m);}
   else if(k=c.match(/^Instagram @([A-Za-z0-9._]+)/)){u='https://ig.me/m/'+k[1];copia=true;}
   else if(k=c.match(/^X @([A-Za-z0-9_]+)/)){u='https://x.com/'+k[1];copia=true;}
@@ -131,7 +142,7 @@ function chamar(x){
   if(!u){W.BL_DLG.alert('Não há um contato que eu consiga abrir: '+(c||'vazio')+'.');return;}
   if(copia)try{navigator.clipboard.writeText(m);}catch(e){}
   W.open(u,'_blank','noopener');
-  W.BL_DLG.confirm(copia?'A mensagem foi copiada: cole na conversa e envie. Depois, marque aqui.':'Confira a mensagem e envie. Depois, marque aqui.',{title:'Você chamou '+String(p.name||'').trim().split(/\s+/)[0]+'?',ok:'Já chamei',cancel:'Ainda não'}).then(function(ok){if(!ok)return;var now=new Date().toISOString();
-    X.sb.from('placement').update({contacted_at:now}).eq('id',p.id).then(function(r){if(r.error){W.BL_DLG.alert('Não consegui marcar. Verifique a conexão e tente de novo.');return;}p.contacted_at=now;C.placement.forEach(function(q){if(q.id===p.id)q.contacted_at=now;});if(BOX.isConnected)desenha();});});}
+  W.BL_DLG.confirm(copia?'A mensagem foi copiada: cole na conversa e envie. Depois, marque aqui.':'Confira a mensagem e envie. Depois, marque aqui.',{title:'Você chamou '+String(p.name||'').trim().split(/\s+/)[0]+'?',ok:'Já chamei',cancel:'Ainda não'}).then(function(ok){if(!ok)return;var now=new Date().toISOString(),up={contacted_at:now};if(sw)up.week_sent_at=now;
+    X.sb.from('placement').update(up).eq('id',p.id).then(function(r){if(r.error){W.BL_DLG.alert('Não consegui marcar. Verifique a conexão e tente de novo.');return;}C.placement.concat([p]).forEach(function(q){if(q.id===p.id){q.contacted_at=now;if(sw)q.week_sent_at=now;}});if(BOX.isConnected)desenha();});});}
 W.BLInteressados={view:view,_t:{origem:origem,texto:texto}};
 })(window);
