@@ -281,6 +281,7 @@ function setOpt(g,v){
 function save(btn){
   var box=$('fz-data'),me=S.me,v={};box.querySelectorAll('[data-k]').forEach(function(i){v[i.getAttribute('data-k')]=i.value.trim();});
   var bd=v.birthday&&/^\d{4}-\d{2}-\d{2}$/.test(v.birthday)?v.birthday:null;
+  if(bd&&bd!==String(me.birthday||'').slice(0,10)&&window.Gate&&Gate.bdOk&&!Gate.bdOk(bd)){var mb=$('fz-msg'),ib=$('fz-f-birthday');if(mb){mb.className='fz-msg';mb.textContent=ES?'Revisa la fecha de nacimiento.':'Confira a data de nascimento.';}if(ib)ib.focus();return;}
   btn.disabled=true;
   S.sb.rpc('set_my_details',{p_phone:v.phone,p_city:v.city,p_instagram:v.instagram,p_linkedin:v.linkedin,p_birthday:bd,p_goal:v.goal_text,p_times:v.pref_times}).then(function(r){
     if(r&&r.error)throw r.error;

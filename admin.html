@@ -1322,7 +1322,8 @@ function blBuildCardLayer(p,isUnder){
   const othInp=el('input',{class:'inp',type:'text',value:p.other_social||'',placeholder:'TikTok / X / Site'});
   othInp.addEventListener('change',()=>upd(p,{other_social:othInp.value.trim()||null},()=>{}));
   const bdInp=el('input',{class:'inp',type:'date',value:p.birthday?String(p.birthday).slice(0,10):''});
-  bdInp.addEventListener('change',()=>upd(p,{birthday:bdInp.value||null},()=>{}));
+  bdInp.min='1920-01-01';bdInp.max=(new Date().getFullYear()-5)+new Date().toISOString().slice(4,10);
+  bdInp.addEventListener('change',()=>{if(bdInp.value&&!Gate.bdOk(bdInp.value)){if(+bdInp.value.slice(0,4)>=1000)BL_DLG.alert('Confira o ano de nascimento. A data não foi salva.',{title:'Data de nascimento'});return;}upd(p,{birthday:bdInp.value||null},()=>{});});
   const goInp=el('input',{class:'inp',type:'text',value:p.goal_text||'',maxlength:'300'});
   goInp.addEventListener('change',()=>upd(p,{goal_text:goInp.value.trim()||null},()=>{}));
   const tmInp=el('input',{class:'inp',type:'text',value:p.pref_times||'',placeholder:'Dias e horários',maxlength:'200'});

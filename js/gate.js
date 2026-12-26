@@ -313,7 +313,7 @@ function showLogin(mode){
   if(mode==='up')b.append(el('p',{class:'g-hint'},'First time here? Fill in the form. Your teacher will approve your access.'));
   var name=el('input',{id:'g-name',type:'text',autocomplete:'name',maxlength:'60',enterkeyhint:'next'});
   var email=el('input',{id:'g-email',name:'email',type:'email',autocomplete:mode==='in'?'username':'email',inputmode:'email',autocapitalize:'none',spellcheck:'false',enterkeyhint:'next',placeholder:'name@example.com'});
-  var bday=el('input',{id:'g-bd',type:'date',min:'1920-01-01',max:isoToday(),autocomplete:'bday'});
+  var bday=mode==='up'?bdPick(''):null;if(bday)bday.row.setAttribute('aria-labelledby','g-bd-l');
   var pass=el('input',{id:'g-pass',name:'password',type:'password',autocomplete:mode==='in'?'current-password':'new-password',enterkeyhint:'go',placeholder:'Your password'});
   var EYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.4 10.4 0 0112 6c6.400 0 10 6 10 6a17 17 0 01-3.200 3.800M6.600 6.700C3.700 8.500 2 12 2 12s3.600 7 10 7c1.700 0 3.200-.4 4.500-1"/><path d="M9.900 9.900a3 3 0 004.200 4.200"/></svg>';
   var eye=el('button',{type:'button',class:'g-eye','aria-pressed':'false','aria-label':'Show password',title:'Show password',onclick:function(){var show=pass.type==='password';pass.type=show?'text':'password';eye.setAttribute('aria-pressed',String(show));var l=show?'Hide password':'Show password';var t=window.I18N&&I18N.t?I18N.t(l):l;eye.setAttribute('aria-label',t);eye.title=t;eye.innerHTML=show?EYE0:EYE;pass.focus();}});
@@ -322,7 +322,7 @@ function showLogin(mode){
   var err=el('p',{class:'g-err','aria-live':'polite'});
   var go=el('button',{type:'submit',class:'g-btn g-submit'},mode==='in'?'Access my dashboard':'Create account');
   var form=el('form',{novalidate:true},
-    mode==='up'?[el('label',{for:'g-name'},'Your name'),name,el('label',{for:'g-bd'},'Date of birth'),bday]:null,
+    mode==='up'?[el('label',{for:'g-name'},'Your name'),name,el('label',{id:'g-bd-l'},'Date of birth'),bday.row]:null,
     el('label',{for:'g-email'},'E-mail'),email,
     el('label',{for:'g-pass'},mode==='in'?'Password':'Choose a password (at least 6 characters)'),passWrap,
     mode==='in'?el('p',{class:'g-forgot'},el('a',{href:'#',onclick:function(ev){ev.preventDefault();showForgot(email.value.trim());}},'Forgot my password')):null,
@@ -331,7 +331,7 @@ function showLogin(mode){
     ev.preventDefault();err.textContent='';
     var em=email.value.trim().toLowerCase(),pw=pass.value,nm=name.value.trim().replace(/\s+/g,' ');
     if(mode==='up'&&!nm){err.textContent='Type your name.';name.focus();return;}
-    if(mode==='up'&&!bday.value){err.textContent='Choose your date of birth.';bday.focus();return;}
+    if(mode==='up'&&!bday.get()){err.textContent=bday.why();bday.focus();return;}
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Type a valid e-mail.';email.focus();return;}
     if(mode==='up'&&pw.length<6){err.textContent='The password needs at least 6 characters.';pass.focus();return;}
     if(!pw){err.textContent='Type your password.';pass.focus();return;}
@@ -341,7 +341,7 @@ function showLogin(mode){
     p.then(function(r){
       go.disabled=false;
       if(r.error){err.textContent=niceError(r.error);return;}
-      if(mode==='up'){try{localStorage.setItem('bl-pending-bd',bday.value);}catch(e){}}
+      if(mode==='up'){try{localStorage.setItem('bl-pending-bd',bday.get());}catch(e){}}
       if(mode==='up'&&!r.data.session){
         message('Check your e-mail',['We sent a link to confirm your e-mail. After that, your teacher will approve your access.'],[btn('Back',function(){showLogin('in');})]);
         return;
@@ -544,30 +544,38 @@ function birthdayToday(){
   if(bm===2&&bd===29&&!leap)return m===2&&dd===28;
   return bm===m&&bd===dd;
 }
+/* data de nascimento em tres campos vazios (dia, mes, ano). O calendario do celular abria no dia de hoje e muita gente so confirmava.
+   Vale de 1920 ate 5 anos atras; o banco confere igual (sync_birthday). */
+var BD_MIN=5;
+function bdOk(iso){if(!/^\d{4}-\d\d-\d\d$/.test(iso||''))return false;var y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8,10),t=new Date(y,m-1,d),n=new Date();
+  return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d&&y>=1920&&t<=new Date(n.getFullYear()-BD_MIN,n.getMonth(),n.getDate());}
+function bdPick(cur){
+  if(!bdOk(cur))cur='';
+  var PH=[['Day','Month','Year'],['Dia','Mês','Ano'],['Día','Mes','Año']],LC=['en-GB','pt-BR','es-ES'],days=[],months=[],years=[],i,S=[];
+  var sty='font:inherit;font-size:1rem;min-height:48px;min-width:0;width:100%;padding:0 6px;border-radius:14px;border:2px solid var(--line,#999);background:var(--card,#fff);color:var(--ink,#111);text-align:center;text-align-last:center;appearance:auto';
+  function mName(k,L){var n=new Date(2000,k,1).toLocaleDateString(LC[L],{month:'long'});return n.charAt(0).toUpperCase()+n.slice(1);}
+  for(i=1;i<=31;i++)days.push([i,String(i)]);for(i=0;i<12;i++)months.push([i+1,'']);for(i=new Date().getFullYear()-BD_MIN;i>=1920;i--)years.push([i,String(i)]);
+  function sel(opts,val,fl){var x=el('select',{style:sty+';flex:'+fl});x.append(el('option',{value:'',disabled:true,selected:!val},''));opts.forEach(function(p){var op=el('option',{value:p[0]},p[1]);if(String(p[0])===String(val))op.selected=true;x.append(op);});S.push(x);return x;}
+  var sd=sel(days,cur?+cur.slice(8,10):'','.8 1 0'),sm=sel(months,cur?+cur.slice(5,7):'','1.5 1 0'),sy=sel(years,cur?+cur.slice(0,4):'','1.1 1 0');
+  function lang(){var L=gLang();S.forEach(function(x,k){x.setAttribute('aria-label',PH[L][k]);x.options[0].textContent=PH[L][k];});for(var k=0;k<12;k++)sm.options[k+1].textContent=mName(k,L);}
+  lang();function re(){if(!row.isConnected){window.removeEventListener('langchange',re);window.removeEventListener('uilang',re);return;}lang();}
+  var row=el('div',{style:'display:flex;gap:8px;width:100%','data-noi18n':'1',role:'group'},sd,sm,sy);
+  window.addEventListener('langchange',re);window.addEventListener('uilang',re);
+  return {row:row,focus:function(){(S.filter(function(x){return !x.value;})[0]||sy).focus();},
+    get:function(){if(!sd.value||!sm.value||!sy.value)return '';var iso=sy.value+'-'+('0'+sm.value).slice(-2)+'-'+('0'+sd.value).slice(-2);return bdOk(iso)?iso:'';},
+    why:function(){var v=S.every(function(x){return x.value;});return COURSE.id==='es'?(v?'Revisa la fecha de nacimiento.':'Elige el día, el mes y el año.'):(v?'Confira a data de nascimento.':'Escolha o dia, o mês e o ano.');}};
+}
 function birthdayField(o){
   /* 2.0: three fields (day, month, year) + Save; o.bare = no emoji/label row (the Profile page already has a "Birthday" heading) */
-  o=o||{};var L=gLang(),lab=['Birthday','Aniversário','Cumpleaños'][L],sv=['Save','Salvar','Guardar'][L],ok=['Saved ✓','Salvo ✓','Guardado ✓'][L],bad=['Check the date.','Confira a data.','Revisa la fecha.'][L];
-  var ph=[['Day','Month','Year'],['Dia','Mês','Ano'],['Día','Mes','Año']][L],loc=['en-GB','pt-BR','es-ES'][L];
-  var cur=(prof&&prof.birthdate&&/^\d{4}-\d\d-\d\d$/.test(prof.birthdate))?prof.birthdate:'',cy=new Date().getFullYear();
-  var sty='font:inherit;font-size:1rem;min-height:48px;min-width:0;width:100%;padding:0 10px;border-radius:14px;border:2px solid var(--line,#999);background:var(--card,#fff);color:var(--ink,#111);text-align:center;text-align-last:center;appearance:auto';
-  function sel(label,opts,val,fl){var x=el('select',{'aria-label':label,style:sty+';flex:'+fl});x.append(el('option',{value:'',disabled:true,selected:!val},label));opts.forEach(function(p){var op=el('option',{value:p[0]},p[1]);if(String(p[0])===String(val))op.selected=true;x.append(op);});return x;}
-  var days=[],months=[],years=[],i;
-  for(i=1;i<=31;i++)days.push([i,String(i)]);
-  for(i=0;i<12;i++){var mn=new Date(2000,i,1).toLocaleDateString(loc,{month:'long'});months.push([i+1,mn.charAt(0).toUpperCase()+mn.slice(1)]);}
-  for(i=cy;i>=1920;i--)years.push([i,String(i)]);
-  var d0=cur?+cur.slice(8,10):'',m0=cur?+cur.slice(5,7):'',y0=cur?+cur.slice(0,4):'';
-  var sd=sel(ph[0],days,d0,'.8 1 0'),sm=sel(ph[1],months,m0,'1.5 1 0'),sy=sel(ph[2],years,y0,'1.1 1 0');
+  o=o||{};var L=gLang(),lab=['Birthday','Aniversário','Cumpleaños'][L],sv=['Save','Salvar','Guardar'][L],ok=['Saved ✓','Salvo ✓','Guardado ✓'][L];
+  var pk=bdPick((prof&&prof.birthdate)||'');
   var msg=el('small',{style:'display:block;text-align:center;margin-top:8px;min-height:1.2em;opacity:.85',role:'status'},'');
   var b=el('button',{type:'button',style:'display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;min-height:48px;border-radius:14px;border:0;background:var(--accent,#c9a23a);color:var(--accent-ink,#1a1405);font:inherit;font-weight:700;cursor:pointer;padding:0 22px',onclick:function(){
-    if(!sd.value||!sm.value||!sy.value){msg.textContent=bad;return;}
-    var y=+sy.value,m=+sm.value,d=+sd.value,t=new Date(y,m-1,d);
-    if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d||t>new Date()){msg.textContent=bad;return;}
-    var iso=y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2);
+    var iso=pk.get();if(!iso){msg.textContent=pk.why();return;}
     if(!sb)return;msg.textContent='';
     sb.rpc('set_my_birthdate',{p_date:iso}).then(function(r){if(r.error){msg.textContent=niceError(r.error);return;}if(prof)prof.birthdate=iso;msg.textContent=ok;},function(){});
   }},sv);
-  var rowF=el('div',{style:'display:flex;gap:8px;width:100%'},sd,sm,sy);
-  var box=el('div',{style:'flex:1 0 100%;width:100%'},rowF,b,msg);
+  var box=el('div',{style:'flex:1 0 100%;width:100%'},pk.row,b,msg);
   if(o.bare)return el('div',{class:'g-bd',style:'width:100%'},box);
   return el('div',{class:'g-mr',style:'flex-wrap:wrap;cursor:default'},ico('cake'),el('span',{style:'white-space:nowrap'},lab),box);
 }
@@ -637,18 +645,18 @@ function birthdayParty(){
 function askBirthdate(done){
   var L=gLang(),T={t:['When is your birthday?','Qual é a sua data de nascimento?','¿Cuál es tu fecha de nacimiento?'],m:['So we can celebrate with you!','Para comemorarmos com você!','¡Para celebrar contigo!'],s:['Save','Salvar','Guardar'],x:['Close','Fechar','Cerrar']};
   var ov=el('div',{class:'g-hov',role:'dialog','aria-modal':'true','data-noi18n':'1'});
-  var inp=el('input',{type:'date',min:'1920-01-01',max:isoToday(),'aria-label':T.t[L],style:'font:inherit;padding:10px;border-radius:8px;border:2px solid var(--line,#999);background:var(--card,#fff);color:var(--ink,#111);min-height:44px;width:100%;box-sizing:border-box'});
+  var pk=bdPick('');pk.row.setAttribute('aria-label',T.t[L]);
   var err=el('p',{class:'g-err','aria-live':'polite',style:'margin:8px 0 0'});
   var cl=el('button',{type:'button',class:'btn',style:'display:none',onclick:function(){ov.remove();done();}},T.x[L]);
   var sv=el('button',{type:'button',class:'btn primary',onclick:function(){
-    if(!inp.value){inp.focus();return;}sv.disabled=true;
-    sb.rpc('set_my_birthdate',{p_date:inp.value}).then(function(r){
+    var iso=pk.get();err.textContent='';if(!iso){err.textContent=pk.why();pk.focus();return;}sv.disabled=true;
+    sb.rpc('set_my_birthdate',{p_date:iso}).then(function(r){
       if(r.error){sv.disabled=false;err.textContent=niceError(r.error);cl.style.display='';return;}
-      prof.birthdate=inp.value;ov.remove();done();
+      prof.birthdate=iso;ov.remove();done();
     },function(){sv.disabled=false;cl.style.display='';});
   }},T.s[L]);
-  ov.append(el('div',{class:'g-hdlg'},el('h2',{style:'margin:0 0 6px'},T.t[L]),el('p',{style:'margin:0 0 12px'},T.m[L]),inp,err,el('div',{style:'display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap'},cl,sv)));
-  document.body.append(ov);inp.focus();
+  ov.append(el('div',{class:'g-hdlg'},el('h2',{style:'margin:0 0 6px'},T.t[L]),el('p',{style:'margin:0 0 12px'},T.m[L]),pk.row,err,el('div',{style:'display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap'},cl,sv)));
+  document.body.append(ov);pk.focus();
 }
 function randomAvatar(cb){
   loadProfile(function(){
@@ -662,7 +670,8 @@ function profilePrompts(){
   var fresh=!prof.avatar;
   if(fresh)randomAvatar();   /* first login: the student gets a random picture */
   var pend=null;try{pend=localStorage.getItem('bl-pending-bd');}catch(e){}
-  if(!prof.birthdate&&pend&&/^\d{4}-\d\d-\d\d$/.test(pend)){
+  if(pend&&!bdOk(pend)){pend=null;try{localStorage.removeItem('bl-pending-bd');}catch(e){}}
+  if(!prof.birthdate&&pend){
     try{sb.rpc('set_my_birthdate',{p_date:pend}).then(function(r){if(!r.error){prof.birthdate=pend;try{localStorage.removeItem('bl-pending-bd');}catch(e){}}},function(){});}catch(e){}
     return;
   }
@@ -1434,7 +1443,7 @@ function start(opts,cb){
 function skel(box,n,h){if(!box)return;box.setAttribute('aria-busy','true');for(var i=0;i<(n||3);i++){var d=document.createElement('span');d.className='bl-sk';d.style.height=(h||52)+'px';d.style.marginBottom='10px';box.append(d);}}
 function unskel(box){if(!box)return;box.removeAttribute('aria-busy');Array.prototype.slice.call(box.querySelectorAll(':scope>.bl-sk')).forEach(function(n){n.remove();});}
 var _ONCE={};function once(k,fn,ttl){var n=Date.now(),e=_ONCE[k];if(e&&n-e.t<(ttl||15000))return e.p;var p=Promise.resolve().then(fn);_ONCE[k]={t:n,p:p};return p;}
-window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,birthdayToday:birthdayToday,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
+window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,bdOk:bdOk,birthdayToday:birthdayToday,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
   get profile(){return prof;},bizUpto:function(){return bizUpto();},mainUpto:function(){return mainUpto();},get user(){return user;},sb:null};
 })();
 

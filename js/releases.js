@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.27.1',d:['26 de dezembro','26 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.27.0',d:['26 de dezembro','26 de diciembre'],t:['Ouça como você fala','Escucha cómo hablas'],p:['Na tela inicial, grave a sua resposta a uma pergunta. Daqui a 3 meses, você responde de novo e ouve a diferença. Só você e o professor podem ouvir.','En la pantalla inicial, graba tu respuesta a una pregunta. Dentro de 3 meses respondes de nuevo y escuchas la diferencia. Solo tú y el profesor pueden escucharla.']},
 {v:'3.26.0',d:['25 de dezembro','25 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.25.1',d:['25 de dezembro','25 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['','']},
