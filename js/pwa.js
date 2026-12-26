@@ -5,7 +5,7 @@
    (nao usa sessionStorage: alguns navegadores/PWAs zeram a cada pagina e o jogo "voltava" para Lesson Checks) */
 try{var __n=Date.now(),__s=+localStorage.getItem('bl-seen')||0;if(!__s||__n-__s>30*60e3)localStorage.setItem('bl-game','0');localStorage.setItem('bl-seen',String(__n));
   var __t=function(){try{localStorage.setItem('bl-seen',String(Date.now()));}catch(e){}};setInterval(__t,60000);addEventListener('pagehide',__t);document.addEventListener('visibilitychange',__t);}catch(e){}
-window.BL_VERSION='3.30.0';
+window.BL_VERSION='3.30.1';
 /* recorded sound effects: js/sfx.js; calls made before it arrives wait in a queue */
 try{if(!window.BLSfx){var __sq=[],__sf={q:__sq};['play','seq','stop','load'].forEach(function(m){__sf[m]=function(){__sq.push([m,[].slice.call(arguments),performance.now()]);};});window.BLSfx=__sf;
   var __ss=document.createElement('script');__ss.src=((document.currentScript||{}).src||'js/pwa.js').replace(/pwa\.js(\?.*)?$/,'sfx.js?v='+window.BL_VERSION);__ss.async=true;(document.head||document.documentElement).appendChild(__ss);}}catch(e){}
@@ -47,7 +47,7 @@ window.addEventListener('unhandledrejection',function(e){
 });
 if(window.fetch){var of=window.fetch;window.fetch=function(u,o){
   var url=typeof u==='string'?u:(u&&u.url)||'';
-  var mine=url.indexOf('app_errors')>=0;
+  var mine=url.indexOf('app_errors')>=0||String((o&&o.method)||(u&&u.method)||'').toUpperCase()==='HEAD'; /* HEAD = so pergunta se o arquivo existe; a resposta 'nao' e normal */
   return of.apply(this,arguments).then(function(res){
     if(!mine&&res&&res.status>=400&&/supabase\.co/.test(url)&&!/\/auth\/v1\/(token|user)/.test(url)){
       res.clone().json().then(function(j){report('DB',(j&&(j.message||j.msg||j.error_description))||res.status,(j&&j.code)||String(res.status));},function(){report('DB',res.status,String(res.status));});}

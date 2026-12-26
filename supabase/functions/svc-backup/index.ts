@@ -42,10 +42,15 @@ Deno.serve(async (req: Request) => {
     // "auto" roda todo dia; so pula se ja houve uma copia nas ultimas 12 horas
     const recent = b.action === "auto" && ((await sb.from("backup_log").select("id").eq("ok", true).gt("at", new Date(Date.now() - 12 * 36e5).toISOString()).limit(1)).data || []).length > 0;
     if (b.action !== "files" && !recent) {
+      // o limite de tempo da leitura fica na propria svc_backup (statement_timeout 120s): com o limite geral de 8s ela falhava desde 23/12/2026
       const r = await fetch(url + "/rest/v1/rpc/svc_backup", { method: "POST", headers: { apikey: svc, authorization: "Bearer " + svc, "content-type": "application/json" }, body: "{}" });
-      const text = await r.text(), h = /^\{"versao":2,"feito_em":"[^"]+","tabelas":(\d+),"registros":(\d+),/.exec(text);
-      if (!r.ok || !h || !text.trimEnd().endsWith("}}")) throw new Error("a leitura do banco veio incompleta (" + r.status + ")");
-      const gz = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+      if (!r.ok || !r.body) { const m = (await r.text()).slice(0, 120); throw new Error("a leitura do banco veio incompleta (" + r.status + ") " + m); }
+      // compacta enquanto recebe, sem guardar o texto inteiro na memoria; confere so o comeco e o fim
+      let head = "", tail = ""; const td = new TextDecoder();
+      const tap = new TransformStream<Uint8Array, Uint8Array>({ transform(c, ctl) { if (head.length < 400) head += td.decode(c.subarray(0, 400)); tail = (tail + td.decode(c.subarray(-16))).slice(-16); ctl.enqueue(c); } });
+      const gz = new Uint8Array(await new Response(r.body.pipeThrough(tap).pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+      const h = /^\{"versao":2,"feito_em":"[^"]+","tabelas":(\d+),"registros":(\d+),/.exec(head);
+      if (!h || !tail.trimEnd().endsWith("}}")) throw new Error("a leitura do banco veio incompleta (" + r.status + ")");
       const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", gz))].map((x) => x.toString(16).padStart(2, "0")).join("");
       const ks = names(Date.now()), key = ks[0];
       for (const k of ks) await put(k, gz);

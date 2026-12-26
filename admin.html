@@ -2148,7 +2148,7 @@ function examCard(p,st){
         if(!await BL_DLG.confirm('Escolha a edição do livro que '+p.name+' usa.',{title:'Prova do Estágio '+st,ok:'Liberar prova',cancel:'Cancelar',danger:false,node:box}))return false;
         const pk=rs.find(i=>i.checked);if(!pk){exMsg('Escolha a 2ª ou a 3ª edição para liberar a prova.','bad');return false;}ed=pk.value;
       }
-      sb.from('exam_release').insert(crsOf(p)==='es'?{user_id:p.id,stage:st}:{user_id:p.id,stage:st,edition:ed}).then(reload);};
+      sb.from('exam_release').upsert(crsOf(p)==='es'?{user_id:p.id,stage:st}:{user_id:p.id,stage:st,edition:ed},{onConflict:'user_id,stage',ignoreDuplicates:true}).then(reload);};/* ja liberada (toque duplo ou tela antiga): nada muda e a tela se atualiza */
     const cancelRel=async()=>{if(recOpen){if(!await BL_DLG.confirm('Cancelar a recuperação de '+p.name+'? A 1ª prova volta a valer.'))return false;return sb.rpc('exam_recovery_undo',{p_user:p.id,p_stage:st}).then(reload);}
       if(!await BL_DLG.confirm('Cancelar a liberação para '+p.name+'?'))return false;sb.from('exam_release').delete().eq('user_id',p.id).eq('stage',st).then(reload);};
     const provaRow=swRow('Prova · '+SW(crsOf(p))+' '+st+(rel&&rel.edition==='2nd'?' (2ª edição)':''),!!(rel||prog||sub),!def||prog||sub,pill,on=>on?liberar():(rel&&!res?cancelRel():false));
