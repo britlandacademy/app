@@ -126,7 +126,7 @@ function pick(c){
 }
 function step(n){
   q('.ld-s1').hidden=n!==1;q('.ld-s2').hidden=n!==2;
-  q('.ld-p2').className='ld-p2'+(n===2?' on':'');
+  q('.ld-p2').className='ld-p2'+(n===2?' on':'');if(n===2&&window.BLPassos)BLPassos(3);
   paint();window.scrollTo(0,0);
 }
 function paint(){

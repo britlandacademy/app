@@ -1,5 +1,5 @@
 /* Britland: aba "Acessos" do painel do professor.
-   Resumo (numeros, paises, acessos recentes), Mapa (com zoom, compartilhado com a aba Mapa) e Orientacao (funil, origens e IA semanal).
+   Resumo (numeros, paises, acessos recentes), Mapa (com zoom, compartilhado com a aba Mapa) e Interessados (js/interessados.js) e Orientacao (funil, origens e IA semanal).
    Dados: public.site_visits (coleta anonima de js/track.js), lidos por admin_visits(); bot = provavel robo, fora das contagens; orientacao em site_insights. */
 (function () {
   'use strict';
@@ -98,9 +98,10 @@
   }
   function render() {
     BOX.textContent = '';
-    BOX.append(el('p', { class: 'hint' }, 'Acessos anônimos ao site e ao app, sem cookies e sem guardar o IP. O país vem da rede; quando a rede não informa, do fuso do aparelho. A cidade não é conhecida.'));
-    BOX.append(pills([['resumo', 'Resumo'], ['mapa', 'Mapa'], ['orient', 'Orientação']], SUB, function (k) { SUB = k; render(); }));
+    if (SUB !== 'inter') BOX.append(el('p', { class: 'hint' }, 'Acessos anônimos ao site e ao app, sem cookies e sem guardar o IP. O país vem da rede; quando a rede não informa, do fuso do aparelho. A cidade não é conhecida.'));
+    BOX.append(pills([['resumo', 'Resumo'], ['mapa', 'Mapa'], ['inter', 'Interessados'], ['orient', 'Orientação']], SUB, function (k) { SUB = k; render(); }));
     BOX.append(pills([[7, '7 dias'], [30, '30 dias'], [90, '90 dias']], DAYS, function (k) { DAYS = k; render(); }));
+    if (SUB === 'inter') { if (window.BLInteressados) window.BLInteressados.view(BOX.appendChild(el('div')), X, DAYS); return; }
     BOX.append(pills([['todos', 'Tudo'], ['site', 'Site'], ['app', 'App'], ['espanol', 'Espanhol']], AREA, function (k) { AREA = k; render(); }));
     if (LOAD) { BOX.append(el('p', { class: 'hint' }, 'Carregando…')); return; }
     if (ERR) { BOX.append(el('p', { class: 'msg bad' }, ERR)); return; }

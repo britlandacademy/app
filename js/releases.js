@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.23.0',d:['25 de dezembro','25 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.22.1',d:['25 de dezembro','25 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.22.0',d:['25 de dezembro','25 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.21.0',d:['25 de dezembro','25 de diciembre'],t:['O Leo tem falas novas','Leo tiene frases nuevas'],p:['No Game Mode, o Leo agora comemora a nota máxima, a subida de nível e os seus dias seguidos, anima você na última pergunta e tem algumas surpresas. Experimente tocar nele quatro vezes seguidas!','En Game Mode, Leo ahora celebra la nota máxima, la subida de nivel y tus días seguidos, te anima en la última pregunta y guarda algunas sorpresas. ¡Prueba a tocarlo cuatro veces seguidas!']},

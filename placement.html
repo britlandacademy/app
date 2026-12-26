@@ -361,6 +361,7 @@ body.pl-st-deal .pl-asm.pl-in:nth-of-type(even){animation:plDR .58s cubic-bezier
 <script src="js/i18n.js" charset="utf-8"></script>
 <script src="js/covers.js" charset="utf-8"></script>
 <script src="js/coin.js" charset="utf-8"></script>
+<script src="js/passos.js" charset="utf-8"></script>
 <script src="js/lead.js" charset="utf-8"></script>
 <script src="js/redes.js" charset="utf-8"></script>
 <script src="js/config.js" charset="utf-8"></script>
@@ -417,7 +418,7 @@ function texts(){
 function render(){
   var item=(S.confirm?SPARE[S.lvl]:BANK[S.lvl])[S.idx],box=$('qbox');box.textContent='';$('e-q').textContent='';
   var order=shuf(item.o.map(function(_,i){return i;}));S.cur={item:item,order:order,sel:null,ch:0,pl:0};
-  var n=S.total+1;
+  var n=S.total+1;if(window.BLPassos)BLPassos(4,n);
   box.append(el('p',{class:'note'},T('Question {0}').replace('{0}',n)));
   if(item.t==='rd')box.append(el('p',{class:'passage','data-noi18n':'1'},item.text));
   if(item.t==='li'){
@@ -467,7 +468,7 @@ function finalize(){
   sug=Math.max(1,sug);
   var bl=sug<tested;
   S.sugLevel=sug;S.borderline=bl;S.why=why;
-  S.done=true;
+  S.done=true;if(window.BLPassos)BLPassos(5,S.total);
   var x=passedAll?12:(level-1)+(partial||0)*0.5;
   if(bl)x=(sug-1)+.5;
   var cef=CEFR[Math.min(16,Math.round(x*16/12))];
@@ -656,7 +657,7 @@ function save(level){
     try{
       var c=window.supabase.createClient(window.CALLAN_CFG.url,window.CALLAN_CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
       var row={name:S.name,contact:S.contact,level:level,cefr:S.cefr,score:S.right,total:S.total,ui_lang:ui(),answers:S.log,test_lang:S.test},sg=S.test==='es'?etapa(S.sugLevel||level):(S.sugLevel||level);
-      try{var q=new URLSearchParams(location.search);row.geo={tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),lang:(navigator.language||''),origin:(q.get('origem')||q.get('utm_source')||''),ref:(document.referrer||''),scr:screen.width+'x'+screen.height};}catch(e){}
+      try{var q=new URLSearchParams(location.search);row.geo={tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),lang:(navigator.language||''),origin:(q.get('origem')||q.get('utm_source')||(window.BLPassos?BLPassos.origem():'')),ref:(document.referrer||''),scr:screen.width+'x'+screen.height};}catch(e){}
       row.skills=skillsOut();row.borderline=!!S.borderline;row.suggested_stage=sg;
       c.from('placement').insert(row).then(function(r){
         if(!r.error){msg.textContent=T('Your result was sent to your teacher.');return;}
@@ -679,7 +680,7 @@ function chooseTest(t){
   if(window.I18N&&al.indexOf(ui())<0)window.I18N.set(al[0]);
   $('top').hidden=true;
   Array.prototype.forEach.call(document.querySelectorAll('#top .lang-btn'),function(o){o.hidden=(al.indexOf(o.getAttribute('data-l'))<0);});
-  texts();show('s-start');BLLead.open();
+  texts();show('s-start');BLLead.open();if(window.BLPassos)BLPassos(2,0,t);
 }
 ['en','es','pt'].forEach(function(t){$('b-'+t).addEventListener('click',function(){chooseTest(t);});});
 function backToLang(){S.test='';$('top').hidden=false;Array.prototype.forEach.call(document.querySelectorAll('#top .lang-btn'),function(o){o.hidden=false;});S.done=false;texts();show('s-lang');}

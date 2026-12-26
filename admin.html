@@ -421,6 +421,7 @@ details.h{background:var(--surface);border:1px solid var(--line);border-radius:1
 <script src="js/loadfx.js"></script>
 <script src="js/fx-admin.js" charset="utf-8"></script>
 <script src="js/pricing-admin.js" charset="utf-8"></script><script src="js/pricing-sim.js" charset="utf-8"></script>
+<script src="js/interessados.js" charset="utf-8"></script>
 <script src="js/acessos-admin.js" charset="utf-8"></script>
 <script src="js/mapa-admin.js" charset="utf-8"></script>
 <script src="js/ambassador-admin.js" charset="utf-8"></script>
@@ -2476,7 +2477,7 @@ function go(k){
   if(k==='ambassador'&&window.AmbassadorAdmin)AmbassadorAdmin.mount($('ambassadorBox'),{sb:sb,el:el});
   if(k==='xreplies'&&window.XRepliesAdmin)XRepliesAdmin.mount($('xrepliesBox'),{el:el});
   if(k==='mapa'&&window.MapaAdmin)MapaAdmin.mount($('mapaBox'),{sb:sb,el:el});
-  if(k==='acessos'&&window.AcessosAdmin)AcessosAdmin.mount($('acessosBox'),{sb:sb,el:el});
+  if(k==='acessos'&&window.AcessosAdmin)AcessosAdmin.mount($('acessosBox'),{sb:sb,el:el,card:plCard});
   if(k==='fx'&&window.FxTab)FxTab.mount($('fxBox'),{sb:sb,el:el});
   if(k==='stats'&&window.StatsTab)StatsTab.mount($('statsBox'),{sb:sb,el:el,profiles:()=>PROFILES,att:()=>ATT,files:()=>go('files')});
   if(k==='files'&&window.FilesAdmin)FilesAdmin.mount($('filesBox'),{sb:sb,el:el,audioPath:audioPath,bookPath:tbName});
