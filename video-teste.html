@@ -1,0 +1,44 @@
+<!doctype html>
+<html translate="no" lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Teste de Vídeo · Britland Academy</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="img/britland-shield.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1733">
+<link rel="stylesheet" href="js/fonts.css">
+<script src="js/pwa.js" defer></script>
+<style>
+:root{--bg:#0b1733;--card:#122248;--surface:#0e1b3a;--ink:#f2f5fa;--muted:#b4bfd6;--line:#2a4073;--font-body:'FreeSet','Helvetica Neue',Arial,sans-serif}
+:root[data-theme="light"]{--bg:#f5f2ea;--card:#ffffff;--surface:#faf8f3;--ink:#0C284B;--muted:#5a6577;--line:#e3dccd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;padding:16px max(14px,env(safe-area-inset-right)) 48px max(14px,env(safe-area-inset-left))}
+.top-lab{max-width:560px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-lab a{color:inherit;text-decoration:none;font-weight:700;font-size:.9rem;border:2px solid var(--line);border-radius:999px;padding:7px 14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.top-lab b{display:flex;align-items:center;gap:10px;font-size:1rem}
+.top-lab img{width:28px;height:auto}
+</style>
+</head>
+<body>
+<header class="top-lab">
+  <b><img src="img/britland-shield.svg" alt="">Teste de Vídeo</b>
+  <a href="admin.html#social">Painel</a>
+</header>
+<main id="labBox"><p style="text-align:center;margin-top:32px">Verificando acesso do professor…</p></main>
+<script src="js/i18n.js" charset="utf-8"></script>
+<script src="js/config.js" charset="utf-8"></script>
+<script src="js/gate.js" charset="utf-8"></script>
+<script src="js/dialog.js" data-lang="pt" charset="utf-8"></script>
+<script src="video-teste/meu-video-teste.js" charset="utf-8"></script>
+<script>
+Gate.start({admin:true,kinds:[]},function(){
+  MeuVideoTeste.mount(document.getElementById('labBox'),{sb:Gate.sb});
+});
+</script>
+</body>
+</html>
