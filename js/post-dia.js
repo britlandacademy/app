@@ -123,11 +123,14 @@ function mount(box,o,sel){
   if(!document.getElementById('igp-css'))document.head.append(el('style',{id:'igp-css'},CSS));
   if(PostDia.abrir){sel=PostDia.abrir;PostDia.abrir=null;} /* pedido do Tema da semana (js/tema.js) */
   var sb=o.sb;
-  Promise.all([sb.from('instagram_posts').select(COLS).neq('status','cancelado').order('data',{ascending:false}).limit(40),sb.rpc('ig_ligado')]).then(function(R){
+  /* de hoje em diante (mais proximos primeiro) e os ultimos ja passados: reservas distantes nao podem esconder o post de hoje */
+  var q=function(){return sb.from('instagram_posts').select(COLS).neq('status','cancelado');};
+  Promise.all([q().gte('data',iso(0)).order('data',{ascending:true}).limit(60),sb.rpc('ig_ligado'),q().lt('data',iso(0)).order('data',{ascending:false}).limit(20)]).then(function(R){
     var r=R[0],conta=(R[1]&&R[1].data)||{};
     box.textContent='';
+    if(!r.error&&R[2].error)r=R[2];
     if(r.error){box.append(el('p',{},'Não foi possível carregar os posts: '+r.error.message));return;}
-    var rows=r.data||[],p=rows.filter(function(x){return x.id===sel;})[0]||pick(rows);
+    var rows=(R[0].data||[]).slice().reverse().concat(R[2].data||[]),p=rows.filter(function(x){return x.id===sel;})[0]||pick(rows);
     var lg=ligar(sb,conta,function(){mount(box,o,sel);});if(lg)box.append(lg);
     if(window.MeuVideo)box.append(MeuVideo.card(sb,conta,rows,function(id){mount(box,o,id);box.scrollIntoView({block:'start'});}));
     var t=iso(0),fut=rows.filter(function(x){return x.data>=t;}).reverse(),pas=rows.filter(function(x){return x.data<t&&midia(x);}).slice(0,3).reverse();

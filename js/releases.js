@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.36.1',d:['31 de dezembro','31 de diciembre'],t:['Correção de bugs','Corrección de errores'],p:['',''],c:'en'},
 {v:'3.36.0',d:['30 de dezembro','30 de diciembre'],t:['Uma viagem pelo mundo no Game Mode','Un viaje por el mundo en Game Mode'],p:['No Game Mode, Workbook, Grammar e Lesson Check agora ficam em uma linha só, na ordem certa. A cada 2 ou 3 lições o Leo leva você a outra cidade, de avião, trem ou navio: Londres, Nova York, Sydney, Toronto, Singapura e outras. Tudo o que você já fez continua marcado, e o que ficou para trás aparece em amarelo.','En Game Mode, Workbook, Grammar y Lesson Check ahora están en una sola línea, en el orden correcto. Cada 2 o 3 lecciones Leo te lleva a otra ciudad, en avión, tren o barco: Londres, Nueva York, Sídney, Toronto, Singapur y otras. Todo lo que ya hiciste sigue marcado, y lo que quedó atrás aparece en amarillo.'],c:'en',show:1},
 {v:'3.35.1',d:['30 de dezembro','30 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.35.0',d:['30 de dezembro','30 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
