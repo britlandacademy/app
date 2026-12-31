@@ -54,8 +54,8 @@ function faq(){return ES?[
  ['Olvidé mi contraseña','En la pantalla de entrada usa la opción de recuperar contraseña. Si el correo no llega, revisa el spam.'],
  ['No veo las novedades después de actualizar','Abre la pestaña Novedades y toca "Actualizar la app".']
 ]:[
- ['Como refazer uma lição para ganhar 3 estrelas?','No Modo Jogo, toque na estação da lição no mapa. Se ela já foi concluída, abre inteira para você refazer.'],
- ['O que é o Modo Jogo?','Transforma as lições em uma linha de metrô: cada estação é uma lição, com uma pergunta por vez, vidas, sons e estrelas. Ative ou desative no menu da sua foto.'],
+ ['Como refazer uma lição para ganhar 3 estrelas?','No Modo Jogo, toque na estação da atividade no mapa. Se ela já foi concluída, abre inteira para você refazer.'],
+ ['O que é o Modo Jogo?','Transforma as lições em uma linha de metrô: cada estação é uma atividade das lições, com uma pergunta por vez, vidas, sons e estrelas. Ative ou desative no menu da sua foto.'],
  ['O que são os Stages?','São as etapas do curso. Cada Stage reúne várias lições; no mapa do Modo Jogo, cada Stage tem uma faixa de cor com o nome.'],
  ['Como ganho estrelas?','Depende da sua nota na lição: 90% ou mais são 3 estrelas, 60% ou mais são 2 e abaixo disso é 1.'],
  ['Como instalo o app no celular?','Android (Chrome): menu ⋮ e "Instalar app" ou "Adicionar à tela inicial". iPhone (Safari): botão Compartilhar e "Adicionar à Tela de Início".'],

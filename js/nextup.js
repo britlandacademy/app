@@ -9,7 +9,7 @@
 var W=window,ORD={lc:0,gr:1,wb:2},ORD1={wb:0,gr:1,lc:2},QUOTA=3;
 /* one-line route (js/legs.js): Workbook, Grammar, Lesson Check */
 function one(){return !!W.BL_ONE;}
-function oneOn(pf){try{var q=/[?&]one=([01])\b/.exec(W.location.search||'');if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');return !W.BL_COURSE&&(v==='1'||(v!=='0'&&!!pf.is_test));}catch(e){return !!pf.is_test;}}
+function oneOn(pf){try{var q=/[?&]one=([01])\b/.exec(W.location.search||'');if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');return !W.BL_COURSE&&(v==='1'||(v!=='0'&&(!!W.BL_ONE_ALL||!!pf.is_test)));}catch(e){return !!W.BL_ONE_ALL||!!pf.is_test;}}
 var PAGE={lc:'check.html',gr:'exercises.html',wb:'workbook.html'},NAME={lc:'Lesson Check',gr:'Grammar Exercises',wb:'Workbook'};
 function day(t){var d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();}
 function kindOf(a){var e=String(a.e);if(a.k==='check'||/^c\d+$/.test(e))return 'lc';if(/^wb/.test(e))return 'wb';return /^l\d+a\d/.test(e)?null:'gr';}
@@ -45,7 +45,7 @@ function make(o){
     var la=X.last&&day(X.last.t)===td?X.last:null,turnOld=true;
     if(la){p=op.concat(cp).filter(function(a){return a.k===la.k&&a.l===la.l;})[0]||null;   /* half-done activity: finish it first */
       /* one-line map: whole lessons take turns, so the lesson of the last activity is finished first and Leo does not travel at every activity */
-      if(!p&&one())p=op.concat(cp).filter(function(a){return a.l===la.l;})[0]||null;
+      if(!p&&o.game&&one())p=op.concat(cp).filter(function(a){return a.l===la.l;})[0]||null;
       turnOld=la.l===L;}
     /* no class plan: L is only the next lesson not tried, so it runs ahead with every Lesson Check; the oldest gap always comes first */
     if(o.noPlan)turnOld=true;

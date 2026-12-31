@@ -191,7 +191,8 @@ function stats(all,x){
   S.weekend=Object.keys(wend).some(function(k){return wend[k][5]&&wend[k][6];});
   S.certs=x.certs||0;S.top3=!!x.top3;S.sug=x.sug||0;S.rev=x.rev||0;S.days=days;
   var g=x.g||{};S.g=g;S.xp=x.xp||0;S.lvl=S.xp>0?lvlOfXP(S.xp):0;
-  var lines={},stN=0;Object.keys(g.st||{}).forEach(function(k){stN++;var c=k.split('|')[0];lines[c]=(lines[c]||0)+1;});
+  /* one-line map (js/legs.js): the Irish lines have the name of their city, and Sydney is the Australian one */
+  var AL={Dublin:'Ireland',Cork:'Ireland',Galway:'Ireland',Killarney:'Ireland',Derry:'Ireland',Sligo:'Ireland',Waterford:'Ireland',Athlone:'Ireland',Sydney:'Australia'},lines={},stN=0;Object.keys(g.st||{}).forEach(function(k){stN++;var c=k.split('|')[0];c=AL[c]||c;lines[c]=(lines[c]||0)+1;});
   S.stN=stN;S.lines=lines;var lv=Object.keys(lines).map(function(c){return lines[c];}).sort(function(a,b){return b-a;});
   S.lineMax=lv[0]||0;S.lineMin=lv.length>=GLINES?lv[GLINES-1]:0;
   S.ltPass=!!x.ltPass;S.ltFail=!!x.ltFail;

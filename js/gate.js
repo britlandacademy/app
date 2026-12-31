@@ -1121,6 +1121,7 @@ function gameTour(force){
   var S=[];
   S.push({h:'Welcome to Game Mode!',p:['Here your lessons become a metro line. I will show you around in 30 seconds.']});
   S.push({h:'Three activities, three cities',p:['Each activity is a metro line in a different city. Tap a card to change line.'],sel:['#bl-metro .acts']});
+  S.push({h:'One line around the world',p:['Workbook, Grammar and Lesson Check are now on one line. Every 2 or 3 lessons Leo takes a plane, a train or a ship to another city. Tap the globe to see the whole journey.'],sel:['#bl-metro .trip']});
   S.push({h:'Your next station',p:['The pulsing station is where you stopped. Tap it to see the exercise and start.'],sel:[cur],pre:function(){into(cur());}});
   S.push({h:'Stars',p:['Each station gives up to 3 stars: 60% right = 2 stars, 90% = 3 stars. You can redo a station to get more.'],sel:['#bl-metro .sum']});
   S.push({h:'Review stations',p:['Every 4 lessons there is a Review at a famous landmark, with questions from those lessons.'],sel:[rv],pre:function(){into(rv());}});
@@ -1236,7 +1237,7 @@ function startTour(force){
   }
   S.push({h:'My Profile',p:['Your grades, exam history and payments are here. This is also where you turn on reminder notifications.'],sel:['a.card[href="account.html"]']});
   S.push({h:'The menu on your picture',p:['Tap your picture to change it, use dark mode, change the language, make the text larger, get help or sign out. To see this tour again, open Help.'],sel:['.g-avbtn'],menu:1});
-  S.push({h:'Game Mode',p:['Prefer to play? Game Mode turns your lessons into a metro line: every station is a lesson, and every 4 lessons you reach a Review at a famous landmark.','Questions come one at a time, with three lion lives, sounds and stars. Try one now.'],demo:1});
+  S.push({h:'Game Mode',p:['Prefer to play? Game Mode turns your lessons into a metro line: every station is an activity, and every 4 lessons you reach a Review at a famous landmark.','Questions come one at a time, with three lion lives, sounds and stars. Try one now.'],demo:1});
   S.push({h:'All set!',p:['Turn on notifications to get class reminders.'],last:1});
   runTour(S,{seen:seen});
 }

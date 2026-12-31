@@ -1,7 +1,7 @@
 /* Britland Game Mode: one line with every activity (English app only).
    Each lesson has three stations, in this order: Workbook, Grammar, Lesson Check; a Review comes after every 4th lesson of a Stage (not at its end).
    The route has 70 legs of about 3 lessons; each leg is half of a real line of one city, and then Leo travels to the next one: by train on land, by ship on the short crossings, by plane on the long ones. He comes back later for the other half.
-   Shown only when on(): test students (profiles.is_test) or ?one=1 on this device (?one=0 turns it off).
+   Shown to every English student while BL_ONE_ALL is set (js/pwa.js); ?one=0 turns it off on this device, ?one=1 on.
    legs.js builds what Metro.mount needs; the drawing stays in metro.js. */
 (function(){
 'use strict';
@@ -23,7 +23,7 @@ Ireland:{fly:['Irlanda','Irlanda','leo/fly-ireland.svg','g']}};
 /* the Irish lines carry the name of their main city */
 var IRE={i6:'Dublin',i7:'Dublin',i12:'Dublin',i2:'Cork',i3:'Killarney',i4:'Galway',i5:'Derry',i8:'Sligo',i11:'Waterford',i10:'Athlone'};
 var FLAG={"ca":"<svg viewBox=\"0 0 60 40\"><path fill=\"#fff\" d=\"M0 0h60v40H0z\"/><path fill=\"#d52b1e\" d=\"M0 0h15v40H0zM45 0h15v40H45zM30 7l3 6 4-2-1.5 8 4-3 1 3 4 .5-6 6 1 2-7-1v7h-1v-7l-7 1 1-2-6-6 4-.5 1-3 4 3L23 11l4 2z\"/></svg>","sg":"<svg viewBox=\"0 0 60 40\"><path fill=\"#fff\" d=\"M0 0h60v40H0z\"/><path fill=\"#ed2939\" d=\"M0 0h60v20H0z\"/><circle cx=\"14\" cy=\"10\" r=\"7\" fill=\"#fff\"/><circle cx=\"17\" cy=\"10\" r=\"7\" fill=\"#ed2939\"/></svg>","sc":"<svg viewBox=\"0 0 60 40\"><path fill=\"#0065bd\" d=\"M0 0h60v40H0z\"/><path stroke=\"#fff\" stroke-width=\"7\" d=\"M0 0l60 40M60 0L0 40\"/></svg>"};
-function on(pf){var q=/[?&]one=([01])\b/.exec((W.location&&W.location.search)||'');try{if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');if(W.BL_COURSE||W.CBUS)return false;if(v==='1')return true;if(v==='0')return false;}catch(e){}return !!(pf&&pf.is_test);}
+function on(pf){var q=/[?&]one=([01])\b/.exec((W.location&&W.location.search)||'');try{if(q)localStorage.setItem('bl-one',q[1]);var v=localStorage.getItem('bl-one');if(W.BL_COURSE||W.CBUS)return false;if(v==='1')return true;if(v==='0')return false;}catch(e){}return !!W.BL_ONE_ALL||!!(pf&&pf.is_test);}
 function parse(s){return typeof s==='string'?s.split(';').map(function(t){var p=t.split('|');return{k:p[0],n:p[1],x:+p[2],y:+p[3],lb:p[4],up:+p[5]||0};}):s;}
 /* give an existing line the stations of a leg: want = 'LLLR...' ; the cheapest way to change as few stops as possible. The stops left at the end are not used. */
 function retype(src,want,strict){
