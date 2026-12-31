@@ -1,6 +1,6 @@
 /* Britland: "what comes next" - one rule for Game Mode and the normal app (English app only).
    L = the lesson of the class. Old gaps (from the start of the current Stage, or profile.catchup_stage, up to L-1) and the
-   activities of L are offered in turns, starting each day with the oldest gap.
+   activities of L are offered in turns, starting each day with the oldest gap (one-line map: a whole lesson each turn).
    Without a class plan there is no class lesson: the oldest gap always comes first, so the three lines move together. An activity is done when every part was tried
    (right or wrong). In Game Mode the free-writing parts do not count, because the game does not show them.
    NextUp.load(ctx,{stages}) -> Promise of {L, pick(), tasks(), done(k,l), today(..)} or null. Keys: lc, gr, wb. */
@@ -44,6 +44,8 @@ function make(o){
     if(op.some(function(a){return a.k==='lc'&&stOf(a.l)===stOf(L);}))cp=cp.filter(function(a){return a.k!=='lc';});
     var la=X.last&&day(X.last.t)===td?X.last:null,turnOld=true;
     if(la){p=op.concat(cp).filter(function(a){return a.k===la.k&&a.l===la.l;})[0]||null;   /* half-done activity: finish it first */
+      /* one-line map: whole lessons take turns, so the lesson of the last activity is finished first and Leo does not travel at every activity */
+      if(!p&&one())p=op.concat(cp).filter(function(a){return a.l===la.l;})[0]||null;
       turnOld=la.l===L;}
     /* no class plan: L is only the next lesson not tried, so it runs ahead with every Lesson Check; the oldest gap always comes first */
     if(o.noPlan)turnOld=true;
