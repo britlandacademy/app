@@ -247,9 +247,10 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
       if(!TD.gr[M])it.push({k:'gr',name:'Grammar Exercises · Lesson '+M,sub:'Missed class',href:'exercises.html?lesson='+M,done:false});
       if(!TD.wb[M])it.push({k:'wb',name:'Workbook · Lesson '+M,sub:'Missed class',href:'workbook.html?lesson='+M,done:false});});
     if(L>1&&L-1<=lcUp)it.push({k:'lc',name:'Lesson Check · Lesson '+(L-1),href:'check.html?stage='+Covers.stageOf(L-1)+'&lesson='+(L-1),done:!!(TD.lc[L-1]||best[L-1]!==undefined)});
-    if(L<=lcUp)it.push({k:'lc',name:'Lesson Check · Lesson '+L,href:'check.html?stage='+Covers.stageOf(L)+'&lesson='+L,done:!!(TD.lc[L]||best[L]!==undefined)});
-    it.push({k:'gr',name:'Grammar Exercises · Lesson '+L,href:'exercises.html?lesson='+L,done:!!TD.gr[L]});
     it.push({k:'wb',name:'Workbook · Lesson '+L,href:'workbook.html?lesson='+L,done:!!TD.wb[L]});
+    it.push({k:'gr',name:'Grammar Exercises · Lesson '+L,href:'exercises.html?lesson='+L,done:!!TD.gr[L]});
+    if(L<=lcUp)it.push({k:'lc',name:'Lesson Check · Lesson '+L,href:'check.html?stage='+Covers.stageOf(L)+'&lesson='+L,done:!!(TD.lc[L]||best[L]!==undefined)});
+
     return {L:L,es:false,items:it,allHref:'lessons.html?stage='+Covers.stageOf(L)};
   };
   function taskCard(){
@@ -258,8 +259,8 @@ Gate.start({kinds:[],attempts:['check','ex']},function(ctx){
     try{Gate.sb.from('plan_progress').select('lesson,data').eq('user_id',ctx.user.id).maybeSingle().then(function(r){go(r&&r.data);},function(){go(null);});}catch(e){go(null);}
   }
   if(upto>0){try{BK=Book.mount({box:document.getElementById('cont'),ctx:ctx,upto:upto,stages:STAGES,es:false,key:'callan-stage',sb:Gate.sb,acts:BA,
-    lineDone:function(k,l){if(NU)return NU.done({check:'lc',ex:'gr',wb:'wb'}[k],l);return !!({check:TD.lc,ex:TD.gr,wb:TD.wb}[k][l]);},lineTop:function(k){return k==='check'?lcUp:upto;},lineClass:function(){return NU?NU.L:0;},
-    next:function(n){var p=NU&&n===Covers.stageOf(NU.L)?NU.pick():null;return p?p.href:'';},onChange:function(n){bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());NUP.then(function(){if(NU)BK.refresh();});}catch(e){}}
+    lineDone:function(k,l){if(NU)return NU.done({check:'lc',ex:'gr',wb:'wb'}[k],l);return !!({check:TD.lc,ex:TD.gr,wb:TD.wb}[k][l]);},lineTop:function(k){return k==='check'?lcUp:upto;},lineClass:function(){return NU?NU.cls:0;},
+    next:function(n){if(!NU)return null;var p=NU.nextIn(n),r=STAGES[n-1];return p?{k:{lc:'check',gr:'ex',wb:'wb'}[p.k],l:p.l,href:p.href}:{k:'',l:Math.min(r[1],upto,NU.L>=r[0]&&NU.L<=r[1]?NU.L:r[1])};},onChange:function(n){bookLinks(n);}});document.getElementById('cont').hidden=false;bookLinks(BK.chosen());NUP.then(function(){if(!NU)return;var p=NU.pick();BK.start(Covers.stageOf(p?p.l:NU.L));bookLinks(BK.chosen());});}catch(e){}}
   try{if(window.BLVoice&&!(ctx.profile&&ctx.profile.is_admin))BLVoice.home(document.getElementById('voice'),{sb:Gate.sb,uid:ctx.user.id,upto:upto,stage:realSt,es:false});}catch(e){}
   taskCard();
   try{(function(){var l=next||upto||1,stg=1,r0=STAGES[0];STAGES.forEach(function(r,k){if(l>=r[0]&&l<=r[1]){stg=k+1;r0=r;}});

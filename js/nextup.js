@@ -34,8 +34,10 @@ function make(o){
     (o.missed||[]).forEach(function(l){add('gr',l,true);add('wb',l,true);});
     for(var l=lo;l<L;l++){add('lc',l);add('gr',l);add('wb',l);}
     add('lc',L-1);
-    return r.sort(function(a,b){var R=one()?ORD1:ORD;return a.l-b.l||R[a.k]-R[b.k];});}
-  function curs(){var r=[];if(one()){r.push(act('wb',L),act('gr',L));if(L<=o.lcUp)r.push(act('lc',L));return r;}if(L<=o.lcUp)r.push(act('lc',L));r.push(act('gr',L),act('wb',L));return r;}
+    return r.sort(function(a,b){var R=neu()?ORD1:ORD;return a.l-b.l||R[a.k]-R[b.k];});}
+  /* Workbook, Grammar, Lesson Check for everyone in the normal app and on the one-line map; the three-line Game Mode keeps the old order */
+  function neu(){return one()||!o.game;}
+  function curs(){var r=[];if(neu()){r.push(act('wb',L),act('gr',L));if(L<=o.lcUp)r.push(act('lc',L));return r;}if(L<=o.lcUp)r.push(act('lc',L));r.push(act('gr',L),act('wb',L));return r;}
   function calc(){
     var X=index(),nd=function(a){return !when(X,a.k,a.l);},O=olds(),C=curs(),op=O.filter(nd),cp=C.filter(nd),now=o.now||Date.now(),td=day(now),p=null;
     /* a Lesson Check only opens after the ones before it in the Stage */
@@ -58,7 +60,18 @@ function make(o){
     var rest=cu.concat(ol).filter(function(a){return !(p&&a.k===p.k&&a.l===p.l);}),mk=function(d){return function(a){a.done=d;return a;};};
     return cd.concat(od).map(mk(true)).concat((p?[p]:[]).concat(rest).map(mk(false)));
   }
-  return {L:L,lo:lo,pick:function(){return calc().p;},tasks:tasks,done:function(k,l){return !!when(index(),k,l);},
+  var DC=null,DN=-1;function done(k,l){var a=o.att;if(!DC||a.length!==DN){DC=index();DN=a.length;}return !!when(DC,k,l);}
+  /* first activity not done in lessons a..b, in order (a Lesson Check not released yet is skipped) */
+  function first(a,b){for(var l=a;l<=Math.min(b,o.upto);l++)for(var i=0;i<3;i++){var k=['wb','gr','lc'][i];if((k!=='lc'||l<=o.lcUp)&&!done(k,l))return act(k,l,l<L);}return null;}
+  /* the ONE activity open now in Stage n (1..12): the pick when it is in that Stage, or the first one not done there.
+     ahead: with everything done up to the class, the student may go on through the lessons already released */
+  var NC={},ND='';
+  function nextIn(n,ahead){var q=o.att.length+'|'+day(Date.now());if(q!==ND){NC={};ND=q;}var c=n+(ahead?'a':'');if(NC[c]!==undefined)return NC[c];
+    var r=ST[n-1],p,x=null;if(r){p=calc().p;if(p&&stOf(p.l)===n-1)x=p;else{x=first(r[0],stOf(L)===n-1?Math.min(L,r[1]):r[1]);if(!x&&ahead)x=first(r[0],r[1]);}}
+    return NC[c]=x;}
+  /* can this activity be opened in the normal app? done or started before, or the next one */
+  function open(k,l){if(done(k,l)||DC.ix[k+l])return true;var x=nextIn(stOf(l)+1,true);return !!x&&x.k===k&&x.l===l;}
+  return {L:L,lo:lo,nextIn:nextIn,open:open,stageOf:function(l){return stOf(l)+1;},cls:o.noPlan?0:L,pick:function(){return calc().p;},tasks:tasks,done:done,
     left:function(){var r=calc(),n={lc:0,gr:0,wb:0},f={};r.op.concat(r.C.filter(function(a){return !when(r.X,a.k,a.l);})).forEach(function(a){n[a.k]++;if(!f[a.k])f[a.k]=a.l;});return {n:n,first:f};}};
 }
 function parts(sb,uid,lo,hi){
@@ -94,5 +107,25 @@ function load(ctx,o){
 /* "Next" button at the end of a lesson (normal pages): text in the student's language */
 function label(p){var l=(W.I18N&&I18N.lang)||'en',T={en:['Next: ','Lesson'],pt:['Próxima: ','Lição'],es:['Siguiente: ','Lección']}[l]||['Next: ','Lesson'];
   return T[0]+NAME[p.k].replace(' Exercises','')+' · '+T[1]+' '+p.l;}
-W.NextUp={load:load,make:make,label:label,NAME:NAME};
+/* Lock of the lesson pages (check, exercises, workbook), normal app only: one activity at a time, in order.
+   o={k,box (panels),load (promise of NextUp),cur() -> lesson on screen or 0,panel(l),redraw()}. Anything that fails leaves everything open. */
+var LK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function icon(){var s=document.createElement('span');s.innerHTML=LK;return s;}
+function guard(o){
+  var nu=null,off=game()||/[?&](rev|lt)=/.test(W.location.search||''),late=false,free=0,card=null;
+  function ok(l){return off||!nu||l===free||nu.open(o.k,l);}
+  function view(){
+    var l=o.cur();if(card){card.remove();card=null;}if(!l||ok(l))return true;
+    var pn=o.panel(l);if(pn)pn.hidden=true;
+    var p=nu.nextIn(nu.stageOf(l),true)||nu.pick();
+    card=document.createElement('section');card.className='card';card.setAttribute('data-noi18n','1');card.style.cssText='text-align:center;padding:28px 18px;max-width:560px;margin:18px auto';
+    card.innerHTML='<div style="display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;border-radius:50%;border:2px solid var(--hl,#f5c542);color:var(--hl,#f5c542)">'+LK.replace('width="16" height="16"','width="32" height="32"')+'</div><h2 style="margin:0 0 8px">'+NAME[o.k].replace(' Exercises','')+' \u00b7 Lição '+l+'</h2><p style="font-size:1.05rem;margin:0 0 18px">Esta atividade ainda está bloqueada. Faça primeiro a sua próxima atividade.</p>';
+    var a=document.createElement('a');a.className='btn primary';a.style.cssText='display:inline-block;text-decoration:none';a.href=p?p.href:'index.html';a.textContent=p?label(p):'Início';card.append(a);o.box.append(card);
+    return false;}
+  if(!off){o.box.style.visibility='hidden';
+    var show=function(){o.box.style.visibility='';},tm=setTimeout(function(){late=true;show();},2500);
+    o.load.then(function(n){clearTimeout(tm);nu=n;if(n&&late)free=o.cur();if(n)o.redraw();show();},function(){clearTimeout(tm);show();});}
+  return {ok:ok,view:view,icon:icon};
+}
+W.NextUp={icon:icon,guard:guard,load:load,make:make,label:label,NAME:NAME};
 })();

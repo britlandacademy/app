@@ -541,7 +541,8 @@ function upNext(){
   const p=NU&&NU.pick();if(!p)return null;
   return el('button',{type:'button',class:'btn primary','data-noi18n':'1',onclick:()=>{if(p.k==='lc'&&BYID[p.l])showTab(String(p.l));else location.href=p.href;}},NextUp.label(p));
 }
-if(window.NextUp)NextUp.load(ctx,{stages:STAGES.map(t=>[t.from,t.to]),have:'check'}).then(n=>{NU=n;if(n)LESSONS.forEach(L=>{if(lessonUI[L.id])updateLesson(L);});});
+let GD=null;const okL=l=>!GD||GD.ok(+l);
+const NUP=window.NextUp?NextUp.load(ctx,{stages:STAGES.map(t=>[t.from,t.to]),have:'check'}).then(n=>{NU=n;if(n)LESSONS.forEach(L=>{if(lessonUI[L.id])updateLesson(L);});return n;}):Promise.resolve(null);
 function updateLesson(L){
   const u=lessonUI[L.id],st=lessonStats(L);
   u.barFill.style.width=st.pct+'%';u.bar.setAttribute('aria-valuenow',String(st.pct));
@@ -556,7 +557,7 @@ function updateLesson(L){
   else m='Excellent! You have completed all the Lesson Checks available.';
   const up=st.complete?upNext():null;
   if(up)u.actions.append(up);
-  else if(st.complete&&nxt)u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Go to '+nxt.title));
+  else if(st.complete&&nxt&&okL(nxt.id))u.actions.append(el('button',{type:'button',class:'btn primary',onclick:()=>showTab(String(nxt.id))},'Go to '+nxt.title));
   u.actions.append(el('button',{type:'button',class:'btn ghost',onclick:()=>{L.ex.forEach((ex,k)=>place(L,ex,k,true));window.scrollTo({top:0});}},'Start over'));
   u.msg.textContent=m;
 }
@@ -633,10 +634,10 @@ function renderTabs(){
   chipsEl.textContent='';
   chipsEl.hidden=curTab==='h';
   if(curTab!=='h')stageLessons(STAGES[curStage-1]).forEach(L=>{
-    const st=lessonStats(L),open=unlocked(L),on=curTab===String(L.id);
+    const st=lessonStats(L),open=unlocked(L)&&okL(L.id),on=curTab===String(L.id);
     chipsEl.append(el('button',{type:'button',class:'chip2'+(on?' on':'')+(st.complete?' done':''),disabled:!open,'aria-current':on?'page':null,
       'aria-label':'Lesson '+L.id+' Check, '+(open?(st.complete?'completed':'pending'):'locked'),onclick:()=>showTab(String(L.id))},
-      String(L.id),el('small',{},open?(st.complete?'✔':'·'):'🔒')));
+      String(L.id),el('small',{},open?(st.complete?'✔':'·'):window.NextUp?NextUp.icon():'')));
   });
   const lockedL=LESSONS.find(L=>!unlocked(L));
   lockNote.hidden=!lockedL;
@@ -655,7 +656,7 @@ function showTab(t){
   histPanel.hidden=t!=='h';
   if(t==='h')renderHistory();
   renderTabs();window.scrollTo({top:0});
-  if(t!=='h')gameAuto(BYID[+t]);
+  if((!GD||GD.view())&&t!=='h')gameAuto(BYID[+t]);
 }
 function reportText(){
   const s=me();const lines=['Callan English · Lesson Checks · '+STAGETXT,'Teacher: Paulo S. Cruz','Student: '+s.name];
@@ -709,6 +710,7 @@ function loadStudent(key){
   showTab(curTab);
   setTimeout(()=>cvCele(curStage),900);
 }
+GD=!window.CBUS&&window.NextUp?NextUp.guard({k:'lc',box:panelsEl,load:NUP,cur:()=>curTab==='h'?0:+curTab,panel:l=>lessonUI[l]&&lessonUI[l].panel,redraw:()=>showTab(curTab)}):null;
 loadStudent(store.current);
 if(window.Review&&Review.params())setTimeout(revStart,500);
 if(window.LevelTest&&LevelTest.stage())setTimeout(()=>LevelTest.run({groups:[].concat(...LESSONS.map(L=>L.ex.map(revGroup)))}),500);

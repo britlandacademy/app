@@ -73,6 +73,12 @@ var D=[ /* [English, Português, Español] ; {0} {1} = values that stay as they 
 ["Do not leave anything behind. Catch up on: {0}. Do these first.","Não deixe nada para trás. Coloque em dia: {0}. Faça estes primeiro.","No dejes nada atrás. Ponte al día con: {0}. Haz estos primero."],
 ["Do all three: Lesson Checks, Grammar and Workbook.","Faça os três: Lesson Checks, Grammar e Workbook.","Haz los tres: Lesson Checks, Gramática y Workbook."],
 ["To catch up","Para colocar em dia","Para ponerte al día"],
+["To do","A fazer","Por hacer"],
+["After class","Depois da aula","Después de clase"],
+["Finished","Feito","Hecho"],
+["Locked","Bloqueado","Bloqueado"],
+["Your class","Sua aula","Tu clase"],
+["{0} of {1} lessons complete","{0} de {1} lições completas","{0} de {1} lecciones completas"],
 ["Lesson Check · Lesson {0}","Lesson Check · Lição {0}","Lesson Check · Lección {0}"],
 ["Grammar Exercises · Lesson {0}","Grammar Exercises · Lição {0}","Grammar Exercises · Lección {0}"],
 ["Workbook · Lesson {0}","Workbook · Lição {0}","Workbook · Lección {0}"],
@@ -1006,7 +1012,7 @@ D.forEach(function(e,i){if(e[0]==='Request access'&&!F1)F1=i;if(e[0]==='Wrong e-
  R.forEach(function(r){var a=ix(r[0]),b=ix(r[1]);if(a<0||b<0)return;for(var i=a;i<=b;i++)D[i].nf=1;});
  ['My Profile','Game Mode','Change picture','Dark mode','Game mode','Help'].forEach(function(k){var i=ix(k);if(i>=0)D[i].nf=1;});
  D.forEach(function(e){if(ex[e[0]])e.nf=0;});
- ['Skip to content','Sign out','Check','Continue','Finish','Why?','Try again','Close','Redo','Start over','Lesson {0} Check','Back to the stage','Exercise {0} of {1}','Lesson Check · Lesson {0}','Grammar Exercises · Lesson {0}','Workbook · Lesson {0}','Stage test','Stage Exam','Take test','Open profile','Start exam','Certificate','Download certificate','Your teacher has opened an exam for you','Good morning!','Good morning, {0}!','Good afternoon!','Good afternoon, {0}!','Good evening!','Good evening, {0}!','Welcome back!','Welcome back, {0}!','Welcome to Britland Academy!','Welcome to Britland Academy, {0}!','Day {0} in a row!','Day {0} in a row, {1}!','Choose an activity.','Stage {0} completed!','Go to Stage {0}','Your Stages','You are in Stage {0} · {1} of 12 Stages completed','Stage {0} · Lessons {1}–{2}','{0} of {1} lessons completed','Completed','{0} lessons released','{0} lesson released',"Student's Book · Stage {0} · Lessons {1}–{2}"].forEach(function(k){D.concat(X).forEach(function(e){if(e[0]===k)e.nf=1;});});})();
+ ['To do','After class','Finished','Locked','Your class','{0} of {1} lessons complete','Skip to content','Sign out','Check','Continue','Finish','Why?','Try again','Close','Redo','Start over','Lesson {0} Check','Back to the stage','Exercise {0} of {1}','Lesson Check · Lesson {0}','Grammar Exercises · Lesson {0}','Workbook · Lesson {0}','Stage test','Stage Exam','Take test','Open profile','Start exam','Certificate','Download certificate','Your teacher has opened an exam for you','Good morning!','Good morning, {0}!','Good afternoon!','Good afternoon, {0}!','Good evening!','Good evening, {0}!','Welcome back!','Welcome back, {0}!','Welcome to Britland Academy!','Welcome to Britland Academy, {0}!','Day {0} in a row!','Day {0} in a row, {1}!','Choose an activity.','Stage {0} completed!','Go to Stage {0}','Your Stages','You are in Stage {0} · {1} of 12 Stages completed','Stage {0} · Lessons {1}–{2}','{0} of {1} lessons completed','Completed','{0} lessons released','{0} lesson released',"Student's Book · Stage {0} · Lessons {1}–{2}"].forEach(function(k){D.concat(X).forEach(function(e){if(e[0]===k)e.nf=1;});});})();
 D.forEach(function(e,i){if(!e.nf&&(i<F1||(i>=F2&&i<D.findIndex(function(z){return z[0]==='Signed in:';}))))e.f=1;add(e);});
 X.forEach(function(e){e.f=e.nf?0:1;add(e);});
 TPL.sort(function(a,b){return b.re.source.length-a.re.source.length;});

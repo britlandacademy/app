@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.34.0',d:['30 de dezembro','30 de diciembre'],t:['Uma lição de cada vez','Una lección a la vez'],p:['O cartão do seu livro agora mostra uma lição só, com Workbook, Grammar e Lesson Check na ordem certa, e marca onde está a sua aula. Cada atividade abre quando você termina a anterior.','La tarjeta de tu libro ahora muestra una sola lección, con Workbook, Grammar y Lesson Check en orden, y marca dónde está tu clase. Cada actividad se abre cuando terminas la anterior.'],c:'en'},
 {v:'3.33.0',d:['30 de dezembro','30 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.32.0',d:['26 de dezembro','26 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
 {v:'3.31.0',d:['26 de dezembro','26 de diciembre'],t:['Melhorias internas','Mejoras internas'],p:['',''],c:'en'},
