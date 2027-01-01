@@ -518,9 +518,11 @@
       if(delay)setTimeout(go,delay);else go();}
     /* pre-carrega so os chips da questao atual (palavras de ~5-8 KB cada) */
     function preload(root){try{if(!sndOn()||!actx())return;var acc=accent(),seen={};times(acc);
-      [].forEach.call(root.querySelectorAll('.dz-q .chip,.dz-q .wd,.dz-q .opt,.dz-q .cho'),function(n){if(n.closest&&n.closest(BAD))return;var t=(n.textContent||'').replace(/\s+/g,' ').trim();t=t.replace(/^[A-J]\)\s+/,'');if(!t||t.split(' ').length>1||seen[t])return;seen[t]=1;var sl=slug(t);if(sl)load(url('w',acc,sl)).catch(function(){});});}catch(e){}}
-    /* texto do toque: .chip .wd .opt .cho (ignora ditados, audio e botoes de remover) */
-    function tapText(t){if(!t||!t.closest||t.closest(BAD))return null;var n=t.closest('.chip,.wd,.opt,.cho');if(!n||n.matches(BAD)||n.querySelector('.audio,audio'))return null;var s=(n.textContent||'').replace(/\s+/g,' ').trim();s=s.replace(/^[A-J]\)\s+/,'');return s&&s.length<80?s:null;}
+      [].forEach.call(root.querySelectorAll('.dz-q .chip,.dz-q .wd,.dz-q .opt,.dz-q .cho,.dz-q .pk button'),function(n){if(n.closest&&n.closest(BAD))return;var t=lab(n);if(!t||t.split(' ').length>1||seen[t])return;seen[t]=1;var sl=slug(t);if(sl)load(url('w',acc,sl)).catch(function(){});});}catch(e){}}
+    /* texto do botao sem a letra da opcao: "a) gustan" e o circulo com a letra das listas de ligar */
+    function lab(n){var o='';[].forEach.call(n.childNodes,function(c){if(!(c.tagName==='B'&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('pk')))o+=c.textContent||'';});return o.replace(/\s+/g,' ').trim().replace(/^[A-Ja-j]\)\s+/,'');}
+    /* texto do toque: .chip .wd .opt .cho e as listas de ligar (ignora ditados, audio e botoes de remover) */
+    function tapText(t){if(!t||!t.closest||t.closest(BAD))return null;var n=t.closest('.chip,.wd,.opt,.cho,.pk button');if(!n||n.matches(BAD)||n.querySelector('.audio,audio'))return null;var s=lab(n);return s&&s.length<80&&!/^Picture \d+$/.test(s)?s:null;}
     /* frase inteira da questao, lida da tela depois de travada (so quando acertou) */
     function domText(n){var o='';(function w(x){[].forEach.call(x.childNodes,function(c){
       if(c.nodeType===3)o+=c.nodeValue;else if(c.nodeType===1){var tg=c.tagName;
@@ -541,8 +543,22 @@
       var i=0;k=k.replace(B,function(){return ' '+p[i++]+' ';});if(i!==n||/_{2,}/.test(k))return '';
       k=k.replace(/\s+/g,' ').replace(/\s+([.,;:!?])/g,'$1').replace(/([.?!])\1+$/,'$1').replace(/^[\s,;:.\-\u2013\u2014]+/,'').trim();
       return k.split(' ').length>1&&k.length<=180?k.charAt(0).toUpperCase()+k.slice(1):'';}
-    function candidates(root,it,r){var out=[],add=function(s){s=String(s||'').replace(/\s+/g,' ').trim().replace(/^[A-J]\)\s+/,'');if(s&&s.split(' ').length>1&&!/_{2,}/.test(s)&&out.indexOf(s)<0)out.push(s);};
-      if(r&&r.model)try{var lq=root.querySelector('.dz-q legend.q, .dz-q legend, .dz-q .q');if(lq&&!lq.querySelector('.cloze,input,select'))add(filled(lq.textContent,String(r.model).replace(/^[A-J]\)\s+/,'')));}catch(e){}
+    /* frase propria do exercicio (say): limpa parenteses, travessao, barra e espacos. MESMA regra da funcao audio-list */
+    function sayFix(s){return String(s||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+\u2014\s+/g,' ').replace(/([a-z])\/([a-z])/gi,'$1 or $2').replace(/\s+/g,' ').replace(/\s+([.,;:!?])/g,'$1').replace(/([.?!])\1+$/,'$1').trim();}
+    /* perguntas da gramatica sem frase pela regra acima: "OK" = a propria frase; "slow/slowly" = a frase com a palavra certa; senao, pergunta + resposta. MESMA regra da funcao audio-list */
+    function whole(q,a,opts){q=String(q||'').replace(/\s+/g,' ').trim();a=String(a||'').replace(/\s+/g,' ').trim();if(!q||!a)return '';
+      var n=(q.match(/_{2,}/g)||[]).length,t='';if(n&&a.indexOf(' ')>0)return '';
+      if(n===1)t=/^ok$/i.test(a)?q.replace(/_{2,}/,' '):q.replace(/\s[\u2014\u2013]\s(?=_)/,' ').replace(/_{2,}/,function(){return a;}).replace(/([.?!])[.]/g,'$1');
+      else if(!n){var best='';(opts||[]).forEach(function(o){o=String(o).replace(/\s+/g,' ').trim();if(!o||o===a)return;[a+'/'+o,a+' / '+o,o+'/'+a,o+' / '+a].forEach(function(p){var i=q.toLowerCase().indexOf(p.toLowerCase());
+          if(i>=0&&p.length>best.length&&!/[a-z]/i.test(q.charAt(i-1))&&!/[a-z]/i.test(q.charAt(i+p.length)))best=p;});});
+        if(best){var k=q.toLowerCase().indexOf(best.toLowerCase());t=q.slice(0,k)+a+q.slice(k+best.length);}}
+      t=t.replace(/["\u201c\u201d]/g,' ').replace(/(^|\s)['\u2018\u2019]+/g,'$1').replace(/([.?!,])['\u2019]+/g,'$1').replace(/\s+/g,' ').replace(/\s+([.,;:!?])/g,'$1').trim();
+      return t.split(' ').length>1&&t.length<=180?t:'';}
+    var LET=/^[A-Ja-j]\)\s+/;
+    function candidates(root,it,r){var out=[],sy=it&&(it.say!=null?it.say:it._say);
+      if(sy!=null){try{sy=sayFix(typeof sy==='function'?sy():sy);}catch(e){sy='';}return sy.split(' ').length>1?[sy]:[];}
+      var add=function(s){s=String(s||'').replace(/\s+/g,' ').trim().replace(LET,'');if(s&&s.split(' ').length>1&&!/_{2,}/.test(s)&&out.indexOf(s)<0)out.push(s);};
+      if(r&&r.model)try{var lq=root.querySelector('.dz-q legend.q, .dz-q legend, .dz-q .q');if(lq&&!lq.querySelector('.cloze,input,select')){var ma=String(r.model).replace(LET,'');add(filled(lq.textContent,ma)||whole(lq.textContent,ma,[].map.call(root.querySelectorAll('.dz-q .opt'),function(l){return (l.textContent||'').trim().replace(LET,'');})));}}catch(e){}
       if(r&&r.model)add(r.model);
       var a=it&&it.ans;if(a)[].concat(a).forEach(function(x){add(x);});
       try{var cl=root.querySelector('.dz-q .cloze, .dz-bub .cloze');if(cl)add(domText(cl));
@@ -1386,7 +1402,7 @@
       sc.appendChild(pw);sc.appendChild(bub);inn.appendChild(chip);}else inn.appendChild(el('p','dz-lab',(g.title?g.title+' · ':'')+T('q',{a:idx+1,b:total})));
       if(g.pre){if(!g.pre_){g.pre_=g.pre()||[];if(game&&W.I18N&&W.I18N.ptx){var pn=[];g.pre_.forEach(function(n){pn.push(n);if(n&&n.className==='instr'){var tt=W.I18N.ptx(n.textContent),mm=/^([\s\S]*?)\s*(?:Gramática|Grammar):\s*([\s\S]+)$/.exec(tt);if(mm){n.textContent=mm[1];var gl=el('p','dz-gram','Gramática: '+mm[2]);gl.setAttribute('data-noi18n','');pn.push(gl);}else n.textContent=tt;n.setAttribute('data-noi18n','');}});g.pre_=pn;}}if(g.pre_.length){var pw=el('div','dz-pre');g.pre_.forEach(function(n){if(n)pw.appendChild(n);});inn.appendChild(pw);}}
       if(game)inn.appendChild(sc);
-      cur=s.it.make();var skipN=null;
+      cur=s.it.make();s.it._say=cur.say;var skipN=null;
       if(game){var qe=null,ns=cur.nodes||[];for(var qi=0;qi<ns.length&&!qe;qi++){var nn=ns[qi];if(!nn||!nn.querySelector)continue;qe=(nn.classList&&nn.classList.contains('q'))?nn:nn.querySelector('.q');}
         if(qe&&qe.textContent.trim()){var dd=dialogOf(cur,qe);
           if(dd){var A=dd.sw?{n:dd.n2,cl:dd.cl}:{n:dd.n1,t:dd.t1},B=dd.sw?{n:dd.n1,t:dd.t1}:{n:dd.n2,cl:dd.cl};

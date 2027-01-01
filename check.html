@@ -383,7 +383,7 @@ function bYn(it,id,n){
   [['y','Yes'],['n','No']].forEach(p=>{const r=el('input',{type:'radio',name:name,id:id+'-'+p[0],value:p[0]});rs.push(r);
     box.append(el('label',{class:'opt',for:id+'-'+p[0]},r,el('span',{},p[1])));});
   fs.append(box);
-  return {nodes:[fs],get:()=>{
+  return {say:it.q,nodes:[fs],get:()=>{
     const k=rs.find(r=>r.checked),model=it.ok?'Yes':'No';
     if(!k)return {ok:false,msg:'Choose Yes or No.',model:model};
     return (k.value==='y')===it.ok?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};
@@ -398,7 +398,9 @@ function bRw(it,id,n){
   fs.append(box);
   const inp=el('input',{type:'text',id:id+'-f',class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
   const wrap=el('div',{class:'rwtxt'},el('label',{for:id+'-f'},'If it is wrong, write the correct word:'),inp);
-  return {nodes:[fs,wrap],get:()=>{
+  /* voz do Modo Jogo: a frase certa, ja corrigida quando estava errada */
+  const say=it.ok?it.q:it.q.replace(new RegExp('(^|[^\\p{L}\'’])'+it.from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\'’])','u'),(m,b)=>b+it.fix[0]);
+  return {say:say,nodes:[fs,wrap],get:()=>{
     const k=rs.find(r=>r.checked);
     const model=it.ok?'Right':'Wrong: '+it.from+' → '+it.fix[0];
     if(!k)return {ok:false,msg:'Choose Right or Wrong.',model:model};
@@ -586,7 +588,7 @@ function revGroup(ex){
   if(ex.type==='mixed'&&!ex.fixed){const mcs=ex.items.filter(x=>x.k==='mc');let bag=[];mcs.forEach(x=>{if(!bag.length)bag=shuffle(x.opts.map((_,j)=>j));x._pos=bag.pop();});}
   return {title:ex.title,
     pre:()=>[el('p',{class:'instr'},ex.instr),ex.facts?el('p',{class:'facts'},el('b',{},'Facts'),ex.facts):null],
-    items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'rv'+ex.id+'i'+(i+1),i+1,pool)}))};
+    items:ex.items.map((it,i)=>({why:it.why,ans:it.ans,shown:it.shown,say:it.say,make:()=>BUILD[ex.type==='mixed'?it.k:ex.type](it,'rv'+ex.id+'i'+(i+1),i+1,pool)}))};
 }
 function revStart(){
   const X={};(window.EXLESSONS||[]).forEach(L=>{X[L.id]=L;});

@@ -382,7 +382,7 @@ function bYn(it,id,n){
   [['y','Sí'],['n','No']].forEach(p=>{const r=el('input',{type:'radio',name:name,id:id+'-'+p[0],value:p[0]});rs.push(r);
     box.append(el('label',{class:'opt',for:id+'-'+p[0]},r,el('span',{},p[1])));});
   fs.append(box);
-  return {nodes:[fs],get:()=>{
+  return {say:it.q,nodes:[fs],get:()=>{
     const k=rs.find(r=>r.checked),model=it.ok?'Sí':'No';
     if(!k)return {ok:false,msg:'Elige Sí o No.',model:model};
     return (k.value==='y')===it.ok?{ok:true,model:model}:{ok:false,msg:'Revisa la respuesta correcta.',model:model};
@@ -397,7 +397,9 @@ function bRw(it,id,n){
   fs.append(box);
   const inp=el('input',{type:'text',id:id+'-f',class:'txt',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done'});
   const wrap=el('div',{class:'rwtxt'},el('label',{for:id+'-f'},'Si es incorrecta, escribe la palabra correcta:'),inp);
-  return {nodes:[fs,wrap],get:()=>{
+  /* voz do Modo Jogo: a frase certa, ja corrigida quando estava errada */
+  const say=it.ok?it.q:it.q.replace(new RegExp('(^|[^\\p{L}\'’])'+it.from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\'’])','u'),(m,b)=>b+it.fix[0]);
+  return {say:say,nodes:[fs,wrap],get:()=>{
     const k=rs.find(r=>r.checked);
     const model=it.ok?'Correcto':'Incorrecto: '+it.from+' → '+it.fix[0];
     if(!k)return {ok:false,msg:'Elige Correcto o Incorrecto.',model:model};

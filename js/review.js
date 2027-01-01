@@ -53,7 +53,7 @@
   function vars(a){var o=[];a.forEach(function(x){[x,x.replace(/['\u2019]ve\b/g,' have'),x.replace(/\b(I|you|we|they) have\b/gi,"$1've")].forEach(function(y){if(o.indexOf(y)<0)o.push(y);});});return o;}
   function wbSets(L){
     var out=[],wb=(L&&L.wb)||{},one=function(type,instr,it,x){var g={type:type,title:'Workbook',instr:px(instr),items:[it]};for(var k in x)g[k]=x[k];out.push(g);},P='img/wb/';
-    var words=function(d,imgs){(imgs||[]).forEach(function(f,i){var a=(d.letters||[]).filter(function(x){return x[0]===d.ans[i];})[0];if(a)one('mc','Escolha a palavra certa para a figura.',{q:'',opts:[a[1]].concat(shuffle(d.letters.filter(function(x){return x!==a;}).map(function(x){return x[1];})).slice(0,3))},{img:P+f});});};
+    var words=function(d,imgs){(imgs||[]).forEach(function(f,i){var a=(d.letters||[]).filter(function(x){return x[0]===d.ans[i];})[0];if(a)one('mc','Escolha a palavra certa para a figura.',{say:'',q:'',opts:[a[1]].concat(shuffle(d.letters.filter(function(x){return x!==a;}).map(function(x){return x[1];})).slice(0,3))},{img:P+f});});};
     Object.keys(wb).forEach(function(s){
       var d=wb[s];if(!d||typeof d!=='object'||Array.isArray(d))return;
       var k=d.kind||{B:'choice',C:'match',D:'mistake',E:'choice',G:'tf',H:'bank'}[s],scene=d.scene||(!d.kind&&s==='B'?'wb'+L.id+'_scene.jpg':null);
@@ -61,9 +61,9 @@
       if(k==='pic')return words(d,(d.pics||[]).map(function(w){return 'wb'+L.id+'_'+w.toLowerCase().replace(/ /g,'_')+'.jpg';}));
       if(k==='match'&&d.left&&d.right){d.left.forEach(function(t,i){
         var ok=d.left.map(function(x,j){return x===t?d.ans[j]:null;}),a=d.right.filter(function(x){return x[0]===d.ans[i];})[0];
-        if(a)one('mc',/opposite/i.test(d.title)?'Escolha o oposto.':/beginning/i.test(d.title)?'Escolha o final certo da frase.':'Escolha o par certo.',{q:t,opts:[a[1]].concat(shuffle(d.right.filter(function(x){return ok.indexOf(x[0])<0;})).slice(0,3).map(function(x){return x[1];})),why:d.whys&&d.whys[i]});});return;}
+        if(a)one('mc',/opposite/i.test(d.title)?'Escolha o oposto.':/beginning/i.test(d.title)?'Escolha o final certo da frase.':'Escolha o par certo.',{say:/[.?!]$/.test(t)||/beginning/i.test(d.title)?t+' '+a[1]:'',q:t,opts:[a[1]].concat(shuffle(d.right.filter(function(x){return ok.indexOf(x[0])<0;})).slice(0,3).map(function(x){return x[1];})),why:d.whys&&d.whys[i]});});return;}
       if(!Array.isArray(d.items)||!d.items.length)return;
-      if(k==='tf'){if(d.text)d.items.forEach(function(it){one('mc','Leia o texto e escolha True ou False.',{q:it.s,opts:it.ans?['True','False']:['False','True'],why:it.why},{read:d.text,head:d.head});});return;}
+      if(k==='tf'){if(d.text)d.items.forEach(function(it){one('mc','Leia o texto e escolha True ou False.',{say:it.s,q:it.s,opts:it.ans?['True','False']:['False','True'],why:it.why},{read:d.text,head:d.head});});return;}
       var f=null,type='cloze',instr=d.instr||d.title,no=false;
       if(k==='choice'){type='mc';f=function(it){return it.o&&it.o.length>1&&{q:((it.pre?it.pre+' ':'')+'___'+(it.post?(/^[.,!?]/.test(it.post)?'':' ')+it.post:'')),opts:[it.ans].concat(it.o.filter(function(x){return x!==it.ans;}))};};}
       else if(k==='gap')f=function(it){return {q:'',tpl:it.s,ans:vars([String(it.ans)]),bank:1};};
@@ -73,7 +73,7 @@
       else if(k==='order'){type='order';instr='Put the words in the correct order to make a sentence. Tap a word in the sentence to take it back.';f=function(it){return {q:'',ans:[it.ans].concat(it.alt||[])};};}
       else if(k==='mistake'){type='fix';no=true;f=function(it){return {q:'',shown:it.s,ans:[it.good].concat((it.alt||[]).map(function(z){return z.good;}).filter(Boolean))};};}
       if(!f)return;
-      var items=d.items.map(function(it){var x=f(it);if(!x||(x.tpl!=null&&x.tpl.split('___').length!==2))return null;if(it.why)x.why=it.why;return x;}).filter(Boolean);
+      var items=d.items.map(function(it){var x=f(it);if(!x||(x.tpl!=null&&x.tpl.split('___').length!==2))return null;if(it.why)x.why=it.why;if(x.tpl!=null)x.say=x.tpl.replace('___',function(){return x.ans[0];});return x;}).filter(Boolean);
       if(scene){if(k==='choice')items.forEach(function(x){one(type,instr,x,{img:P+scene});});return;}
       if(items.length)out.push({type:type,title:'Workbook',instr:px(instr),items:items,nobank:no});
     });

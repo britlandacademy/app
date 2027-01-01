@@ -298,7 +298,7 @@ function bA(L,d,id){
     pre.push(g);
     d.words.forEach((w,i)=>{
       const s=pickOf(id+'r'+i,'Number for '+w,[1,2,3,4,5].map(n=>[String(n),'Picture '+n]),false);
-      rows.push({nodes:[el('p',{class:'q'},w),s],get:()=>{const v=s.value;const m=w+' = '+d.ans[i];
+      rows.push({say:'',nodes:[el('p',{class:'q'},w),s],get:()=>{const v=s.value;const m=w+' = '+d.ans[i];
         if(!v)return {ok:false,msg:'Choose a number.',model:m};return +v===d.ans[i]?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},lock:()=>{s.disabled=true;}});
     });
     return {pre:pre,rows:rows,grid:false};
@@ -309,7 +309,7 @@ function bA(L,d,id){
     const s=pickOf(id+'r'+i,'Word for picture '+(i+1),letters.map(x=>[x[0],x[1]]),true);
     const src=L.id===5?'wb5_'+slug(w)+'.jpg':'wb'+L.id+'_'+slug(w)+'.jpg';
     const ans=d.ans[i];const word=letters.find(x=>x[0]===ans)[1];
-    rows.push({nodes:[pic(src,'Picture '+(i+1),'pcellimg'),el('p',{class:'n'},'Picture '+(i+1)),s],
+    rows.push({say:'',nodes:[pic(src,'Picture '+(i+1),'pcellimg'),el('p',{class:'n'},'Picture '+(i+1)),s],
       get:()=>{const m=ans+'  '+word;if(!s.value)return {ok:false,msg:'Choose a word.',model:m};return s.value===ans?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},lock:()=>{s.disabled=true;}});
   });
   return {pre:pre,rows:rows,grid:true};
@@ -340,7 +340,7 @@ function bP(L,d,id){
     const f=d.imgs[oi];
     const s=pickOf(id+'r'+i,'Word for picture '+(i+1),d.letters.map(x=>[x[0],x[1]]),true);
     const ans=d.ans[oi];const m=ans+'  '+d.letters.find(x=>x[0]===ans)[1];
-    return {nodes:[pic(f,'Picture '+(i+1),'pcellimg'),el('p',{class:'n'},'Picture '+(i+1)),s],
+    return {say:'',nodes:[pic(f,'Picture '+(i+1),'pcellimg'),el('p',{class:'n'},'Picture '+(i+1)),s],
       get:()=>{if(!s.value)return {ok:false,msg:'Choose a word.',model:m};return s.value===ans?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},lock:()=>{s.disabled=true;}};
   });
   return {pre:pre,rows:rows,grid:true};
@@ -352,7 +352,9 @@ function bC(L,d,id){
     const t=d.left[oi];
     const s=pickOf(id+'r'+i,'Letter for '+t,d.right.map(r=>[r[0],r[1]]),true);
     const a=d.ans[oi];const m=a+'  '+d.right.find(r=>r[0]===a)[1];
-    return {nodes:[el('p',{class:'q'},t),s],get:()=>{if(!s.value)return {ok:false,msg:'Choose a letter.',model:m};return (s.value===a||d.left.some((x,j)=>x===t&&d.ans[j]===s.value))?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},lock:()=>{s.disabled=true;}};
+    /* voz do Modo Jogo: comeco + final (ou pergunta + resposta) viram uma frase so; pares de palavras ja sao lidos no toque */
+    const say=()=>{if(!/[.?!]$/.test(t)&&!/beginning/i.test(d.title))return '';const v=d.left.some((x,j)=>x===t&&d.ans[j]===s.value)?s.value:a;return t+' '+d.right.find(r=>r[0]===v)[1];};
+    return {say:say,nodes:[el('p',{class:'q'},t),s],get:()=>{if(!s.value)return {ok:false,msg:'Choose a letter.',model:m};return (s.value===a||d.left.some((x,j)=>x===t&&d.ans[j]===s.value))?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},lock:()=>{s.disabled=true;}};
   });
   return {pre:pre,rows:rows,grid:false};
 }
@@ -448,7 +450,7 @@ function bTF(L,d,id,withText){
     const name=id+'r'+i;
     const r1=el('input',{type:'radio',name:name,id:name+'t',value:'1'}),r0=el('input',{type:'radio',name:name,id:name+'f',value:'0'});
     const m=it.ans?'True':'False';
-    return {nodes:[el('p',{class:'q'},it.s),el('div',{class:'tf'},el('label',{class:'opt',for:name+'t'},r1,el('span',{},'True')),el('label',{class:'opt',for:name+'f'},r0,el('span',{},'False')))],
+    return {say:it.s,nodes:[el('p',{class:'q'},it.s),el('div',{class:'tf'},el('label',{class:'opt',for:name+'t'},r1,el('span',{},'True')),el('label',{class:'opt',for:name+'f'},r0,el('span',{},'False')))],
       get:()=>{if(!r1.checked&&!r0.checked)return {ok:false,msg:'Choose True or False.',model:m};return (r1.checked===it.ans)?{ok:true,model:m}:{ok:false,msg:'Check the model answer.',model:m};},
       lock:()=>{r1.disabled=true;r0.disabled=true;}};
   });
@@ -460,7 +462,7 @@ function bH(L,d,id){
     const parts=it.s.split('___');
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt inl',autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false','aria-label':'Missing word'});
     const model=(parts[0]+it.ans+parts[1]).replace(/\s*\([^)]*\)/g,'');
-    return {nodes:[el('p',{class:'cloze'},parts[0],inp,parts[1])],
+    return {say:model,nodes:[el('p',{class:'cloze'},parts[0],inp,parts[1])],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'No answer.',model:model};return norm(inp.value)===norm(it.ans)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -490,7 +492,7 @@ function bJ(L,d,id){
     const play=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,1,msg)},'Listen');
     const slow=el('button',{type:'button',class:'small',onclick:()=>playWb(L,i,.75,msg)},'Slowly');
     const msg=el('span',{class:'hint'});
-    return {nodes:[el('div',{class:'btnrow tight dict'},play,slow,msg),inp],
+    return {say:t,nodes:[el('div',{class:'btnrow tight dict'},play,slow,msg),inp],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write what you hear.',model:t};return norm(inp.value)===norm(t)?{ok:true,model:t,warn:inp.value.trim().replace(/[.!?]+$/,'')!==inp.value.trim()&&!/[.!?]$/.test(inp.value.trim())?'':''}:{ok:false,msg:'Check the model answer.',model:t,soft:ExOrder.near(norm(inp.value),norm(t))?ExOrder.QUASE:''};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -525,9 +527,9 @@ function bQ(L,d,id){
     if(d.chips){   // palavras prontas para ordenar (Lessons 2, 6 e 8); pode sobrar palavra quando a pergunta tambem existe sem ela
       const ws=it.q.replace(/[?]\s*$/,'').split(/\s+/).map((w,k)=>k||w==='I'?w:w.charAt(0).toLowerCase()+w.slice(1));
       const r=bO(L,{items:[{w:ws,ans:it.q,alt:it.alt}]},id+'q'+i).rows[0];
-      return {nodes:[el('p',{class:'q'},el('b',{},PT('Answer: ')),it.a),el('p',{class:'hint'},'Monte a pergunta para esta resposta.')].concat(r.nodes),get:r.get,lock:r.lock};
+      return {say:it.q,nodes:[el('p',{class:'q'},el('b',{},PT('Answer: ')),it.a),el('p',{class:'hint'},'Monte a pergunta para esta resposta.')].concat(r.nodes),get:r.get,lock:r.lock};
     }
-    return {nodes:[el('p',{class:'q'},el('b',{},PT('Answer: ')),it.a),el('p',{class:'hint'},PT('Write the question. Start with: ')+it.h+' …'),inp],
+    return {say:it.q,nodes:[el('p',{class:'q'},el('b',{},PT('Answer: ')),it.a),el('p',{class:'hint'},PT('Write the question. Start with: ')+it.h+' …'),inp],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write a question.',model:model};return norm(inp.value)===norm(it.q)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -539,7 +541,7 @@ function bKW(L,d,id){
   const rows=d.items.map((it,i)=>{
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt inl',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false','aria-label':'Missing words'});
     const sp=blankSplit(it.t),model=it.ok[0];
-    return {nodes:[el('p',{class:'q kw'},it.s),el('p',{class:'q'},el('b',{},it.k)),el('p',{class:'cloze'},sp[0],inp,sp[1])],
+    return {say:()=>sp[0]+(it.ok.find(a=>norm(a)===norm(inp.value))||model)+sp[1],nodes:[el('p',{class:'q kw'},it.s),el('p',{class:'q'},el('b',{},it.k)),el('p',{class:'cloze'},sp[0],inp,sp[1])],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write the missing words.',model:model};const v=norm(inp.value);return it.ok.some(a=>norm(a)===v)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -549,7 +551,7 @@ function bWF(L,d,id){
   const rows=d.items.map((it,i)=>{
     const inp=el('input',{type:'text',id:id+'r'+i,class:'txt inl',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false','aria-label':'Correct form of the word'});
     const sp=blankSplit(it.s),model=it.ok[0];
-    return {nodes:[el('p',{class:'cloze wf'},sp[0],inp,sp[1]),el('p',{class:'hint'},PT('Word: '),el('b',{},it.b))],
+    return {say:()=>sp[0]+(it.ok.find(a=>norm(a)===norm(inp.value))||model)+sp[1],nodes:[el('p',{class:'cloze wf'},sp[0],inp,sp[1]),el('p',{class:'hint'},PT('Word: '),el('b',{},it.b))],
       get:()=>{if(!inp.value.trim())return {ok:false,msg:'Write the word.',model:model};const v=norm(inp.value);return it.ok.some(a=>norm(a)===v)?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{inp.disabled=true;}};
   });
@@ -559,7 +561,7 @@ function bHD(L,d,id){
   const L5='ABCDE',hs=shuf(d.heads),rows=d.paras.map((p,i)=>{
     const sel=pickOf(id+'r'+i,'Heading for paragraph '+(i+1),L5.slice(0,hs.length).split('').map((c,k)=>[c,hs[k]]),true);
     const ci=hs.indexOf(d.heads[p.h]),model=L5[ci]+'. '+hs[ci];
-    return {nodes:[el('p',{class:'q'},p.t),sel],
+    return {say:'',nodes:[el('p',{class:'q'},p.t),sel],
       get:()=>{if(!sel.value)return {ok:false,msg:'Choose a heading.',model:model};return L5.indexOf(sel.value)===ci?{ok:true,model:model}:{ok:false,msg:'Check the model answer.',model:model};},
       lock:()=>{sel.disabled=true;}};
   });
