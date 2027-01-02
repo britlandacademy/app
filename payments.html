@@ -544,7 +544,7 @@ function renderPromos(){
       title=a+' indicou '+b;const cr=PC.find(x=>x.link_id===l.id);
       if(l.credited&&cr){pill=['approved','Crédito liberado'];det=money(cr.amount,cr.currency)+' · válido até '+br(cr.expires_at)+(+cr.used>=+cr.amount?' · já usado':(+cr.used>0?' · usado '+money(cr.used,cr.currency):''));}
       else if(l.credited){pill=['approved','Crédito liberado'];det='';}
-      else{pill=[l.active?'pending':'blocked',l.active?'Aguardando a 2ª mensalidade de '+fb:'Encerrada'];det=new Date(l.created_at)>=new Date('2027-01-02T00:00:00-03:00')?'Crédito previsto: R$ 150 ou € 30, conforme a moeda de '+a.split(' ')[0]+'.':'Crédito previsto: igual à 1ª mensalidade de '+b+', no máximo a mensalidade de '+a.split(' ')[0]+'.';}
+      else{pill=[l.active?'pending':'blocked',l.active?'Aguardando a 2ª mensalidade de '+fb:'Encerrada'];det='Crédito previsto: R$ 150 ou € 30, conforme a moeda de '+pname(l.credit_to||l.owner_id).split(' ')[0]+'.'+(l.credit_to?' O crédito vai para '+pname(l.credit_to)+'.':'');}
     }else{
       title=a+' estuda junto com '+b;pill=[l.active?'approved':'blocked',l.active?'Dupla ativa':'Encerrada'];
       const part=[l.owner_id,l.partner_id].map(u=>{const s2=SUBS.find(x=>x.user_id===u&&x.active!==false);if(!s2)return null;

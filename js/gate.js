@@ -865,7 +865,7 @@ function addBar(){
   mn.append(el('div',{class:'g-mn-g','data-noi18n':'1'},['Support','Ajuda','Ayuda'][mgl]));
   /* Ambassador: every approved student has access (site /ambassador) */
   if(!prof.is_admin)(function(){var a=mi('gift','Ambassador',{href:'https://britlandacademy.co.uk/ambassador',target:'_blank',rel:'noopener'});
-    var sp=a.querySelector('span');sp.append(el('small',{class:'g-mi-s'},'Invite friends, earn a month'));a.classList.add('g-amb');mn.append(a);})();
+    var sp=a.querySelector('span');sp.append(el('small',{class:'g-mi-s'},'Invite friends, earn credit'));a.classList.add('g-amb');mn.append(a);})();
   mn.append(mi('shield','Privacy',{onclick:function(){var L=(window.I18N&&window.I18N.lang)||(COURSE.id==='es'?'es':'en'),R=COURSE.id==='es'?'../':'';location.href=L==='pt'?R+'privacidade.html':(L==='es'?(COURSE.id==='es'?'':'espanol/')+'privacidad.html':R+'privacy.html');}}));
   mn.append(mi('help','Help',{onclick:function(){open(false);showHelp();}}),mi('out','Sign out',{class:'g-mi out',onclick:signOut}));
   mn.querySelectorAll('a.g-mi').forEach(function(a){a.addEventListener('click',function(){open(false);});});

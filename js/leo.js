@@ -56,7 +56,7 @@ var GO_MAP={
  account:{en:'account.html',es:'espanol/account.html',lbl:{en:'Open Account',pt:'Abrir Minha Conta',es:'Abrir Mi Cuenta'}},
  check:{en:'check.html',es:'espanol/check.html',lbl:{en:'Open Lesson Checks',pt:'Abrir Lesson Checks',es:'Abrir Ejercicios de Repaso'}},
  dele:{en:'espanol/dele.html',es:'espanol/dele.html',lbl:{en:'Open DELE Prep',pt:'Abrir Preparação DELE',es:'Abrir Preparación DELE'}},
- ambassador:{en:'https://www.britlandacademy.co.uk/ambassador.html',es:'https://www.britlandacademy.co.uk/ambassador.html',lbl:{en:'Open Ambassador Program',pt:'Abrir Programa Embaixador',es:'Abrir Programa Embajador'}},
+ ambassador:{en:'https://www.britlandacademy.co.uk/ambassador/',es:'https://www.britlandacademy.co.uk/ambassador/',lbl:{en:'Open Ambassador Program',pt:'Abrir Programa Embaixador',es:'Abrir Programa Embajador'}},
  tips:{en:'index.html#dicas',es:'espanol/index.html#dicas',lbl:{en:'Open Weekly Tips',pt:'Abrir Dicas da Semana',es:'Abrir Consejos de la Semana'}}
 };
 var IC_GO='<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>';
