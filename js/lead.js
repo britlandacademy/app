@@ -23,6 +23,7 @@ var TX={ /* [en, pt, es] */
  bkL:['Backup e-mail (optional)','E-mail reserva (opcional)','Correo de respaldo (opcional)'],
  start:['Start the test','Começar o teste','Empezar la prueba'],
  priv:['Only teacher Paulo sees it. No spam.','Só o professor Paulo vê. Sem spam.','Solo lo ve el profesor Paulo. Sin spam.'],
+ pol:['Privacy Policy','Política de Privacidade','Política de Privacidad'],
  tip:['Use headphones: some questions have audio.','Use fones: há perguntas com áudio.','Usa auriculares: hay preguntas con audio.'],
  back:['Back','Voltar','Volver'],
  lang:['Change language','Trocar idioma','Cambiar idioma'],
@@ -67,7 +68,7 @@ function build(){
    '<div class="ld-bk" hidden><label class="ld-l" for="ld-bkv" data-k="bkL"></label><input class="fld" id="ld-bkv" type="email" autocomplete="email" maxlength="100"></div>'+
    '<p class="err" id="e-start" aria-live="polite"></p><button type="button" class="ld-sug" hidden></button>'+
    '<button type="submit" class="btn primary"><span data-k="start"></span>'+icon('go')+'</button>'+
-   '<p class="ld-foot">'+icon('lock')+'<span data-k="priv"></span></p>'+
+   '<p class="ld-foot">'+icon('lock')+'<span><span data-k="priv"></span> <a class="ld-pol" data-k="pol" target="_blank" rel="noopener" style="display:inline-block;padding:6px 0;color:inherit;font-weight:700;text-decoration:underline"></a></span></p>'+
    '<p class="ld-foot">'+icon('phones')+'<span data-k="tip"></span></p>'+
    '<button type="button" class="ld-link ld-back">'+icon('back')+'<span data-k="back"></span></button></form></div>';
   q('#ld-cc').value=defCC();
@@ -132,6 +133,7 @@ function step(n){
 function paint(){
   var two=!q('.ld-s2').hidden;
   Array.prototype.forEach.call(root.querySelectorAll('[data-k]'),function(e){e.textContent=t(e.getAttribute('data-k'));});
+  q('.ld-pol').href=(window.BL_BASE||(/\/espanol\//.test(location.pathname)?'../':''))+['privacy.html','privacidade.html','espanol/privacidad.html'][L];
   q('.ld-prog em').textContent=(two?2:1)+(L===0?' of 2':' de 2');
   var ln={en:['English','inglês','inglés'],es:['Spanish','espanhol','español'],pt:['Portuguese','português','portugués']}[TEST][L];
   title(q('.ld-s1 .ld-t'),t('title'),ln);
