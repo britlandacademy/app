@@ -179,3 +179,7 @@ html.fx-off .gx-p{display:none}
 html.gx-lite #bl-duo#bl-duo .dz-top,html.gx-lite #bl-duo#bl-duo.game .dz-bub,
 html.gx-lite #bl-duo#bl-duo .dz-card,html.gx-lite #bl-duo#bl-duo .dz-pop,
 html.gx-lite #bl-metro#bl-metro .tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* a long press on a button must not select its text (Copy / Select all) */
+:is(#bl-duo,#bl-metro,#bl-trs,#bl-fx,#bl-globe,#bl-xfer,#bl-leomap) :is(button,[role=button],a[href],label),:is(#bl-duo,#bl-metro,#bl-trs,#bl-fx,#bl-globe,#bl-xfer,#bl-leomap) :is(button,[role=button],a[href],label) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(#bl-duo,#bl-metro) label :is(input,textarea){-webkit-user-select:text;user-select:text}
