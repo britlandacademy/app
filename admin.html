@@ -1681,8 +1681,9 @@ function blSyncMobSel(){
 })();
 
 $('bulkstage').append(stageSel($('bulk')));
-$('bulkgo').addEventListener('click',()=>{
-  const n=clampN($('bulk').value);
+$('bulkgo').addEventListener('click',async()=>{
+  const n=clampN($('bulk').value),al=PROFILES.filter(p=>p.status==='approved'&&!p.is_admin&&p.course==='en'),dn=al.filter(p=>(p.lessons_upto||0)>n).length;
+  if(!await BL_DLG.confirm('Liberar até a lição '+n+' para '+(al.length===1?'1 aluno':'todos os '+al.length+' alunos')+' de inglês?'+(dn?' Atenção: '+(dn===1?'1 aluno já passou dessa lição e vai perder o acesso':dn+' alunos já passaram dessa lição e vão perder o acesso')+' às seguintes.':'')))return;
   sb.from('profiles').update({lessons_upto:n}).eq('status','approved').eq('is_admin',false).eq('course','en').then(r=>{
     if(r.error){setMsg('bulkmsg','Erro: '+r.error.message,'bad');return;}
     setMsg('bulkmsg','Pronto: alunos aprovados liberados até a lição '+n+'.','ok');loadProfiles();

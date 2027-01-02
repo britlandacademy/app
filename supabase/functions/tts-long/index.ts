@@ -84,6 +84,9 @@ async function cleanup() {
   await sb.from("tts_log").insert({ msg: { cleanup: "debug", removed, err } });
 }
 Deno.serve(async (req) => {
+  // so o agendador (segredo do cron) ou o servico podem chamar
+  const srv = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, cs = req.headers.get("x-cron-secret");
+  if (req.headers.get("authorization") !== "Bearer " + srv && !(cs && (await client().rpc("cron_ok", { p: cs })).data === true)) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
   const body = await req.json().catch(() => ({}));
   const job = body.cleanup ? cleanup() : work(body);
   // @ts-ignore

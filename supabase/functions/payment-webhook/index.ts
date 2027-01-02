@@ -64,7 +64,8 @@ async function upsertSub(row: { student_id?: string | null; plan_id?: number | n
 
 async function subIdOf(gateway: string, subGw?: string | null) {
   if (!subGw) return null;
-  const { data } = await sb.from("subscriptions").select("id").eq("gateway", gateway).eq("gateway_subscription_id", subGw).maybeSingle();
+  const { data, error } = await sb.from("subscriptions").select("id").eq("gateway", gateway).eq("gateway_subscription_id", subGw).maybeSingle();
+  if (error) throw error;
   return data?.id ?? null;
 }
 
@@ -78,19 +79,25 @@ async function upsertInvoice(subscription_id: number, r: { id: string; valor: nu
   if (error) throw error;
 }
 
+/* erro do banco vira excecao: a resposta sai 500 e o gateway reenvia o aviso, em vez de a parcela ficar em aberto sem ninguem saber */
+const must = <T extends { error: any }>(r: T): T => { if (r.error) throw r.error; return r; };
+
 /* ---------------- checkout dentro do app ---------------- */
 /* Pix Automatico: a cobranca paga da assinatura da baixa na parcela em aberto do aluno cujo vencimento esta mais perto (ate 20 dias) */
 async function baixaPixAuto(ck: any, pay?: any) {
-  const { data: ss } = await sb.from("subs").select("id").eq("user_id", ck.user_id);
+  const { data: ss } = must(await sb.from("subs").select("id").eq("user_id", ck.user_id));
   const ids = (ss || []).map((x: any) => x.id);
   if (!ids.length) return false;
-  const { data: cs } = await sb.from("charges").select("id,due_date").in("sub_id", ids).is("paid_on", null);
-  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), note = `Pago por Pix Automático · checkout #${ck.id}`;
+  // o Asaas avisa o mesmo pagamento mais de uma vez (confirmado, recebido, reenvio): se este checkout deu baixa nos ultimos 10 dias, nao quita outra parcela
+  const { data: ja } = must(await sb.from("charges").select("id").in("sub_id", ids).eq("note", note).gte("paid_on", new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10)).limit(1));
+  if (ja?.length) return true;
+  const { data: cs } = must(await sb.from("charges").select("id,due_date").in("sub_id", ids).is("paid_on", null));
   const ref = Date.parse(String(pay?.dueDate || hoje));
   let best: any = null, bd = 21 * 864e5;
   for (const c of cs || []) { const d = Math.abs(Date.parse(c.due_date) - ref); if (d < bd) { bd = d; best = c; } }
   if (!best) { console.log("pixauto sem parcela", ck.id, pay?.id); return false; }
-  await sb.from("charges").update({ paid_on: hoje, note: `Pago por Pix Automático · checkout #${ck.id}` }).eq("id", best.id).is("paid_on", null);
+  must(await sb.from("charges").update({ paid_on: hoje, note }).eq("id", best.id).is("paid_on", null));
   console.log("mensalidade paga (pix automatico)", best.id);
   return true;
 }
@@ -115,14 +122,14 @@ async function avisaPixAuto(student: string | null, oque: string, voltou: boolea
    no pagamento a vista (sem assinatura no gateway), cria a assinatura local ate o fim do periodo pago. */
 async function markCheckout(gateway: string, ref?: string | null, oneOff = false, pay?: any) {
   if (!ref) return false;
-  const { data: ck } = await sb.from("checkouts").select("*").eq("gateway", gateway).eq("gateway_ref", ref).maybeSingle();
+  const { data: ck } = must(await sb.from("checkouts").select("*").eq("gateway", gateway).eq("gateway_ref", ref).maybeSingle());
   if (!ck) return false;
-  if (ck.status !== "paid") await sb.from("checkouts").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", ck.id);
+  if (ck.status !== "paid") must(await sb.from("checkouts").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", ck.id));
   if (ck.periodo === "pixauto") return await baixaPixAuto(ck, pay);
   if (ck.charge_id) { // mensalidade paga no app: baixa automatica da parcela
     const met = ck.metodo === "pix" ? "Pix" : "cartão";
     const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-    await sb.from("charges").update({ paid_on: hoje, note: `Pago no app por ${met} · checkout #${ck.id}` }).eq("id", ck.charge_id).is("paid_on", null);
+    must(await sb.from("charges").update({ paid_on: hoje, note: `Pago no app por ${met} · checkout #${ck.id}` }).eq("id", ck.charge_id).is("paid_on", null));
     console.log("mensalidade paga", ck.charge_id, met);
     return true;
   }
@@ -132,11 +139,11 @@ async function markCheckout(gateway: string, ref?: string | null, oneOff = false
   }
   {
     const met = ck.metodo === "pix" ? "Pix" : "cartão";
-    const { data: dup } = await sb.from("plan_requests").select("id").eq("user_id", ck.user_id).like("obs", `%checkout #${ck.id}`).maybeSingle();
-    if (!dup) await sb.from("plan_requests").insert({
+    const { data: dup } = must(await sb.from("plan_requests").select("id").eq("user_id", ck.user_id).like("obs", `%checkout #${ck.id}`).limit(1));
+    if (!dup?.length) must(await sb.from("plan_requests").insert({
       user_id: ck.user_id, slug: ck.slug, plano: ck.plano, periodo: ck.periodo, moeda: ck.moeda, valor_centavos: ck.valor_centavos,
       desconto: ck.desconto, codigo: ck.codigo, tipo: "novo", status: "aberto", obs: `Pago no app por ${met} · checkout #${ck.id}`,
-    });
+    }));
     console.log("checkout pago", ck.id, met);
   }
   return true;
@@ -187,7 +194,11 @@ async function stripeEvent(ev: any) {
     case "invoice.created": case "invoice.finalized": case "invoice.paid": case "invoice.payment_succeeded":
     case "invoice.payment_failed": case "invoice.voided": case "invoice.marked_uncollectible": {
       const subGw = o.subscription || o.parent?.subscription_details?.subscription;
-      const sid = await subIdOf("stripe", subGw);
+      let sid = await subIdOf("stripe", subGw);
+      if (!sid && subGw) { // a fatura chegou antes do evento da assinatura: cria se o aluno estiver nos dados da assinatura
+        const md = o.parent?.subscription_details?.metadata || o.subscription_details?.metadata || {};
+        sid = await upsertSub({ student_id: md.student_id, plan_id: await planBySlug(md.plan_slug), gateway: "stripe", customer: o.customer, sub_id: subGw, status: "incomplete" });
+      }
       if (!sid) return "no-subscription";
       const paid = ev.type === "invoice.paid" || ev.type === "invoice.payment_succeeded" || o.status === "paid";
       const status = paid ? "paid" : ev.type === "invoice.payment_failed" ? "failed" : o.status === "void" ? "void" : o.status === "uncollectible" ? "failed" : "open";

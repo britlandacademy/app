@@ -2,6 +2,7 @@
    Newest first. Written for students (no technical terms). Each entry: v, d [pt, es], t [pt, es] short title, p [pt, es] one sentence,
    show:1 = also shown once in the "O que há de novo" notice after the update (use ONLY when the teacher marks a version as important; none is marked by default), c:'en'|'es' = only that course (omit = both). */
 window.BL_RELEASES=[
+{v:'3.41.1',d:['2 de janeiro','2 de enero'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.41.0',d:['2 de janeiro','2 de enero'],t:['Uma pergunta do Leo por semana','Una pregunta de Leo por semana'],p:['Ao abrir o app, o Leo pode fazer uma pergunta rápida para completar a sua ficha, no máximo uma por semana. E, na data de nascimento, agora você escolhe se quer informar o ano.','Al abrir la app, Leo puede hacerte una pregunta rápida para completar tu ficha, como máximo una por semana. Y, en la fecha de nacimiento, ahora eliges si quieres indicar el año.'],c:'en'},
 {v:'3.40.1',d:['2 de janeiro','2 de enero'],t:['Correção de bugs','Corrección de errores'],p:['','']},
 {v:'3.40.0',d:['2 de janeiro','2 de enero'],t:['Convide um amigo','Invita a un amigo'],p:['De vez em quando, o app traz um convite para você enviar a um amigo: ele ganha desconto na primeira mensalidade, e você ganha crédito.','De vez en cuando, la app trae una invitación para enviar a un amigo: él gana un descuento en la primera mensualidad y tú ganas crédito.']},

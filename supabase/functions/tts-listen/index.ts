@@ -10,10 +10,13 @@ function wav(pcm: Uint8Array, rate = RATE) {
   v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, pcm.length, true);
   const o = new Uint8Array(44 + pcm.length); o.set(new Uint8Array(h), 0); o.set(pcm, 44); return o;
 }
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const key = Deno.env.get("GEMINI_API_KEY_LISTEN") || Deno.env.get("GEMINI_API_KEY");
   if (!key) return new Response(JSON.stringify({ error: "no-key" }), { headers: H });
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  // so o agendador (segredo do cron) ou o servico podem chamar
+  const srv = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, cs = req.headers.get("x-cron-secret");
+  if (req.headers.get("authorization") !== "Bearer " + srv && !(cs && (await sb.rpc("cron_ok", { p: cs })).data === true)) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
   const log = (m: any) => sb.from("listen_log").insert({ msg: m });
   const { data: rows } = await sb.from("listen_audio").select("path,txt,voice,accent").in("status", ["pending", "error"]).order("status", { ascending: false }).order("prio").order("path").limit(2);
   if (!rows || !rows.length) return new Response(JSON.stringify({ left: 0 }), { headers: H });

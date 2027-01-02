@@ -923,11 +923,25 @@ function offBanner(on){
 }
 function pq(){try{return JSON.parse(localStorage.getItem(okey()+'-q')||'[]');}catch(e){return [];}}
 function pqSet(a){try{localStorage.setItem(okey()+'-q',JSON.stringify(a));}catch(e){}}
+/* Fila das notas: cada nota entra aqui ANTES do envio e so sai quando o servidor confirma. cid = codigo unico (o banco nao grava a mesma nota duas vezes);
+   u = aluno e c = curso, para uma conta ou um curso nunca enviar a nota do outro no mesmo aparelho. */
+var FLQ=null,INFL={},QC=((window.BL_COURSE||{}).id==='es')?'es':'en';
+function newCid(){try{return crypto.randomUUID();}catch(e){var h='';for(var i=0;i<32;i++)h+=(i===12?4:i===16?8+Math.floor(Math.random()*4):Math.floor(Math.random()*16)).toString(16);return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}}
+function qMine(a){return !!user&&(!a.u||a.u===user.id)&&(!a.c||a.c===QC);}
+function qDrop(cid){pqSet(pq().filter(function(x){return x.cid!==cid;}));}
+function qRow(a){var o={};['kind','lesson','ex','score','total','mode','created_at','cid'].forEach(function(k){if(a[k]!==undefined)o[k]=a[k];});return o;}
+/* recusa definitiva: dado invalido, ou licao nao liberada (esta so depois de 7 dias tentando). Sessao vencida e erro do servidor continuam na fila */
+function qDead(e,a){var c=String((e&&e.code)||'');return /^(22|23)/.test(c)||(c==='42501'&&Date.now()-Date.parse(a.created_at)>7*864e5);}
 function flushQ(){
+  if(FLQ)return FLQ;
   var q=pq();if(!q.length||!sb||!user||navigator.onLine===false)return Promise.resolve();
-  var left=[],chain=Promise.resolve();
-  q.forEach(function(a){chain=chain.then(function(){return sb.from('attempts').insert(a).then(function(r){if(r.error&&isNet(r.error))left.push(a);},function(){left.push(a);});});});
-  return chain.then(function(){pqSet(left);if(!left.length&&!OFF)offBanner(false);});
+  if(q.some(function(a){return !a.cid;})){q.forEach(function(a){if(!a.cid)a.cid=newCid();});pqSet(q);}
+  var chain=Promise.resolve();
+  q.filter(function(a){return qMine(a)&&!INFL[a.cid];}).forEach(function(a){chain=chain.then(function(){
+    return sb.from('attempts').insert(qRow(a)).then(function(r){if(!r.error||r.error.code==='23505'||qDead(r.error,a))qDrop(a.cid);},function(){});
+  });});
+  FLQ=chain.then(function(){FLQ=null;if(!OFF&&!pq().some(qMine))offBanner(false);},function(){FLQ=null;});
+  return FLQ;
 }
 window.addEventListener('online',function(){flushQ();});
 function cacheAcct(){try{localStorage.setItem(okey()+'-acct',JSON.stringify({user:{id:user.id,email:user.email},prof:prof}));}catch(e){}}
@@ -1009,7 +1023,7 @@ function fetchAttempts(kind){
   var q=sb.from('attempts').select('lesson,ex,score,total,created_at').eq('kind',kind).eq('user_id',user.id);
   q=BUS?q.gte('lesson',1001):q.lte('lesson',MAXL);
   var key=okey()+':att:'+kind+(BUS?':b':'');
-  function pend(){return pq().filter(function(a){return a.kind===kind;}).map(function(a){return {l:BUS?a.lesson-1000:a.lesson,e:a.ex,s:a.score,t:a.total,at:Date.parse(a.created_at),k:kind};});}
+  function pend(){return pq().filter(function(a){return a.kind===kind&&qMine(a);}).map(function(a){return {l:BUS?a.lesson-1000:a.lesson,e:a.ex,s:a.score,t:a.total,at:Date.parse(a.created_at),k:kind};});}
   return q
     .order('created_at',{ascending:true}).limit(5000).then(function(r){
       if(r.error)throw r.error;
@@ -1024,14 +1038,20 @@ function fetchAttempts(kind){
 function saveAttempt(kind,a){
   if(window.BL_DUO_ERRS){var de=window.BL_DUO_ERRS;window.BL_DUO_ERRS=null;logErrors(kind,a,de);} /* erros do Modo Jogo (js/duo.js) */
   var row={kind:kind,lesson:BUS?a.l+1000:a.l,ex:a.e,score:a.s,total:a.total!==undefined?a.total:a.t,mode:a.mode==='listening'?'listening':'reading'};
-  var stamp=null,settled=false;
-  function later(){var q=pq();stamp=new Date().toISOString();q.push({kind:row.kind,lesson:row.lesson,ex:row.ex,score:row.score,total:row.total,mode:row.mode,created_at:stamp});pqSet(q);offBanner(true);}
-  if(navigator.onLine===false){later();return Promise.resolve();}
-  /* if the request never answers (stuck connection or session), keep the result in the offline queue after 12 s instead of leaving "saving…" on screen */
-  var guard=new Promise(function(res){setTimeout(function(){if(!settled){later();res();}},12000);});
+  var settled=false,cid=newCid(),inq=Object.assign({},row,{created_at:new Date().toISOString(),cid:cid,u:user.id,c:QC}),q0=pq();
+  q0.push(inq);pqSet(q0); /* guarda antes de enviar: fechar a pagina no meio do envio nao perde a nota */
+  if(navigator.onLine===false){offBanner(true);return Promise.resolve();}
+  row.cid=cid;INFL[cid]=1;
+  /* if the request never answers (stuck connection or session), stop waiting after 12 s: the result is already in the queue */
+  var guard=new Promise(function(res){setTimeout(function(){if(!settled){delete INFL[cid];offBanner(true);res();}},12000);});
   var req=sb.from('attempts').insert(row).then(function(r){
-    if(r.error){if(isNet(r.error)){if(!stamp)later();settled=true;return;}settled=true;throw r.error;}
-    if(stamp){pqSet(pq().filter(function(x){return x.created_at!==stamp;}));}   /* it did arrive after all: drop the queued copy */
+    delete INFL[cid];
+    if(r.error&&r.error.code!=='23505'){
+      settled=true;
+      if(/^(22|23|42501)/.test(String(r.error.code||''))){qDrop(cid);throw r.error;} /* recusada de verdade: a pagina avisa que nao foi salva */
+      offBanner(true);return;
+    }
+    qDrop(cid);if(!OFF&&!pq().some(qMine))offBanner(false);
     settled=true;
     if(!OPTS.admin){try{sb.rpc('ping_activity').then(function(){},function(){});}catch(e){}}
     /* guarda o fuso do aparelho do aluno (o professor vê no painel quando é diferente do Brasil) */
