@@ -160,7 +160,7 @@ td input[type=number]{width:7em}
 <section class="card"><h2>Últimos 6 meses</h2><div id="chart"></div></section>
 
 <section class="card"><h2>Promoções</h2>
-  <p class="hint">Indicação: quem indicou ganha crédito igual à 1ª mensalidade do indicado (no máximo a própria mensalidade), liberado quando o indicado paga a 2ª. Dupla: os dois ganham desconto mensal enquanto estudam juntos. Vale para as mensalidades geradas daqui para frente.</p>
+  <p class="hint">Indicação: quem indicou ganha crédito fixo de R$ 150 ou € 30, liberado quando o indicado paga a 2ª. Dupla: os dois ganham desconto mensal enquanto estudam juntos. Vale para as mensalidades geradas daqui para frente.</p>
   <div class="row"><select id="pm-a" aria-label="Primeiro aluno"></select><select id="pm-k" aria-label="Tipo"><option value="indicacao">indicou</option><option value="dupla">estuda junto com</option></select><select id="pm-b" aria-label="Segundo aluno"></select><button type="button" id="pm-add">Registrar</button></div>
   <p class="msg" id="pmmsg" aria-live="polite"></p>
   <div id="pml" data-noi18n="1"></div>
@@ -544,7 +544,7 @@ function renderPromos(){
       title=a+' indicou '+b;const cr=PC.find(x=>x.link_id===l.id);
       if(l.credited&&cr){pill=['approved','Crédito liberado'];det=money(cr.amount,cr.currency)+' · válido até '+br(cr.expires_at)+(+cr.used>=+cr.amount?' · já usado':(+cr.used>0?' · usado '+money(cr.used,cr.currency):''));}
       else if(l.credited){pill=['approved','Crédito liberado'];det='';}
-      else{pill=[l.active?'pending':'blocked',l.active?'Aguardando a 2ª mensalidade de '+fb:'Encerrada'];det='Crédito previsto: igual à 1ª mensalidade de '+b+', no máximo a mensalidade de '+a.split(' ')[0]+'.';}
+      else{pill=[l.active?'pending':'blocked',l.active?'Aguardando a 2ª mensalidade de '+fb:'Encerrada'];det=new Date(l.created_at)>=new Date('2027-01-02T00:00:00-03:00')?'Crédito previsto: R$ 150 ou € 30, conforme a moeda de '+a.split(' ')[0]+'.':'Crédito previsto: igual à 1ª mensalidade de '+b+', no máximo a mensalidade de '+a.split(' ')[0]+'.';}
     }else{
       title=a+' estuda junto com '+b;pill=[l.active?'approved':'blocked',l.active?'Dupla ativa':'Encerrada'];
       const part=[l.owner_id,l.partner_id].map(u=>{const s2=SUBS.find(x=>x.user_id===u&&x.active!==false);if(!s2)return null;

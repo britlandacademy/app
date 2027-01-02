@@ -5,7 +5,7 @@
    (nao usa sessionStorage: alguns navegadores/PWAs zeram a cada pagina e o jogo "voltava" para Lesson Checks) */
 try{var __n=Date.now(),__s=+localStorage.getItem('bl-seen')||0;if(!__s||__n-__s>30*60e3)localStorage.setItem('bl-game','0');localStorage.setItem('bl-seen',String(__n));
   var __t=function(){try{localStorage.setItem('bl-seen',String(Date.now()));}catch(e){}};setInterval(__t,60000);addEventListener('pagehide',__t);document.addEventListener('visibilitychange',__t);}catch(e){}
-window.BL_VERSION='3.39.0';
+window.BL_VERSION='3.39.1';
 window.BL_ONE_ALL=1;   /* Game Mode with one line for every English student (js/legs.js). 0 = back to the three lines for everyone but the test account */
 /* recorded sound effects: js/sfx.js; calls made before it arrives wait in a queue */
 try{if(!window.BLSfx){var __sq=[],__sf={q:__sq};['play','seq','stop','load'].forEach(function(m){__sf[m]=function(){__sq.push([m,[].slice.call(arguments),performance.now()]);};});window.BLSfx=__sf;
