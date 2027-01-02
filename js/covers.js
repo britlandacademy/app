@@ -111,8 +111,12 @@ function celebrate(o){
       p.style.width=(6+Math.random()*6)+'px';p.style.height=(8+Math.random()*8)+'px';ov.append(p);}}
   chime();
   setTimeout(function(){go.focus();},50);
+  if(!BUS&&o.kind!=='Workbook')convite(true);
   return true;
 }
+/* invitation ticket after finishing a Stage (js/convite.js): kept on the device until the screen is free, also on the next page */
+function convite(novo){function go(){novo?Convite.stage():Convite.volta();}if(window.Convite)go();else{var s=document.createElement('script');s.src=(window.BL_BASE||((window.BL_COURSE||{}).id==='es'?'../':''))+'js/convite.js';s.onload=function(){go();};document.head.append(s);}}
+try{if(localStorage.getItem('bl-inv-stg'))setTimeout(convite,1500);}catch(e){}
 /* confetti burst on a fixed, click-through layer */
 function confetti(n,cols){
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
