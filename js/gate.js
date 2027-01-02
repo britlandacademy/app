@@ -568,7 +568,7 @@ function bdOn(d){
 }
 /* data de nascimento em tres campos vazios (dia, mes, ano). O calendario do celular abria no dia de hoje e muita gente so confirmava.
    Vale de 1920 ate 5 anos atras; o banco confere igual (sync_birthday). */
-var BD_MIN=5;
+var BD_MIN=5,BD_NOYEAR=1920;   /* 1920 (leap year, and the first one the database accepts) = the student preferred not to say the year */
 function bdOk(iso){if(!/^\d{4}-\d\d-\d\d$/.test(iso||''))return false;var y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8,10),t=new Date(y,m-1,d),n=new Date();
   return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d&&y>=1920&&t<=new Date(n.getFullYear()-BD_MIN,n.getMonth(),n.getDate());}
 function bdPick(cur){
@@ -576,16 +576,20 @@ function bdPick(cur){
   var PH=[['Day','Month','Year'],['Dia','Mês','Ano'],['Día','Mes','Año']],LC=['en-GB','pt-BR','es-ES'],days=[],months=[],years=[],i,S=[];
   var sty='font:inherit;font-size:1rem;min-height:48px;min-width:0;width:100%;padding:0 6px;border-radius:14px;border:2px solid var(--line,#999);background:var(--card,#fff);color:var(--ink,#111);text-align:center;text-align-last:center;appearance:auto';
   function mName(k,L){var n=new Date(2000,k,1).toLocaleDateString(LC[L],{month:'long'});return n.charAt(0).toUpperCase()+n.slice(1);}
-  for(i=1;i<=31;i++)days.push([i,String(i)]);for(i=0;i<12;i++)months.push([i+1,'']);for(i=new Date().getFullYear()-BD_MIN;i>=1920;i--)years.push([i,String(i)]);
+  for(i=1;i<=31;i++)days.push([i,String(i)]);for(i=0;i<12;i++)months.push([i+1,'']);for(i=new Date().getFullYear()-BD_MIN;i>BD_NOYEAR;i--)years.push([i,String(i)]);
   function sel(opts,val,fl){var x=el('select',{style:sty+';flex:'+fl});x.append(el('option',{value:'',disabled:true,selected:!val},''));opts.forEach(function(p){var op=el('option',{value:p[0]},p[1]);if(String(p[0])===String(val))op.selected=true;x.append(op);});S.push(x);return x;}
-  var sd=sel(days,cur?+cur.slice(8,10):'','.8 1 0'),sm=sel(months,cur?+cur.slice(5,7):'','1.5 1 0'),sy=sel(years,cur?+cur.slice(0,4):'','1.1 1 0');
-  function lang(){var L=gLang();S.forEach(function(x,k){x.setAttribute('aria-label',PH[L][k]);x.options[0].textContent=PH[L][k];});for(var k=0;k<12;k++)sm.options[k+1].textContent=mName(k,L);}
+  var sd=sel(days,cur?+cur.slice(8,10):'','.8 1 0'),sm=sel(months,cur?+cur.slice(5,7):'','1.5 1 0'),sy=sel(years,cur&&+cur.slice(0,4)!==BD_NOYEAR?+cur.slice(0,4):'','1.1 1 0');
+  var NY=['Don’t say the year','Não informar o ano','No decir el año'],ny=el('input',{type:'checkbox',style:'width:20px;height:20px;margin:0;accent-color:#C59B38;flex:none'}),nt=el('span',{}),nl=el('label',{style:'display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;cursor:pointer;font-size:1rem'},ny,nt);
+  function off(){sy.disabled=ny.checked;sy.style.opacity=ny.checked?.45:1;if(ny.checked)sy.selectedIndex=0;}
+  ny.checked=!!cur&&+cur.slice(0,4)===BD_NOYEAR;ny.addEventListener('change',off);off();
+  function lang(){var L=gLang();nt.textContent=NY[L];S.forEach(function(x,k){x.setAttribute('aria-label',PH[L][k]);x.options[0].textContent=PH[L][k];});for(var k=0;k<12;k++)sm.options[k+1].textContent=mName(k,L);}
   lang();function re(){if(!row.isConnected){window.removeEventListener('langchange',re);window.removeEventListener('uilang',re);return;}lang();}
-  var row=el('div',{style:'display:flex;gap:8px;width:100%','data-noi18n':'1',role:'group'},sd,sm,sy);
+  var row=el('div',{style:'width:100%','data-noi18n':'1',role:'group'},el('div',{style:'display:flex;gap:8px;width:100%'},sd,sm,sy),nl);
   window.addEventListener('langchange',re);window.addEventListener('uilang',re);
-  return {row:row,focus:function(){(S.filter(function(x){return !x.value;})[0]||sy).focus();},
-    get:function(){if(!sd.value||!sm.value||!sy.value)return '';var iso=sy.value+'-'+('0'+sm.value).slice(-2)+'-'+('0'+sd.value).slice(-2);return bdOk(iso)?iso:'';},
-    why:function(){var v=S.every(function(x){return x.value;});return COURSE.id==='es'?(v?'Revisa la fecha de nacimiento.':'Elige el día, el mes y el año.'):(v?'Confira a data de nascimento.':'Escolha o dia, o mês e o ano.');}};
+  return {row:row,focus:function(){(S.filter(function(x){return !x.value&&!x.disabled;})[0]||sd).focus();},
+    get:function(){if(!sd.value||!sm.value||!(sy.value||ny.checked))return '';var iso=(ny.checked?BD_NOYEAR:sy.value)+'-'+('0'+sm.value).slice(-2)+'-'+('0'+sd.value).slice(-2);return bdOk(iso)?iso:'';},
+    empty:function(){return !sd.value&&!sm.value&&!sy.value;},
+    why:function(){var v=S.every(function(x){return x.value||x.disabled;});return COURSE.id==='es'?(v?'Revisa la fecha de nacimiento.':'Elige el día, el mes y el año.'):(v?'Confira a data de nascimento.':'Escolha o dia, o mês e o ano.');}};
 }
 function birthdayField(o){
   /* 2.0: three fields (day, month, year) + Save; o.bare = no emoji/label row (the Profile page already has a "Birthday" heading) */
@@ -680,29 +684,20 @@ function askBirthdate(done){
   ov.append(el('div',{class:'g-hdlg'},el('h2',{style:'margin:0 0 6px'},T.t[L]),el('p',{style:'margin:0 0 12px'},T.m[L]),pk.row,err,el('div',{style:'display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap'},cl,sv)));
   document.body.append(ov);pk.focus();
 }
-/* the student's town, when the record has none: asked at most 3 times, one week apart (English app). Nominatim (OpenStreetMap) finds the point of the town; the position of the phone is never kept */
+/* Nominatim (OpenStreetMap) finds the point of the town for Leo's question (js/leo-ask.js); the position of the phone is never kept */
 function cityFind(q){var u='https://nominatim.openstreetmap.org/'+(q.lat!=null?'reverse?format=jsonv2&zoom=10&lat='+q.lat.toFixed(2)+'&lon='+q.lon.toFixed(2):'search?format=jsonv2&limit=1&featureType=city&addressdetails=1&q='+encodeURIComponent(q.t))+'&accept-language=pt';
   return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){var h=Array.isArray(j)?j[0]:j,a=h&&h.address;if(!a)return null;var n=a.city||a.town||a.village||a.municipality||h.name;if(!n)return null;
     var uf=a.country_code==='br'&&/^BR-(..)$/.exec(a['ISO3166-2-lvl4']||'');return {name:n,place:[n,uf?uf[1]:'',a.country].filter(Boolean).join(', '),lat:+h.lat,lon:+h.lon,cc:(a.country_code||'').toUpperCase()};});}
-function askCityMaybe(){
-  if(COURSE.id==='es'||prof.is_admin||prof.ref_city||prof.city||/[?&]gm=1\b/.test(location.search)||document.querySelector('.bl-cel'))return false;
-  var k='bl-city-ask-'+user.id,s={n:0,at:0};try{if(sessionStorage.getItem('bl-cel'))return false;s=JSON.parse(localStorage.getItem(k))||s;}catch(e){}
-  if(s.n>=3||Date.now()-s.at<7*864e5)return false;s.n++;s.at=Date.now();try{localStorage.setItem(k,JSON.stringify(s));}catch(e){}
-  setTimeout(askCity,900);return true;}
-function askCity(){
-  if(document.querySelector('.g-hov,.bl-cel,#bl-duo'))return;var found=null,busy=false,ov=el('div',{class:'g-hov g-city',role:'dialog','aria-modal':'true','aria-labelledby':'g-ct','data-noi18n':'1'});
-  if(!document.getElementById('g-city-css')){var st=document.createElement('style');st.id='g-city-css';st.textContent='.g-city .bx{width:min(100%,370px);background:#fffaf0;color:#14203f;border-radius:22px;padding:20px 20px 18px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,.4);font-family:system-ui,sans-serif;margin-top:70px}.g-city .bx>img{height:118px;width:auto;margin:-92px auto 0;display:block}.g-city h2{font:700 1.45rem/1.2 Georgia,serif;margin:6px 0;color:#14203f}.g-city p{margin:0 0 14px;font-size:.95rem;line-height:1.45;color:#4b5b7c}.g-city input{width:100%;min-height:50px;border:2px solid #c9a13b;border-radius:14px;background:#fff;color:#14203f;font:600 1rem system-ui;padding:0 14px}.g-city button{width:100%;min-height:48px;border-radius:99px;font:700 .98rem system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;border:2px solid #14203f;background:transparent;color:#14203f}.g-city button.pr{background:#14203f;color:#fff}.g-city button.no{border:0;min-height:44px;margin-top:4px;color:#4b5b7c}.g-city small{display:block;font-size:.8rem;line-height:1.4;color:#5a6b8c;margin:7px 4px 4px}.g-city .er{min-height:0;color:#9c2a22;font-weight:700;margin:8px 0 0}.g-city button[disabled]{opacity:.6}';document.head.append(st);}
-  var inp=el('input',{type:'text',autocomplete:'address-level2',placeholder:'Cidade e país','aria-labelledby':'g-ct',maxlength:'90'}),er=el('p',{class:'er','aria-live':'polite'}),loc=el('button',{type:'button'}),sv=el('button',{type:'button',class:'pr'},'Salvar'),no=el('button',{type:'button',class:'no',onclick:function(){ov.remove();}},'Agora não');
-  loc.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';loc.append(el('span',{},'Usar minha localização'));
-  function wait(x){busy=x;loc.disabled=sv.disabled=x;}
-  inp.addEventListener('input',function(){found=null;er.textContent='';});inp.addEventListener('keydown',function(e){if(e.key==='Enter')sv.click();});
-  loc.addEventListener('click',function(){if(busy)return;er.textContent='';if(!navigator.geolocation){er.textContent='Este aparelho não informa a localização. Escreva a sua cidade.';return;}wait(true);
-    navigator.geolocation.getCurrentPosition(function(p){cityFind({lat:p.coords.latitude,lon:p.coords.longitude}).then(function(r){if(!r)throw 0;return cityFind({t:r.place}).then(function(c){return c||r;});}).then(function(c){wait(false);found=c;inp.value=c.place;},function(){wait(false);er.textContent='Não encontrei a sua cidade. Escreva o nome dela.';});},
-      function(){wait(false);er.textContent='Sem a permissão, escreva o nome da sua cidade.';},{maximumAge:36e5,timeout:12000});});
-  function save(c){return sb.rpc('set_my_city',{p_name:c.name,p_place:c.place,p_lat:c.lat,p_lon:c.lon,p_cc:c.cc}).then(function(r){if(r.error)throw r.error;prof.ref_city=c.place;prof.city_name=c.name;prof.city_lat=c.lat;prof.city_lon=c.lon;if(c.cc)prof.country=c.cc;sunSave();ov.remove();});}
-  sv.addEventListener('click',function(){if(busy)return;var t=inp.value.trim();er.textContent='';if(t.length<2){er.textContent='Escreva a sua cidade.';inp.focus();return;}wait(true);
-    (found?Promise.resolve(found):cityFind({t:t}).then(function(c){if(c){found=c;if(plainT(c.name)!==plainT(t.split(',')[0])||t.indexOf(',')<0){wait(false);inp.value=c.place;er.textContent='É esta a sua cidade? Confira e toque em Salvar.';throw 'ok';}}return c;})).then(function(c){if(!c){wait(false);er.textContent='Não encontrei essa cidade. Confira o nome e escreva também o país.';return;}return save(c);}).catch(function(e){if(e==='ok')return;wait(false);er.textContent='Não consegui salvar agora. Tente de novo.';});});
-  ov.append(el('div',{class:'bx'},el('img',{src:(window.BL_BASE||'')+'img/leo/c-front.webp',alt:''}),el('h2',{id:'g-ct'},'Em que cidade você mora?'),el('p',{},'Assim, o Leo marca a sua cidade no globo do Modo Jogo.'),inp,loc,el('small',{},'O celular pede sua permissão. Só o nome da cidade é guardado. Busca: © OpenStreetMap.'),er,sv,no));document.body.append(ov);}
+/* Leo's question of the week, right after the app opens (js/leo-ask.js); not on the way back from an activity */
+function askLeo(){
+  var force=/[?&]meet=1\b/.test(location.search);if(force)try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(COURSE.id==='es'||prof.is_admin||birthdayToday()||document.querySelector('.bl-cel'))return;try{if(sessionStorage.getItem('bl-cel')||localStorage.getItem('bl-inv-stg'))return;}catch(e){}   /* bl-inv-stg: the invitation ticket comes first (js/convite.js) */
+  var s=document.createElement('script');s.src=(window.BL_BASE||'')+'js/leo-ask.js?v='+(window.BL_VERSION||'');
+  s.onload=function(){LeoAsk.start({sb:sb,uid:user.id,force:force,saved:function(k,v){
+    if(k==='nascimento')prof.birthdate=prof.birthday=v;
+    if(k==='foto')setAvatar(v);
+    if(k==='cidade'){prof.ref_city=prof.city=v.place;prof.city_name=v.name;prof.city_lat=v.lat;prof.city_lon=v.lon;if(v.cc)prof.country=v.cc;sunSave();}}});};
+  document.head.append(s);}
 function plainT(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function sunSave(){try{if(prof&&prof.city_lat!=null)localStorage.setItem('bl-sun',(+prof.city_lat).toFixed(2)+','+(+prof.city_lon).toFixed(2));else localStorage.removeItem('bl-sun');}catch(e){}themeTick();}
 function randomAvatar(cb){
@@ -722,9 +717,9 @@ function profilePrompts(){
     try{sb.rpc('set_my_birthdate',{p_date:pend}).then(function(r){if(!r.error){prof.birthdate=pend;try{localStorage.removeItem('bl-pending-bd');}catch(e){}}},function(){});}catch(e){}
     return;
   }
+  if(COURSE.id!=='es'){askLeo();return;}   /* birth date, city, photo and the rest: one question a week */
   if(!prof.birthdate){askBirthdate(function(){});return;}
   if(fresh||birthdayToday())return;
-  if(askCityMaybe())return;
   /* still on the random picture after a few visits: open the picture chooser (3rd visit, then once more after 7 visits, then never) */
   var rv=null;try{rv=localStorage.getItem('bl-pic-rand-'+user.id);}catch(e){}
   if(!rv||prof.avatar!==rv)return;
@@ -1497,7 +1492,7 @@ function start(opts,cb){
 function skel(box,n,h){if(!box)return;box.setAttribute('aria-busy','true');for(var i=0;i<(n||3);i++){var d=document.createElement('span');d.className='bl-sk';d.style.height=(h||52)+'px';d.style.marginBottom='10px';box.append(d);}}
 function unskel(box){if(!box)return;box.removeAttribute('aria-busy');Array.prototype.slice.call(box.querySelectorAll(':scope>.bl-sk')).forEach(function(n){n.remove();});}
 var _ONCE={};function once(k,fn,ttl){var n=Date.now(),e=_ONCE[k];if(e&&n-e.t<(ttl||15000))return e.p;var p=Promise.resolve().then(fn);_ONCE[k]={t:n,p:p};return p;}
-window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,bdOk:bdOk,birthdayToday:birthdayToday,birthdayDue:birthdayDue,birthdayDone:birthdayDone,birthdayGift:function(cb){birthdayParty(cb);},birthdayTune:birthdayTune,nightAt:nightNow,askCity:askCity,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
+window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,bdOk:bdOk,bdPick:bdPick,BD_NOYEAR:BD_NOYEAR,cityFind:cityFind,plain:plainT,birthdayToday:birthdayToday,birthdayDue:birthdayDue,birthdayDone:birthdayDone,birthdayGift:function(cb){birthdayParty(cb);},birthdayTune:birthdayTune,nightAt:nightNow,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
   get profile(){return prof;},bizUpto:function(){return bizUpto();},mainUpto:function(){return mainUpto();},get user(){return user;},sb:null};
 })();
 

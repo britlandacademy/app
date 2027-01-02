@@ -8,7 +8,7 @@ function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function put(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function dm(s){return s.slice(8,10)+'/'+s.slice(5,7);}
 function rows(q){return Promise.resolve(q).then(function(r){return (r&&!r.error&&r.data)||[];},function(){return [];});}
-var BTN={meet:['Let’s go!','Vamos!','¡Vamos!'],warm:['Warm up','Aquecer','Calentar'],pay:['View','Ver','Ver'],make:['Book','Marcar','Reservar'],go:['Practise','Praticar','Practicar']};
+var BTN={warm:['Warm up','Aquecer','Calentar'],pay:['View','Ver','Ver'],make:['Book','Marcar','Reservar'],go:['Practise','Praticar','Practicar']};
 function btn(k){var l=(W.I18N&&W.I18N.lang)||get('callan-lang-ui')||'en';return BTN[k][l==='pt'?1:l==='es'?2:0];}
 /* subjects in order of importance; the first one that applies wins */
 function lesson(sb,uid,now){var end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+2);
@@ -29,11 +29,7 @@ function practice(sb,uid,now){
   return rows(sb.from('activity').select('day').eq('user_id',uid).order('day',{ascending:false}).limit(1)).then(function(r){
     if(!r.length)return null;var n=Math.round((new Date(key(now)+'T12:00:00')-new Date(r[0].day+'T12:00:00'))/86400000);
     return n>=3?{text:'Faz <b>'+n+' dias</b> que você não pratica. Vamos fazer um exercício rápido?',btn:'go',url:'exercises.html'}:null;});}
-/* Leo wants to meet the student: asks for what is missing in the record (js/leo-meet.js); first time, then once a week */
-function meet(sb,uid,now){return new Promise(function(y){
-  function go(){W.LeoMeet.due(sb,uid,now).then(function(m){if(!m)return y(null);y({text:m.text,btn:'meet',stay:1,run:function(){W.LeoMeet.open({sb:sb,uid:uid,profile:m.profile,missing:m.missing,n:m.n});}});},function(){y(null);});}
-  if(W.LeoMeet)return go();var s=D.createElement('script');s.src=(W.BL_BASE||'')+'js/leo-meet.js?v='+(W.BL_VERSION||'1');s.onload=go;s.onerror=function(){y(null);};D.head.appendChild(s);});}
-function pick(sb,uid,now){return [meet,lesson,payment,makeup,practice].reduce(function(p,f){return p.then(function(m){return m||f(sb,uid,now);});},Promise.resolve(null));}
+function pick(sb,uid,now){return [lesson,payment,makeup,practice].reduce(function(p,f){return p.then(function(m){return m||f(sb,uid,now);});},Promise.resolve(null));}
 function shown(sel){return Array.prototype.some.call(D.querySelectorAll(sel),function(e){if(!e.getClientRects().length)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.opacity!=='0';});}
 function busy(){return D.hidden||shown('#bl-pn,.dz-pop,[role="dialog"],.lf-wrap:not(.hidden),.lf-bub:not(.closed)');}
 function css(){if(D.getElementById('leo-nudge-css'))return;var s=D.createElement('style');s.id='leo-nudge-css';
@@ -62,8 +58,6 @@ W.LeoNudge={
         if(busy()){if(++tries<6)setTimeout(run,6000);return;}
         pick(o.sb,u.id,new Date()).then(function(m){if(!m||!ok()||busy())return;put(mine,key(new Date()));show(m,o);});
       }
-      /* test account: the record's button opens the conversation straight away */
-      if(/[?&]meet=1/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(function(){meet(o.sb,u.id,new Date()).then(function(m){if(m)m.run();});},1200);return;}
       setTimeout(run,o.delay!=null?o.delay:4000);
     },function(){});
   },

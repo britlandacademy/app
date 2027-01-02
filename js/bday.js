@@ -1,13 +1,13 @@
 /* Britland Game Mode: the birthday party. Leo turns the plane round after an activity, lands in the student's own town, and the party is there. Loaded by metro.js only on the day (or up to 3 days late).
    BLBday.run({name,city,cc,lat,lon,late,gift(cb)},done). The scene follows the real hour in that town.
-   Drawings (Gemini, from real photos): ART[town]=[file, credit of the photo when the licence asks for it (the others are public domain or CC0: Ridiculopathy, Mircezar, Claitonmedina)]: img/bday/<file>-d.webp by day and -n.webp by night. The other towns get the general scene with the name and the flag. */
+   Drawings (Gemini, from real photos): ART[town]=[file, credit of the photo when the licence asks for it (the others are public domain or CC0: Ridiculopathy, Mircezar, Claitonmedina, Plane777)]: img/bday/<file>-d.webp by day and -n.webp by night. The other towns get the general scene with the name and the flag. */
 (function(){
 'use strict';
 var W=window,D=document;
 function B(){return W.BL_BASE||'';}
-var ART={waterford:['waterford','David Stanley (CC BY 2.0)'],franca:['franca','Mayara Bizinoto (CC BY-SA 4.0)'],jundiai:['jundiai'],uberlandia:['uberlandia'],faro:['faro','Hugo Ferreira (CC BY-SA 4.0)'],'novo hamburgo':['novohamburgo']};
+var ART={waterford:['waterford','David Stanley (CC BY 2.0)'],franca:['franca','Mayara Bizinoto (CC BY-SA 4.0)'],jundiai:['jundiai'],uberlandia:['uberlandia'],'los angeles':['losangeles'],faro:['faro','Hugo Ferreira (CC BY-SA 4.0)'],'novo hamburgo':['novohamburgo']};
 /* what Leo holds, and what the town is known for */
-var TOWN={franca:['ball','Franca, a capital do basquete, hoje está em festa!'],jundiai:['grapes','Jundiaí, a Terra da Uva, hoje está em festa!'],waterford:['glass','Waterford, a cidade do cristal, hoje está em festa!'],'novo hamburgo':['shoe','Novo Hamburgo, a cidade do calçado, hoje está em festa!'],uberlandia:['bread','Uberlândia hoje está em festa, com pão de queijo!'],faro:['orange','Faro, no Algarve das laranjas, hoje está em festa!']};
+var TOWN={franca:['ball','Franca, a capital do basquete, hoje está em festa!'],jundiai:['grapes','Jundiaí, a Terra da Uva, hoje está em festa!'],waterford:['glass','Waterford, a cidade do cristal, hoje está em festa!'],'novo hamburgo':['shoe','Novo Hamburgo, a cidade do calçado, hoje está em festa!'],uberlandia:['bread','Uberlândia hoje está em festa, com pão de queijo!'],'los angeles':['clap','Los Angeles, a cidade do cinema, hoje está em festa!'],faro:['orange','Faro, no Algarve das laranjas, hoje está em festa!']};
 function plain(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function calm(){return (W.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)||D.documentElement.classList.contains('fx-off');}
 function weak(){return D.documentElement.classList.contains('gx-lite')||!!(W.BLLow&&W.BLLow());}

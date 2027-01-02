@@ -170,13 +170,15 @@ function paintData(){
    '<div><span class="fz-lbl">'+esc(t('streak'))+'</span><b>'+(sk==null?'—':sk+' '+(sk===1?t('day'):t('days')))+'</b>'+(sk?'<small>'+esc(t('keep'))+'</small>':'')+'</div>'+
    '<div><span class="fz-lbl">'+esc(t('since'))+'</span><b>'+esc(since)+'</b></div></div>'+
    '<div class="fz-sec"><h3>'+esc(t('contact'))+'</h3>'+
-    fld('phone',me.phone||'',t('wa'),'+00 00 0000-0000','tel')+fld('city',me.city||'',t('city'),t('city'))+fld('instagram',me.instagram||'',t('ig'),'@')+fld('linkedin',me.linkedin||'',t('li'),'linkedin.com/in/…')+
+    fld('phone',me.phone||'',t('wa'),'+00 00 0000-0000','tel')+fld('city',me.city||me.ref_city||'',t('city'),t('city'))+fld('instagram',me.instagram||'',t('ig'),'@')+fld('linkedin',me.linkedin||'',t('li'),'linkedin.com/in/…')+
     fld('birthday',me.birthday?String(me.birthday).slice(0,10):'',t('bd'),'',S.edit?'date':'text')+'</div>'+
    '<div class="fz-sec"><h3>'+esc(t('goalSec'))+'</h3>'+fld('goal_text',me.goal_text||'',t('goal'),t('goalPh'))+fld('pref_times',me.pref_times||'',t('times'),t('timesPh'))+'</div>'+
    '<div class="fz-edit">'+(S.edit?'<button type="button" class="fz-mini" data-act="cancel">'+esc(t('cancel'))+'</button><button type="button" class="fz-mini gold" data-act="save">'+esc(t('save'))+'</button>':'<button type="button" class="fz-mini" data-act="edit">'+esc(t('edit'))+'</button>')+'</div>'+
    '<p class="fz-msg" id="fz-msg" role="status" aria-live="polite"></p>';
-  if(!S.edit&&me.birthday){h=h.replace('value="'+esc(String(me.birthday).slice(0,10))+'"','value="'+esc(dt(me.birthday))+'"');}
-  box.innerHTML=h;
+  var nb=+String(me.birthday||'').slice(0,4)===1920;   /* the year was not given (Gate.BD_NOYEAR) */
+  if(!S.edit&&me.birthday){h=h.replace('value="'+esc(String(me.birthday).slice(0,10))+'"','value="'+esc(nb?new Date(String(me.birthday).slice(0,10)+'T12:00:00').toLocaleDateString(loc(),{day:'2-digit',month:'long'}):dt(me.birthday))+'"');}
+  box.innerHTML=h;S.bd=null;var bi=$('fz-f-birthday');
+  if(S.edit&&bi&&window.Gate&&Gate.bdPick){S.bd=Gate.bdPick(String(me.birthday||'').slice(0,10));bi.replaceWith(S.bd.row);}
 }
 function ck(group,val,label,on,radio){return '<button type="button" role="'+(radio?'radio':'checkbox')+'" aria-checked="'+(!!on)+'" data-g="'+group+'" data-v="'+val+'"><span class="box">'+(on?IC.tick:'')+'</span>'+esc(label)+'</button>';}
 /* same subscription feed as the calendar card shown after booking (js/agenda.js) */
@@ -280,6 +282,8 @@ function setOpt(g,v){
 }
 function save(btn){
   var box=$('fz-data'),me=S.me,v={};box.querySelectorAll('[data-k]').forEach(function(i){v[i.getAttribute('data-k')]=i.value.trim();});
+  if(S.bd)v.birthday=S.bd.get();
+  if(S.bd&&!v.birthday&&!S.bd.empty()){var mp=$('fz-msg');if(mp){mp.className='fz-msg';mp.textContent=S.bd.why();}S.bd.focus();return;}
   var bd=v.birthday&&/^\d{4}-\d{2}-\d{2}$/.test(v.birthday)?v.birthday:null;
   if(bd&&bd!==String(me.birthday||'').slice(0,10)&&window.Gate&&Gate.bdOk&&!Gate.bdOk(bd)){var mb=$('fz-msg'),ib=$('fz-f-birthday');if(mb){mb.className='fz-msg';mb.textContent=ES?'Revisa la fecha de nacimiento.':'Confira a data de nascimento.';}if(ib)ib.focus();return;}
   btn.disabled=true;

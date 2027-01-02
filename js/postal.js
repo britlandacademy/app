@@ -90,7 +90,7 @@ function words(q){if(!q.bd)return C[q.id][2];var c=q.base==='Happy birthday'?'':
   return q.act.leg.stage<5?'Happy birthday! Today, Leo and Mr. Crumbs are '+(c?'in '+c+' ':'')+'with you. There is a cake, and there is a present. Who is eating the cake? Mr. Crumbs is eating it!'
     :'Happy birthday! Leo turned his plane round and flew '+(c?'all the way to '+c+' ':'')+'just to see you. Mr. Crumbs says that he only came for the cake, but don’t believe him. Thank you for learning with us. I hope that the year ahead brings you health, happiness and many good conversations in English.';}
 /* towns with a drawing of their own (same files as js/bday.js) */
-var TOWNS={waterford:'waterford',franca:'franca',jundiai:'jundiai',uberlandia:'uberlandia',faro:'faro','novo hamburgo':'novohamburgo'};
+var TOWNS={waterford:'waterford',franca:'franca',jundiai:'jundiai',uberlandia:'uberlandia','los angeles':'losangeles',faro:'faro','novo hamburgo':'novohamburgo'};
 var TCRED={waterford:'David Stanley (CC BY 2.0)',franca:'Mayara Bizinoto (CC BY-SA 4.0)',faro:'Hugo Ferreira (CC BY-SA 4.0)'};
 function bdFront(q){var tw=TOWNS[q.base.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()],ti=q.base,fs=ti.length>15?25:ti.length>12?30:ti.length>9?38:ti.length>7?46:54,s='',c=['#ff5d73','#ffd54a','#46c37b','#4aa8ff','#b36bff'],i,u='bf'+(front.k=(front.k||0)+1);
   for(i=-5;i<12;i++)s+='<path d="M170 330L'+(i*56)+' -60L'+(i*56+28)+' -60z" fill="#fff" opacity=".2"/>';for(i=0;i<11;i++)s+='<path d="M'+(13+i*29)+' '+(14+Math.round(Math.sin(i/10*3.14)*13))+'h22l-11 22z" fill="'+c[i%5]+'"/>';

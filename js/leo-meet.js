@@ -1,7 +1,5 @@
-/* Britland Academy: "Leo meets the student". Leo asks, one question per screen, only for what is missing in the student record
-   (name, city, goal, WhatsApp, make-up times, classmates, social media, photo), saves each answer at once (rpc set_my_intro) and
-   then opens the real record (account.html#leo) and shows its back. Leo's sentences are always in Portuguese; buttons and fields
-   follow the chosen language. The face check runs on the device (js/vendor/face-api.js, MIT, loaded only at the photo step). */
+/* Britland Academy: Leo shows the student the front and the back of the record (account.html#leo). His sentences are always in Portuguese;
+   the button follows the chosen language. The questions about missing data are in js/leo-ask.js. */
 (function(){
 'use strict';
 var W=window,D=document,R=D.documentElement,B=W.BL_BASE||'',V='?v='+(W.BL_VERSION||'1'),IMG=B+'img/leo/';
@@ -56,87 +54,6 @@ function say(b,txt,wait){var p=txt.split('|');b.innerHTML=esc(p[0])+(p[1]?'<smal
  b.setAttribute('aria-label',txt.replace('|',' '));sp.forEach(function(s,i){later(function(){s.style.opacity=1;},(wait||250)+i*70);});}
 function first(n){return String(n||'').trim().split(/\s+/)[0]||'';}
 
-/* ---------- what is missing ---------- */
-var COLS='name,city,phone,goal_text,pref_times,instagram,linkedin,makeup_peer,avatar,leo_meet,is_admin,status';
-function missing(p){var m=[],lm=p.leo_meet||{};
- if(!/\S\s+\S/.test(String(p.name||'').trim()))m.push('nome');
- if(!p.city)m.push('cidade');if(!p.goal_text)m.push('objetivo');if(!p.phone)m.push('whats');if(!p.pref_times)m.push('horas');
- if(p.makeup_peer===null||p.makeup_peer===undefined)m.push('colega');if(!p.instagram&&!p.linkedin&&!lm.nosocial)m.push('redes');
- if(String(p.avatar||'').indexOf('photo:')!==0)m.push('foto');return m;}
-/* resolves with {profile, missing, text} when the strip must show today (first time, then once a week), or null */
-function due(sb,uid,now){return sb.from('profiles').select(COLS).eq('id',uid).maybeSingle().then(function(r){
- var p=r&&!r.error&&r.data;if(!p||p.is_admin||p.status!=='approved')return null;var m=missing(p),lm=p.leo_meet||{};if(!m.length)return null;
- if(lm.last&&now-new Date(lm.last)<6.5*864e5)return null;
- return {profile:p,missing:m,n:lm.n||0,text:!lm.last?'Você já me conhece, mas eu ainda não conheço você. Vamos nos apresentar?':back(m,lm.n||1)};},function(){return null;});}
-function back(m,n){return m.length===1&&m[0]==='foto'?'Só falta a sua foto! Posso ver quem está aí?':n%2?'Nossa apresentação ficou pela metade. Vamos continuar?':'Ainda faltam algumas coisas para eu te conhecer. Vamos lá?';}
-
-/* ---------- face check, on the device ---------- */
-var net=0;
-function js(u){return new Promise(function(y,n){var e=D.createElement('script');e.src=u;e.onload=y;e.onerror=n;D.head.appendChild(e);});}
-function load(){return net||(net=js(B+'js/vendor/face-api.js'+V).then(function(){return js(B+'js/vendor/face-model.js'+V);}).then(function(){return faceapi.tf.ready();}).then(function(){
- var b=Uint8Array.from(atob(FACE_MODEL.b),function(c){return c.charCodeAt(0);});faceapi.nets.tinyFaceDetector.loadFromWeightMap(faceapi.tf.io.decodeWeights(b.buffer,FACE_MODEL.w));}).catch(function(e){net=0;throw e;}));}
-function faces(url){return load().then(function(){var im=new Image();im.src=url;return im.decode().then(function(){
- function pass(pad){var k=640/pad/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,c=D.createElement('canvas');c.width=w*pad;c.height=h*pad;var x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,c.width,c.height);x.drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h);
-  return faceapi.detectAllFaces(c,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).then(function(d){return d.map(function(q){return q.box.height/h;}).sort(function(a,b){return b-a;});});}
- return pass(1).then(function(d){return d.length?d:pass(1.6);});});});}
-
-/* ---------- the conversation ---------- */
-function open(o){
- /* o: {sb, uid, profile, missing, n, again} */
- css();var sb=o.sb,me=o.profile,left=o.missing.slice(),tries=0,ES=!!o.es,lng=ES?'espanhol':'inglês',prev=D.activeElement,busy=false;
- var ov=D.createElement('div');ov.className='lm'+(still()?' lm-q':'');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Leo');ov.setAttribute('data-noi18n','1');
- ov.innerHTML='<div class="lm-p"><button type="button" class="lm-x" aria-label="'+t(['Close','Fechar','Cerrar'])+'">'+IC.x+'</button><div class="lm-b" aria-live="polite"></div><div class="lm-a"><div class="lm-l"></div></div><div class="lm-c"></div></div>';
- D.body.appendChild(ov);R.classList.add('lm-on');var of=D.body.style.overflow;D.body.style.overflow='hidden';
- var $=function(q){return ov.querySelector(q);},box=$('.lm-l'),bal=$('.lm-b'),ctl=$('.lm-c');
- function rpc(p){return sb.rpc('set_my_intro',{p:p}).then(function(r){if(r.error)throw r.error;});}
- rpc({seen:1}).catch(function(){});
- function close(){clear();D.removeEventListener('keydown',key,true);R.classList.remove('lm-on');D.body.style.overflow=of;if(ov.parentNode)ov.parentNode.removeChild(ov);try{prev&&prev.focus();}catch(e){}}
- function bye(){if($('.lm-x').disabled)return;$('.lm-x').disabled=true;show('Tudo bem, eu guardo o que você já me contou. Até logo!','sai',function(){});setTimeout(close,still()?1600:2600);}
- function key(e){if(D.querySelector('.pc-ov'))return;if(e.key==='Escape'){e.stopPropagation();bye();return;}
-  if(e.key!=='Tab')return;var f=[].filter.call(ov.querySelectorAll('button,input'),function(x){return !x.disabled&&x.offsetParent;});if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&D.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&D.activeElement===z){e.preventDefault();a.focus();}}
- D.addEventListener('keydown',key,true);$('.lm-x').onclick=bye;
- function show(txt,mv,ui){clear();busy=false;ctl.innerHTML='';bal.textContent='';var p=txt.split('|');bal.innerHTML=esc(p[0])+(p[1]?'<small>'+esc(p[1])+'</small>':'');ui(ctl);K=Math.max(.6,Math.min(1.85,($('.lm-a').clientHeight-30)/142));play(box,mv);say(bal,txt,mv==='chega'?1100:250);}
- function btn(c,label,f,cls,ic){var b=D.createElement('button');b.type='button';b.className=cls||'lm-g';b.innerHTML=(ic||'')+'<span>'+esc(label)+'</span>';b.onclick=f;c.appendChild(b);return b;}
- function inp(c,ph,type,ac){var i=D.createElement('input');i.className='lm-i';i.type=type||'text';i.placeholder=ph;i.setAttribute('aria-label',ph);i.maxLength=80;i.autocomplete=ac||'off';i.addEventListener('keydown',function(e){if(e.key==='Enter'){var g=c.querySelector('.lm-g');if(g&&!g.disabled)g.click();}});c.appendChild(i);return i;}
- function note(c,x){var p=D.createElement('p');p.className='lm-m';p.textContent=x;c.appendChild(p);}
- var CONT=['Continue','Continuar','Continuar'],TELL=['Tell Leo','Contar para o Leo','Contárselo a Leo'];
- function react(txt,mv){show(txt,mv||'pula',function(c){btn(c,t(CONT),next).focus({preventScroll:true});});}
- function next(){if(!left.length)return finish();Q[left[0]]();}
- /* saves, then Leo reacts; if it fails the question stays and he says so */
- function save(p,txt,mv){if(busy)return;busy=true;[].forEach.call(ctl.querySelectorAll('button'),function(b){b.disabled=true;});
-  rpc(p).then(function(){var k=left.shift();if(k==='nome')me.name=p.name;react(txt,mv);},function(){var q=left[0];show('Não consegui salvar. Confere a sua conexão e tenta de novo.','duvida',function(c){btn(c,t(['Try again','Tentar de novo','Intentar de nuevo']),function(){Q[q]();});});});}
- function need(i,g){g.disabled=true;i.addEventListener('input',function(){g.disabled=i.value.trim().length<2;});}
- var GOALS=[[['Work','Trabalho','Trabajo'],'Adoro gente com planos!|Quero saber da promoção em primeira mão.','festeja'],[['Travel','Viagens','Viajes'],'Já pode separar um lugar na mala para mim!','festeja'],[['Living abroad','Morar fora','Vivir fuera'],'Que coragem! Vou torcer por você em cada aula.','pula'],[['Studies','Estudos','Estudios'],'Então somos dois: eu não largo o meu livro!','le'],[['Personal goal','Realização pessoal','Meta personal'],'Esse é o meu motivo preferido: fazer por você.','pula']];
- var Q={
- nome:function(){show((first(me.name)||'Esse')+' é como os amigos te chamam, certo?|E o seu nome completo, qual é? É ele que vai no certificado.','acena',function(c){var i=inp(c,t(['Full name','Nome completo','Nombre completo']),'text','name'),g=btn(c,t(TELL),function(){save({name:i.value.trim()},'Que nome bonito! Vou caprichar na hora de escrever.');});g.disabled=true;i.addEventListener('input',function(){g.disabled=!/\S{2,}\s+\S{2,}/.test(i.value.trim());});});},
- cidade:function(){show('E você, mora em que cidade?|Eu moro aqui no app, com vista para as lições.','acena',function(c){var i=inp(c,t(['City and country','Cidade e país','Ciudad y país'])),g=btn(c,t(TELL),function(){var v=i.value.trim();save({city:v},/bra[sz]il/i.test(v)?'Brasil! Aí tem calor até para leão.':'Que lugar! Já quero um cartão-postal daí.');});need(i,g);});},
- objetivo:function(){show('Por que você decidiu aprender '+lng+'?|Todo mundo tem um motivo. Quero saber o seu.','le',function(c){var h=D.createElement('div');h.className='lm-h';c.appendChild(h);GOALS.forEach(function(x){btn(h,t(x[0]),function(){save({goal:x[0][1]},x[1],x[2]);},' ');});
-  btn(h,t(['Another reason','Outro motivo','Otro motivo']),function(){show('Fiquei curioso! Me conta com as suas palavras.','pensa',function(c2){var i=inp(c2,t(['Your reason','Seu motivo','Tu motivo'])),g=btn(c2,t(TELL),function(){save({goal:i.value.trim()},'Gostei! Vou me lembrar disso.');});need(i,g);});},' ');});},
- whats:function(){ask('Qual é o seu WhatsApp?|Amigo que é amigo troca número.','acena');function ask(x,mv){show(x,mv,function(c){var i=inp(c,'+351 912 000 000','tel','tel'),g=btn(c,t(['Share my number','Passar meu número','Dar mi número']),function(){var n=i.value.replace(/\D/g,'').length;if(n<10||n>15)return ask('Esse número não fechou. Confere para mim?|Não esqueça o código do país.','duvida');save({phone:i.value.trim()},'Anotado! E prometo: nada de áudio de cinco minutos.');});need(i,g);note(c,'A escola usa para falar das suas aulas.');});}},
- horas:function(){show('Se uma aula precisar ser reposta, quando é melhor para você?|Leão também tem hora para tudo.','pensa',function(c){var dy=[['Mon','Seg','Lun'],['Tue','Ter','Mar'],['Wed','Qua','Mié'],['Thu','Qui','Jue'],['Fri','Sex','Vie'],['Sat','Sáb','Sáb']],pr=[['Morning','Manhã','Mañana'],['Afternoon','Tarde','Tarde'],['Evening','Noite','Noche']],s=[[],[]],g;
-  [dy,pr].forEach(function(L,k){var h=D.createElement('div');h.className='lm-h'+(k?'':' d');c.appendChild(h);L.forEach(function(x,n){var b=btn(h,t(x),function(){var a=s[k].indexOf(n);if(a<0)s[k].push(n);else s[k].splice(a,1);b.setAttribute('aria-pressed',String(a<0));g.disabled=!s[0].length||!s[1].length;},' ');b.setAttribute('aria-pressed','false');});});
-  g=btn(c,t(['Agree with Leo','Combinar com o Leo','Acordar con Leo']),function(){function j(L,a){return a.sort().map(function(n){return L[n][1];}).join(', ');}save({times:j(dy,s[0])+' · '+j(pr,s[1]).toLowerCase()},'Combinado! Vou guardar esses horários.');});g.disabled=true;});},
- colega:function(){show('Topa repor a aula junto com um colega?|Só se houver alguém do seu nível com aula nesse horário.','acena',function(c){btn(c,t(['Sure!','Topo, claro!','¡Claro!']),function(){save({peer:true},'Boa! Leão também gosta de andar em bando.','festeja');});btn(c,t(['I prefer no classmate','Prefiro sem colega','Prefiero sin compañero']),function(){save({peer:false},'Sem problema! Vou procurar um horário só seu.');},'lm-o');});},
- redes:function(){show('E fora daqui, onde a Britland Academy encontra você?','espanta',function(c){var i=inp(c,'Instagram'),l=inp(c,'LinkedIn'),g=btn(c,t(TELL),function(){var p={};if(i.value.trim())p.instagram=i.value.trim();if(l.value.trim())p.linkedin=l.value.trim();save(p,'Boa! A gente se vê por lá.','festeja');});g.disabled=true;[i,l].forEach(function(x){x.addEventListener('input',function(){g.disabled=(i.value+l.value).trim().length<2;});});btn(c,t(['I don’t use them','Não uso','No uso']),function(){save({nosocial:1},'Sem problema. Sobra mais tempo para o '+lng+'!');},'lm-o');});},
- foto:function(x,mv){load().catch(function(){});show(x||(me.avatar?'Deixa eu ver o seu rosto?|Seu desenho é ótimo, mas quem estuda aqui é você.':'Eu ainda não vi o seu rosto!|Minha juba você já conhece de cor. Agora é a sua vez.'),mv||(me.avatar?'pensa':'espanta'),function(c){
-  var f=[1,0].map(function(cam){var i=D.createElement('input');i.type='file';i.accept='image/*';i.hidden=true;if(cam)i.setAttribute('capture','user');i.onchange=function(){if(i.files[0])crop(i.files[0]);};i.addEventListener('cancel',later0);c.appendChild(i);return i;});
-  btn(c,t(['Take a photo','Tirar uma foto','Hacer una foto']),function(){f[0].click();},'lm-g',IC.cam);btn(c,t(['Choose from gallery','Escolher da galeria','Elegir de la galería']),function(){f[1].click();},'lm-o',IC.gal);note(c,'A foto vai para a sua ficha e para o ranking da turma.');});}};
- function later0(){Q.foto('Sem pressa. Respira, ajeita a juba e tenta de novo.','calma');}
- function crop(file){(W.Profile&&Profile.square?Promise.resolve():js(B+'js/profile.js'+V)).then(function(){return Profile.square(file);}).then(check,function(e){if(e&&e.message==='cancel')later0();else Q.foto('Não consegui abrir essa foto. Escolhe outra?','duvida');});}
- function check(blob){var url=URL.createObjectURL(blob),t0=Date.now(),bad=0;
-  show('Deixa eu ver quem está aí...','pensa1',function(c){c.innerHTML='<img class="lm-v" alt="" src="'+url+'">';});
-  faces(url).catch(function(){bad=1;return [];}).then(function(d){setTimeout(function(){if(!ov.parentNode)return;
-   if(bad||(d.length&&d[0]>=.16&&!(d[1]>d[0]*.55)))return send(blob,false);
-   if(++tries>=3)return send(blob,true);
-   Q.foto(!d.length?'Procurei, procurei e não achei o seu rosto!|Tenta de frente e com bastante luz.':d[0]<.16?'Achei você, mas lá longe! Chega mais perto?':'Opa, tem mais gente aí! Nesta foto eu quero só você.',d.length?'espanta':'duvida');},Math.max(0,1400-(Date.now()-t0)));});}
- function send(blob,doubt){var nm=(W.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2)).toLowerCase()+'.jpg';
-  sb.storage.from('avatars').upload(o.uid+'/'+nm,blob,{contentType:'image/jpeg',upsert:false}).then(function(r){if(r.error)throw r.error;return sb.rpc('set_my_prefs',{p_avatar:'photo:'+nm,p_theme:null,p_lang:null});}).then(function(r){if(r.error)throw r.error;if(doubt)return rpc({check_photo:1}).catch(function(){});}).then(function(){me.avatar='photo:'+nm;left.shift();
-   if(doubt)react('Não enxerguei direito, mas confio em você.|O professor dá uma olhada na foto depois.');else react('Olha só quem apareceu! O ranking da turma ficou mais bonito.','festeja');},function(){Q.foto('Não consegui salvar a foto. Confere a sua conexão e tenta de novo.','duvida');});}
- function finish(){rpc({done:1}).catch(function(){}).then(function(){close();location.href='account.html#leo';});}
- if(o.n)show(back(left,o.n),'acorda',function(c){btn(c,t(CONT),next);});
- else show('Oi, '+(first(me.name)||'tudo bem')+'! Eu sou o Leo, o mascote da Britland Academy.|A gente se vê no app, mas nunca se apresentou direito.','chega',function(c){btn(c,t(['Nice to meet you, Leo!','Prazer, Leo!','¡Encantado, Leo!']),next);});
-}
-
 /* ---------- the real record: Leo shows the front and the back (account.html#leo) ---------- */
 function tour(o){
  /* o: {name, fresh, ficha:{show,tab}} */
@@ -152,5 +69,5 @@ function tour(o){
  function stamp(){var s=D.getElementById('fz-stamp');if(!s||still())return;setTimeout(function(){var r=s.getBoundingClientRect(),m=D.createElement('img');m.src=IMG+'p-stamp.webp';m.alt='';m.className='lm-st';m.style.left=r.left+r.width/2-30+'px';m.style.top=r.top-30+'px';s.style.opacity=0;D.body.appendChild(m);setTimeout(function(){s.style.opacity='';},620);setTimeout(function(){m.remove();},1150);},700);}
  function go(){if(i>=S.length){clear();d.remove();D.body.style.paddingBottom=pb;return;}clear();var s=S[i++];K=.84;s[3]();b.textContent=t(s[2]);play(d.querySelector('.lm-l'),s[1]);say(d.querySelector('.lm-b'),s[0]);}
  b.onclick=go;try{W.scrollTo(0,0);}catch(e){}go();b.focus({preventScroll:true});}
-W.LeoMeet={due:due,missing:missing,open:open,tour:tour,COLS:COLS};
+W.LeoMeet={tour:tour};
 })();
