@@ -37,7 +37,7 @@ tData:['Data','Dados','Datos'],tPay:['Payments','Pagamentos','Pagos'],tSet:['Set
  amb:['Ambassador','Ambassador','Embajador'],code:['Your code','Seu código','Tu código'],friends:['Friends who joined','Amigos que entraram','Amigos que se unieron'],
  ambTx:['Share your code, follow your invites and rewards','Compartilhe seu código e acompanhe convites e recompensas','Comparte tu código y sigue tus invitaciones y recompensas'],
  ambOpen:['Open my Ambassador page','Abrir minha página Ambassador','Abrir mi página de Embajador'],
- appear:['Appearance','Aparência','Apariencia'],light:['Light','Claro','Claro'],dark:['Dark','Escuro','Oscuro'],auto:['Automatic','Automático','Automático'],
+ appear:['Appearance','Aparência','Apariencia'],light:['Light','Claro','Claro'],dark:['Dark','Escuro','Oscuro'],auto:['Automatic (time of day)','Automático (pelo horário)','Automático (según la hora)'],
  size:['Text size','Tamanho do texto','Tamaño del texto'],sS:['Small','Pequeno','Pequeño'],sM:['Normal','Normal','Normal'],sL:['Large','Grande','Grande'],sX:['Extra large','Muito grande','Muy grande'],
  lang:['App language','Idioma do app','Idioma de la app'],
  priv:['Privacy and effects','Privacidade e efeitos','Privacidad y efectos'],rank:['Show me in the class ranking','Aparecer no ranking da turma','Aparecer en el ranking de la clase'],fx:['Sounds and animations','Sons e animações','Sonidos y animaciones'],

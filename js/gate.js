@@ -74,13 +74,18 @@ function updateSizeUi(){
   sizeUi.lab.textContent='Text size '+(fsIdx+1)+'/'+SIZES.length;
 }
 applySize();
-var TKEY='callan-theme',theme='dark',themeSw=null;
+var TKEY='callan-theme',theme='auto',themeSw=null;
+/* "auto" = the real hour: light from sunrise to sunset in the student's town (profiles.city_lat / city_lon), from 6h to 18h when the town is not known. Everybody starts on auto (v3.38); who wants it fixed chooses in the profile */
+try{if(!localStorage.getItem('bl-theme-clock')){localStorage.setItem('bl-theme-clock','1');localStorage.setItem(TKEY,'auto');}}catch(e){}
+function sunUp(ms,la,lo){var R=Math.PI/180,d=ms/864e5+2440587.5-2451545,m=(357.53+.98560028*d)*R,l=(280.46+.98564736*d+1.915*Math.sin(m)+.02*Math.sin(2*m))*R,ob=.40909,dec=Math.asin(Math.sin(ob)*Math.sin(l)),ra=Math.atan2(Math.cos(ob)*Math.sin(l),Math.cos(l)),h=(280.46062+360.98564737*d+lo)*R-ra;
+  return Math.asin(Math.sin(la*R)*Math.sin(dec)+Math.cos(la*R)*Math.cos(dec)*Math.cos(h))/R>-.83;}
+function nightNow(la,lo){var n=new Date(),q=null;if(la==null)try{q=(localStorage.getItem('bl-sun')||'').split(',');if(q.length===2&&q[0]!==''){la=+q[0];lo=+q[1];}}catch(e){}if(la!=null&&isFinite(la)&&isFinite(lo))return !sunUp(+n,la,lo);return n.getHours()<6||n.getHours()>=18;}
 try{var tv=localStorage.getItem(TKEY);if(tv==='light'||tv==='dark'||tv==='auto')theme=tv;}catch(e){}
-var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-function shownTheme(){return theme==='auto'?(mq&&mq.matches?'dark':'light'):theme;}
+function shownTheme(){return theme==='auto'?(nightNow()?'dark':'light'):theme;}
 function applyTheme(){document.documentElement.setAttribute('data-theme',shownTheme());if(themeSw){themeSw.setAttribute('aria-checked',String(shownTheme()==='dark'));themeSw.classList.toggle('on',shownTheme()==='dark');}}
 function setTheme(t,fromServer){theme=t;applyTheme();try{localStorage.setItem(TKEY,t);}catch(e){}if(!fromServer&&sb&&user){try{sb.rpc('set_my_prefs',{p_theme:t}).then(function(){},function(){});}catch(e){}}}
-if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(theme==='auto')applyTheme();});
+function themeTick(){if(theme==='auto'&&document.documentElement.getAttribute('data-theme')!==shownTheme())applyTheme();}
+setInterval(themeTick,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)themeTick();});
 applyTheme();
 
 function el(tag,props){
@@ -537,9 +542,26 @@ function settingsBlock(){
 }
 /* ---------- birthday: field in the Profile + celebration on the first visit of the day ---------- */
 function isoToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
-function birthdayToday(){
+/* Game Mode, one line: the party is a surprise after an activity (js/bday.js), on the day or up to 3 days late, once a year. Until then nothing says that it is the birthday. */
+function bdTest(){try{if(/[?&]bday=1\b/.test(location.search))sessionStorage.setItem('bl-bday-test','1');return !!(prof&&(prof.is_admin||prof.is_test)&&sessionStorage.getItem('bl-bday-test')==='1');}catch(e){return false;}}
+function birthdayDue(){
+  if(!prof||!user)return null;if(bdTest())return {year:new Date().getFullYear(),late:false,test:true};
+  for(var n=0;n<4;n++){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);if(!bdOn(d))continue;
+    var y=d.getFullYear(),iso=y+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    if((prof.bday_trips||[]).some(function(t){return t.y===y;}))return null;
+    try{if(localStorage.getItem('bl-bday-trip-'+user.id)===String(y)||localStorage.getItem('bl-bday-'+user.id)===iso)return null;}catch(e){}
+    return {year:y,late:n>0};}
+  return null;}
+function birthdayDone(b,city){try{if(b.test)sessionStorage.removeItem('bl-bday-test');else localStorage.setItem('bl-bday-trip-'+user.id,String(b.year));}catch(e){}if(b.test)return;
+  prof.bday_trips=(prof.bday_trips||[]).concat([{y:b.year,c:city||''}]);try{sb.rpc('mark_bday_trip',{p_year:b.year,p_city:city||''}).then(function(){},function(){});}catch(e){}}
+/* kept secret for who plays: Game Mode on now, or used in the last 30 days (it turns itself off after half an hour away). Who does the activity in the normal app today gets the old party at home */
+function bdPlays(){if(gameIsOn())return true;try{var t=+localStorage.getItem('bl-gm-last')||0;return t?Date.now()-t<30*864e5:!!localStorage.getItem('bl-metro-act');}catch(e){return false;}}
+function bdSecret(){return COURSE.id!=='es'&&!!window.BL_ONE_ALL&&bdPlays()&&!!birthdayDue()&&(gameIsOn()||!bdAtt);}
+var bdAtt=false;
+function birthdayToday(){return bdOn(new Date())&&!bdSecret();}
+function bdOn(d){
   var b=prof&&prof.birthdate;if(!b||!/^\d{4}-\d\d-\d\d$/.test(b))return false;
-  var d=new Date(),m=d.getMonth()+1,dd=d.getDate(),bm=+b.slice(5,7),bd=+b.slice(8,10);
+  var m=d.getMonth()+1,dd=d.getDate(),bm=+b.slice(5,7),bd=+b.slice(8,10);
   var leap=(d.getFullYear()%4===0&&d.getFullYear()%100!==0)||d.getFullYear()%400===0;
   if(bm===2&&bd===29&&!leap)return m===2&&dd===28;
   return bm===m&&bd===dd;
@@ -607,9 +629,9 @@ function bdBook(ov,done){
   };
   sc.onload=fin;sc.onerror=function(){ov.append(done);};document.head.append(sc);
 }
-function birthdayParty(){
-  if(!birthdayToday()||!/(^|\/)(index\.html)?$/.test(location.pathname)||document.getElementById('bl-bd'))return;
-  var key='bl-bday-'+(user&&user.id);try{if(localStorage.getItem(key)===isoToday())return;}catch(e){}
+function birthdayParty(cb){
+  if(!cb&&(!birthdayToday()||!/(^|\/)(index\.html)?$/.test(location.pathname)||document.getElementById('bl-bd')))return;
+  var key='bl-bday-'+(user&&user.id);if(!cb)try{if(localStorage.getItem(key)===isoToday())return;}catch(e){}
   var first=((prof.name||'').split(' ')[0])||'';
   var st=document.createElement('style');st.textContent='#bl-bd{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 30%,#1b2f66,#070d22);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden;font-family:inherit}'+
   '#bl-bd .bd-b{position:absolute;bottom:-90px;width:46px;height:58px;border-radius:50% 50% 48% 48%;animation:bd-up linear infinite;opacity:.95}#bl-bd .bd-b:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:40px;background:#fff8}'+
@@ -624,7 +646,7 @@ function birthdayParty(){
   '@keyframes bd-bob{50%{transform:translateY(-10px)}}#bl-bd h1{font-size:2rem;margin:14px 0 4px}#bl-bd p{margin:4px 0 18px;font-size:1.1rem}#bl-bd .btn{font-size:1.1rem}#bl-bd .bd-gift{font-size:6rem;animation:bd-bob 1s ease-in-out infinite;background:none;border:0;cursor:pointer;color:inherit}';
   document.head.append(st);
   var ov=el('div',{id:'bl-bd',role:'dialog','aria-modal':'true','data-noi18n':'1'});
-  var close=function(){try{localStorage.setItem(key,isoToday());}catch(e){}ov.remove();st.remove();};
+  var close=function(){if(!cb)try{localStorage.setItem(key,isoToday());}catch(e){}ov.remove();st.remove();if(cb)cb();};
   var gift=el('button',{type:'button',class:'bd-gift','aria-label':'Presente'},'🎁');
   ov.append(gift,el('p',{},'Toque para abrir seu presente'));
   gift.addEventListener('click',function(){
@@ -635,11 +657,11 @@ function birthdayParty(){
     var done=el('button',{type:'button',class:'btn primary',onclick:close},'Continuar');
     ov.append(lion,el('h1',{},'Parabéns'+(first?', '+first:'')+'! 🎂'),el('p',{},'Feliz aniversário!'));
     bdBook(ov,done);
-    try{localStorage.setItem(key,isoToday());}catch(e){}
-    try{var a=new Audio((window.BL_BASE||'')+'js/sfx/roar.mp3');a.volume=.7;a.play().catch(function(){});}catch(e){}
-    birthdayTune();done.focus();
+    if(!cb)try{localStorage.setItem(key,isoToday());}catch(e){}
+    if(!cb)try{var a=new Audio((window.BL_BASE||'')+'js/sfx/roar.mp3');a.volume=.7;a.play().catch(function(){});}catch(e){}
+    if(!cb)birthdayTune();done.focus();
   });
-  document.body.append(ov);
+  document.body.append(ov);if(cb){ov.style.zIndex=2147482460;gift.click();}
 }
 /* ---------- on the home page after login: ask for the birth date once, and the picture after a few visits ---------- */
 function askBirthdate(done){
@@ -658,6 +680,31 @@ function askBirthdate(done){
   ov.append(el('div',{class:'g-hdlg'},el('h2',{style:'margin:0 0 6px'},T.t[L]),el('p',{style:'margin:0 0 12px'},T.m[L]),pk.row,err,el('div',{style:'display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap'},cl,sv)));
   document.body.append(ov);pk.focus();
 }
+/* the student's town, when the record has none: asked at most 3 times, one week apart (English app). Nominatim (OpenStreetMap) finds the point of the town; the position of the phone is never kept */
+function cityFind(q){var u='https://nominatim.openstreetmap.org/'+(q.lat!=null?'reverse?format=jsonv2&zoom=10&lat='+q.lat.toFixed(2)+'&lon='+q.lon.toFixed(2):'search?format=jsonv2&limit=1&featureType=city&addressdetails=1&q='+encodeURIComponent(q.t))+'&accept-language=pt';
+  return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){var h=Array.isArray(j)?j[0]:j,a=h&&h.address;if(!a)return null;var n=a.city||a.town||a.village||a.municipality||h.name;if(!n)return null;
+    var uf=a.country_code==='br'&&/^BR-(..)$/.exec(a['ISO3166-2-lvl4']||'');return {name:n,place:[n,uf?uf[1]:'',a.country].filter(Boolean).join(', '),lat:+h.lat,lon:+h.lon,cc:(a.country_code||'').toUpperCase()};});}
+function askCityMaybe(){
+  if(COURSE.id==='es'||prof.is_admin||prof.ref_city||prof.city||/[?&]gm=1\b/.test(location.search)||document.querySelector('.bl-cel'))return false;
+  var k='bl-city-ask-'+user.id,s={n:0,at:0};try{if(sessionStorage.getItem('bl-cel'))return false;s=JSON.parse(localStorage.getItem(k))||s;}catch(e){}
+  if(s.n>=3||Date.now()-s.at<7*864e5)return false;s.n++;s.at=Date.now();try{localStorage.setItem(k,JSON.stringify(s));}catch(e){}
+  setTimeout(askCity,900);return true;}
+function askCity(){
+  if(document.querySelector('.g-hov,.bl-cel,#bl-duo'))return;var found=null,busy=false,ov=el('div',{class:'g-hov g-city',role:'dialog','aria-modal':'true','aria-labelledby':'g-ct','data-noi18n':'1'});
+  if(!document.getElementById('g-city-css')){var st=document.createElement('style');st.id='g-city-css';st.textContent='.g-city .bx{width:min(100%,370px);background:#fffaf0;color:#14203f;border-radius:22px;padding:20px 20px 18px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,.4);font-family:system-ui,sans-serif;margin-top:70px}.g-city .bx>img{height:118px;width:auto;margin:-92px auto 0;display:block}.g-city h2{font:700 1.45rem/1.2 Georgia,serif;margin:6px 0;color:#14203f}.g-city p{margin:0 0 14px;font-size:.95rem;line-height:1.45;color:#4b5b7c}.g-city input{width:100%;min-height:50px;border:2px solid #c9a13b;border-radius:14px;background:#fff;color:#14203f;font:600 1rem system-ui;padding:0 14px}.g-city button{width:100%;min-height:48px;border-radius:99px;font:700 .98rem system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;border:2px solid #14203f;background:transparent;color:#14203f}.g-city button.pr{background:#14203f;color:#fff}.g-city button.no{border:0;min-height:44px;margin-top:4px;color:#4b5b7c}.g-city small{display:block;font-size:.8rem;line-height:1.4;color:#5a6b8c;margin:7px 4px 4px}.g-city .er{min-height:0;color:#9c2a22;font-weight:700;margin:8px 0 0}.g-city button[disabled]{opacity:.6}';document.head.append(st);}
+  var inp=el('input',{type:'text',autocomplete:'address-level2',placeholder:'Cidade e país','aria-labelledby':'g-ct',maxlength:'90'}),er=el('p',{class:'er','aria-live':'polite'}),loc=el('button',{type:'button'}),sv=el('button',{type:'button',class:'pr'},'Salvar'),no=el('button',{type:'button',class:'no',onclick:function(){ov.remove();}},'Agora não');
+  loc.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';loc.append(el('span',{},'Usar minha localização'));
+  function wait(x){busy=x;loc.disabled=sv.disabled=x;}
+  inp.addEventListener('input',function(){found=null;er.textContent='';});inp.addEventListener('keydown',function(e){if(e.key==='Enter')sv.click();});
+  loc.addEventListener('click',function(){if(busy)return;er.textContent='';if(!navigator.geolocation){er.textContent='Este aparelho não informa a localização. Escreva a sua cidade.';return;}wait(true);
+    navigator.geolocation.getCurrentPosition(function(p){cityFind({lat:p.coords.latitude,lon:p.coords.longitude}).then(function(r){if(!r)throw 0;return cityFind({t:r.place}).then(function(c){return c||r;});}).then(function(c){wait(false);found=c;inp.value=c.place;},function(){wait(false);er.textContent='Não encontrei a sua cidade. Escreva o nome dela.';});},
+      function(){wait(false);er.textContent='Sem a permissão, escreva o nome da sua cidade.';},{maximumAge:36e5,timeout:12000});});
+  function save(c){return sb.rpc('set_my_city',{p_name:c.name,p_place:c.place,p_lat:c.lat,p_lon:c.lon,p_cc:c.cc}).then(function(r){if(r.error)throw r.error;prof.ref_city=c.place;prof.city_name=c.name;prof.city_lat=c.lat;prof.city_lon=c.lon;if(c.cc)prof.country=c.cc;sunSave();ov.remove();});}
+  sv.addEventListener('click',function(){if(busy)return;var t=inp.value.trim();er.textContent='';if(t.length<2){er.textContent='Escreva a sua cidade.';inp.focus();return;}wait(true);
+    (found?Promise.resolve(found):cityFind({t:t}).then(function(c){if(c){found=c;if(plainT(c.name)!==plainT(t.split(',')[0])||t.indexOf(',')<0){wait(false);inp.value=c.place;er.textContent='É esta a sua cidade? Confira e toque em Salvar.';throw 'ok';}}return c;})).then(function(c){if(!c){wait(false);er.textContent='Não encontrei essa cidade. Confira o nome e escreva também o país.';return;}return save(c);}).catch(function(e){if(e==='ok')return;wait(false);er.textContent='Não consegui salvar agora. Tente de novo.';});});
+  ov.append(el('div',{class:'bx'},el('img',{src:(window.BL_BASE||'')+'img/leo/c-front.webp',alt:''}),el('h2',{id:'g-ct'},'Em que cidade você mora?'),el('p',{},'Assim, o Leo marca a sua cidade no globo do Modo Jogo.'),inp,loc,el('small',{},'O celular pede sua permissão. Só o nome da cidade é guardado. Busca: © OpenStreetMap.'),er,sv,no));document.body.append(ov);}
+function plainT(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function sunSave(){try{if(prof&&prof.city_lat!=null)localStorage.setItem('bl-sun',(+prof.city_lat).toFixed(2)+','+(+prof.city_lon).toFixed(2));else localStorage.removeItem('bl-sun');}catch(e){}themeTick();}
 function randomAvatar(cb){
   loadProfile(function(){
     var A=(window.BL_AVATARS_ALL||window.BL_AVATARS||[]).filter(function(a){return a.cat!=='flags';});
@@ -677,6 +724,7 @@ function profilePrompts(){
   }
   if(!prof.birthdate){askBirthdate(function(){});return;}
   if(fresh||birthdayToday())return;
+  if(askCityMaybe())return;
   /* still on the random picture after a few visits: open the picture chooser (3rd visit, then once more after 7 visits, then never) */
   var rv=null;try{rv=localStorage.getItem('bl-pic-rand-'+user.id);}catch(e){}
   if(!rv||prof.avatar!==rv)return;
@@ -1385,11 +1433,11 @@ function enter(){
       message('No lessons yet',['Your access is approved, but no lesson has been released to you yet. Talk to your teacher.'],[btn('Check again',route),btn('Sign out',signOut,true)]);return;
     }
     try{sb.from('app_settings').select('value').eq('key','loading_fx').maybeSingle().then(function(r){if(r&&!r.error&&r.data&&r.data.value){try{localStorage.setItem('bl-fxcfg',JSON.stringify(r.data.value));}catch(e){}if(window.BLLoad)BLLoad.cfg=r.data.value;}},function(){});}catch(e){}
-    BLSkin.sync(prof);
+    BLSkin.sync(prof);sunSave();
     return loadGates().then(function(){ldProg(.68);return loadContent(OPTS.kinds);}).then(function(){ldProg(.82);
       return OPTS.attempts?(Array.isArray(OPTS.attempts)?Promise.all(OPTS.attempts.map(fetchAttempts)).then(function(x){return [].concat.apply([],x);}):fetchAttempts(OPTS.attempts)):[];
     }).then(function(att){
-      ldProg(.94);
+      ldProg(.94);try{bdAtt=(att||[]).some(function(a){return new Date(a.at).toDateString()===new Date().toDateString();});}catch(e){}
       function fin(){ldEnd(fin2);}
       function fin2(){
         try{gameCover();}catch(e){}hideOverlay();try{window.dispatchEvent(new CustomEvent('bl:ld-done'));}catch(e){}applyServerPrefs();if(OFF)offBanner(true);else flushQ();if(!OPTS.bare){addBar();loadProfile(paintAvatars);try{thanksPay();}catch(e){}try{birthdayParty();}catch(e){}try{profilePrompts();}catch(e){}}
@@ -1449,7 +1497,7 @@ function start(opts,cb){
 function skel(box,n,h){if(!box)return;box.setAttribute('aria-busy','true');for(var i=0;i<(n||3);i++){var d=document.createElement('span');d.className='bl-sk';d.style.height=(h||52)+'px';d.style.marginBottom='10px';box.append(d);}}
 function unskel(box){if(!box)return;box.removeAttribute('aria-busy');Array.prototype.slice.call(box.querySelectorAll(':scope>.bl-sk')).forEach(function(n){n.remove();});}
 var _ONCE={};function once(k,fn,ttl){var n=Date.now(),e=_ONCE[k];if(e&&n-e.t<(ttl||15000))return e.p;var p=Promise.resolve().then(fn);_ONCE[k]={t:n,p:p};return p;}
-window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,bdOk:bdOk,birthdayToday:birthdayToday,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
+window.Gate={once:once,audioAdmin:audioAdmin,readingAudio:readingAudio,gates:function(){return GATES;},rawUpto:function(){return prof.lessons_upto||0;},birthdayField:birthdayField,bdOk:bdOk,birthdayToday:birthdayToday,birthdayDue:birthdayDue,birthdayDone:birthdayDone,birthdayGift:function(cb){birthdayParty(cb);},birthdayTune:birthdayTune,nightAt:nightNow,askCity:askCity,settingsBlock:settingsBlock,gameSwitch:gameSwitch,gameConfirm:gameConfirm,gameOn:gameIsOn,pushRow:pushRow,help:function(){showHelp();},skel:skel,unskel:unskel,profile:function(){return prof;},start:start,signOut:signOut,setSize:setSize,setTheme:function(t){setTheme(t);},theme:function(){return theme;},shownTheme:shownTheme,setAvatar:setAvatar,loadProfile:loadProfile,sizeIdx:function(){return fsIdx;},sizeMax:function(){return SIZES.length-1;},saveAttempt:saveAttempt,logErrors:logErrors,audioUrl:audioUrl,el:el,
   get profile(){return prof;},bizUpto:function(){return bizUpto();},mainUpto:function(){return mainUpto();},get user(){return user;},sb:null};
 })();
 

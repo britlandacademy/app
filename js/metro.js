@@ -409,7 +409,7 @@ function stUrl(f){return /^https:/.test(f)?f:B+'img/st/'+f+'.jpg';}
 function cityIdx(name){for(var i=0;i<CITIES.length;i++)if(CITIES[i].city===name)return i;return -1;}
 
 /* ---------- mount ---------- */
-function mount(c,o){
+function mount(c,o){try{localStorage.setItem('bl-gm-last',String(Date.now()));}catch(e){}
   if(D.getElementById('bl-metro'))return; /* never mount the game twice */
   try{W.addEventListener('langchange',function(){location.reload();});}catch(e){}
   /* o: {upto,max,best,acts:[{key,label,city,done(l),links:[{t,href}],doneCount}] (one metro per activity), done(l)+links (single metro), stages:[[a,b]...]} */
@@ -950,8 +950,8 @@ function mount(c,o){
         fitMap();syncScale();
         var destLen=lens[ci];
         if(hasAdv){
-          runGlide(lens[prev-1],destLen,Math.min(4200,1500+(cur-prev)*500),true,true);
-          leoMap(lineDone()?'g':'c',Math.min(4200,1500+(cur-prev)*500)+(zOK()?2100:1000));
+          runGlide(lens[prev-1],destLen,Math.min(4200,1500+(cur-prev)*500),!celOn,true);
+          var ld=lineDone();if(ld||!celOn)leoMap(ld?'g':'c',Math.min(4200,1500+(cur-prev)*500)+(zOK()?2100:1000));
         }else if(qk&&!reduced()){
           runGlide(lens[Math.max(0,ci-2)],destLen,Math.min(1100,450+Math.min(ci,4)*120),false,!!cur);
         }else if(!reduced()&&ci>0){
@@ -973,7 +973,7 @@ function mount(c,o){
     var x=cur-2,l;while(x>=0&&SEQ[x].t!=='L')x--;l=x>=0?SEQ[x].l:0;var st=(o.stages||[]).filter(function(r){return l>=r[0]&&l<=r[1];})[0];if(!st)return false;
     for(var i=st[0];i<=st[1];i++)if(i>max||!A.done(i))return false;
     var k='bl-leo-line-'+(ES?'es-':'')+(A.key||'')+'-'+st[0];if(localStorage.getItem(k))return false;localStorage.setItem(k,'1');return true;}catch(e){return false;}}
-  function leoMap(k,ms){setTimeout(function(){try{if(D.getElementById('bl-fx')){leoMap(k,700);return;}if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
+  function leoMap(k,ms){setTimeout(function(){try{if(D.getElementById('bl-fx')||D.querySelector('.bl-cel')){leoMap(k,1200);return;}if(mapEl&&mapEl.isConnected&&!D.getElementById('bl-xfer')&&W.Duo&&W.Duo.leoMap)W.Duo.leoMap(k);}catch(e){}},ms);}
   function medals(){
     var s=streak,doneAll=o.one?(function(){for(var l=1;l<=o.one.stages[0][1];l++)if(l>upto||!o.one.done('lc',l))return false;return true;})():o.stages&&o.stages[0]?(function(){for(var l=o.stages[0][0];l<=Math.min(o.stages[0][1],max);l++)if(!A.done(l)||l>upto)return false;return true;})():false;
     var perfect=false;for(var k in best)if(best[k]>=0.999)perfect=true;
@@ -1024,6 +1024,7 @@ function mount(c,o){
     try{if(W.Profile&&W.Profile.paint)W.Profile.paint(big,profile.avatar,profile.id);}catch(e){}
     var stars=0;for(var k in best){var r=best[k];stars+=r>=.9?3:r>=.6?2:(r>0?1:0);}
     var sts=h('div','stats','<div><b>'+streak.cur+'</b><small>'+tx.days+'</small></div><div><b>'+lessonsDone+'</b><small>'+tx.lessons+'</small></div><div><b>'+stars+'</b><small>'+tx.stars+'</small></div>');box.append(sts);
+    if(o.one){var pcb=h('div');box.append(pcb);pcLoad().then(function(G){if(!pcb.isConnected)return;var ph3=h('h3');ph3.textContent={pt:'Minha viagem',es:'Mi viaje',en:'My journey'}[ul()||lang()]||'My journey';pcb.append(ph3,G.row(pcState(G),pcOpt({})));},function(){});}
     /* class ranking (by days in a row) */
     var rh=h('h3');rh.textContent=tx.rkT;var rkBox=h('div');box.append(rh,rkBox);
     var sb=W.Gate&&Gate.sb,uid=profile.id,pdata=null;
@@ -1306,14 +1307,14 @@ function mount(c,o){
     if(gbOk()&&acts[fi].c.city!==C.city){gbDay(true);var to=ai,q0=cur?SEQ[cur-1]:null,s0q=q0&&q0.t==='L'?A.at(q0.l):null,U=ul()||lang(),TA=A,cc=C.color,c1=C.city,how=W.BLOne.mode(acts[fi].c.city,c1),back=false,
         home=function(){if(back)return;back=true;leaving=false;useAct(to);wq.length=0;pend=null;view();};
       /* the city Leo leaves is on the screen first, the train at the last station of this visit */
-      leaving=true;useAct(fi);wq.length=0;view();wq.length=0;
+      leaving=true;useAct(fi);wq.length=0;if(shown!==fi||!mapEl||!mapEl.isConnected)view();shown=-1;wq.length=0;
       gbLoad().then(function(G){if(G.far(acts[fi].c.city,c1)<60)throw 0;return G.prep().then(function(){return G;});}).then(function(G){return new Promise(function(ok){var t0=Date.now();(function w(){if((mapEl&&mapEl.querySelector('.bla')&&Date.now()-t0>700)||Date.now()-t0>1900)ok(G);else setTimeout(w,80);})();});}).then(function(G){
         var ln=lens[Math.max(0,A.leg.p1-1)]||0;setProg(ln);camY(pt(ln).y,false);if(zOK()){zoomAt(ZR,ln);zoomTo(.16,ln,1150);}
         return new Promise(function(ok){setTimeout(ok,zOK()?430:0);}).then(function(){setTimeout(home,900);return G.open({mode:'fly',by:how,from:acts[fi].c.city,fromLabel:gbName(acts[fi]),fromColor:gbCol(acts[fi]),to:c1,toLabel:gbName(TA),color:cc,plane:TA.leg.fly[3],still:reduced(),ui:U,
           title:{pt:'Troca de cidade',es:'Cambio de ciudad',en:'Next city'}[U]||'Next city',text:{p:'Voando para ',s:'Navegando para ',t:'De trem para '}[how]+TA.leg.fly[0]+'!',
           sub:!s0q?'Tem uma revis\u00e3o esperando por voc\u00ea.':(o.one.pick&&o.one.pick.old?'Ficou para tr\u00e1s: ':'Agora \u00e9 a vez de ')+o.one.names[s0q.k]+', li\u00e7\u00e3o '+s0q.l+'.',
           sfx:function(k){if(k==='go'){if(how==='p')sfx('aviao',{v:.5,dur:4.6});else if(how==='t')sfx('trem-andando',{v:.45,dur:4.6});}else try{dingdong();}catch(e){}}},function(){home();landed=true;done();});});}).catch(function(){home();xfer0(fi,done);});return;}
-    xfer0(fi,done);}
+    if(shown>=0){shown=-1;leaving=false;wq.length=0;pend=null;view();}xfer0(fi,done);}
   function xfer0(fi,done){
     var UI=ul()||lang(),CC={London:['Londres','stamp','Lesson Check','london','r'],Ireland:['Irlanda','bulb','Grammar','ireland','g'],'New York':['Nova York','book','Workbook','newyork','b']},c0=o.one?acts[fi].c:CITIES[cityIdx(acts[fi].city)],a=CC[c0.city],b=CC[C.city];
     if(o.one){var F1=acts[fi].leg.fly,F2=A.leg.fly,s2=cur&&SEQ[cur-1].t==='L'?A.at(SEQ[cur-1].l):null,ic=s2?{wb:'book',gr:'bulb',lc:'stamp'}[s2.k]:'book';a=[F1[0],ic,'','',F1[3]];b=[F2[0],ic,'','',F2[3]];if(c0.city===C.city&&c0.line===C.line){done();return;}}
@@ -1358,7 +1359,60 @@ function mount(c,o){
     if(!still)pose(0);else if(how!=='p')av.style.top='118px';
   }
   /* welcome flag banner removed in v3.0.7 (replaced by Leo cabin loader in gate.js) */
-  function endWel(){if(welDone)return;if(fromAct>=0){var fa=fromAct;fromAct=-1;try{xfer(fa,endWel);return;}catch(e){var xo=D.getElementById('bl-xfer');if(xo)xo.remove();}}if(gbOk()&&!reduced()&&!fromGameReturn&&!gbSeen&&!gbDay(true)){gbSeen=true;gbEnter(endWel);return;}welDone=true;wq.splice(0).forEach(function(f){setTimeout(f,fromGameReturn?60:120);});if(pend!==null){var q=pend;pend=null;var gq=pendG;pendG=false;setTimeout(function(){plate(q,gq);},220);}}
+  /* ----- the prizes of the one-line route (js/postal.js): the ticket of the activity just done is stamped here, on the map; then the postcard and the visa, when there is one; then the train leaves ----- */
+  var cel=null,celOn=false,shown=-1,pcP=null,newsOk=!!o.one;
+  if(o.one)try{cel=JSON.parse(sessionStorage.getItem('bl-cel')||'null');sessionStorage.removeItem('bl-cel');if(cel&&(!fromGameReturn||Date.now()-cel.t>90000))cel=null;if(cel&&cel.rid)sessionStorage.removeItem('bl-rev-msg');}catch(e){cel=null;}
+  function pcLoad(){return pcP||(pcP=new Promise(function(ok,no){if(W.BLCards){ok(W.BLCards);return;}var s=h('script'),t=setTimeout(no,4000);s.src=B+'js/postal.js?v='+(W.BL_VERSION||'');s.onload=function(){clearTimeout(t);W.BLCards?ok(W.BLCards):no();};s.onerror=function(){clearTimeout(t);pcP=null;no();};D.head.append(s);}));}
+  function pcState(G){return G.state(acts,c0att());}
+  function c0att(){return (o.attempts||(W.BL_CTX&&W.BL_CTX.attempts))||[];}
+  function gateProf(){try{return W.Gate&&(typeof Gate.profile==='function'?Gate.profile():Gate.profile)||null;}catch(e){return null;}}
+  function pcOpt(x){var P=gateProf()||profile;x.ui=ul()||lang();x.name=profile.name||'';x.total=35;x.bday=P.bday_trips||[];x.cc=P.country||'';x.stage=A.leg?A.leg.stage:1;return x;}
+  /* the surprise of the birthday: Leo turns the plane round, the party is in the student's own town (js/bday.js), and then he goes back to the line, or straight to the next city when this one is finished */
+  var bdP=null;
+  function bdLoad(){return bdP||(bdP=new Promise(function(ok,no){if(W.BLBday){ok(W.BLBday);return;}var s=h('script'),t=setTimeout(no,5000);s.src=B+'js/bday.js?v='+(W.BL_VERSION||'');s.onload=function(){clearTimeout(t);W.BLBday?ok(W.BLBday):no();};s.onerror=function(){clearTimeout(t);bdP=null;no();};D.head.append(s);}));}
+  function bdTrip(b,to,done){
+    var P=gateProf()||profile,U=ul()||lang(),city=P.city_name||'',la=P.city_lat,lo=P.city_lon,c0=C.city,A0=A,cc=C.color,has=la!=null&&lo!=null&&!!city,far=false,GL=null,nx=fromAct>=0?acts[to]:null;
+    function fly(f,t,o2){return new Promise(function(ok){var d=false,k=function(){if(!d){d=true;ok();}};if(!GL||!far){k();return;}Promise.resolve(GL.open({mode:'fly',by:'p',from:f.k,fromLabel:f.l,fromColor:f.c,to:t.k,toLabel:t.l,color:t.c,plane:o2.p||'b',still:reduced(),ui:U,title:o2.h,text:o2.t,sfx:function(x){if(x==='go')sfx('aviao',{v:.5,dur:4.6});else try{dingdong();}catch(e){}}},k)).catch(k);});}
+    bdLoad().then(function(BD){
+      return (has&&gbOk()?gbLoad().then(function(G){G.at['@bd']=[+la,+lo];far=G.far(c0,'@bd')>=60;GL=G;return far?G.prep():0;}).catch(function(){GL=null;}):Promise.resolve()).then(function(){
+        var me={k:'@bd',l:city,c:'#e8536b'},here={k:c0,l:gbName(A0),c:cc};
+        return fly(here,me,{h:{pt:'Mudança de rota',es:'Cambio de ruta',en:'Change of route'}[U]||'Change of route',t:'Segure firme: o Leo virou o avião!'}).then(function(){return new Promise(function(ok){
+          if(W.Gate&&Gate.birthdayDone)Gate.birthdayDone(b,city);
+          BD.run({name:P.name||'',city:city,cc:P.country||'',night:!!(W.Gate&&Gate.nightAt&&(has?Gate.nightAt(+la,+lo):Gate.nightAt())),late:b.late,tune:W.Gate&&Gate.birthdayTune,gift:W.Gate&&Gate.birthdayGift},ok);});})
+        .then(pcLoad).then(function(G){return new Promise(function(ok){G.card(G.bday({y:b.year,c:city,cc:P.country||'',stage:A0.leg.stage}),pcOpt({fresh:1,title:{pt:'Um cartão só seu!',es:'¡Una postal solo tuya!',en:'A card just for you!'}[U]}),ok);});}).catch(function(e){try{console.error(e);}catch(x){}})
+        .then(function(){var t=nx||A0;if(nx&&nx.c.city===c0)t=A0;return fly(me,{k:t.c.city,l:gbName(t),c:gbCol(t)},{p:t.leg.fly[3],h:{pt:'De volta à viagem',es:'De vuelta al viaje',en:'Back to the journey'}[U]||'Back to the journey',t:(t===A0?'De volta para ':'Próxima parada: ')+t.leg.fly[0]+'!'}).then(function(){
+          if(nx&&t===nx&&far&&GL){/* already in the next city */fromAct=-1;shown=-1;leaving=false;gbDay(true);useAct(to);wq.length=0;pend=null;view();landed=true;}});});
+      });}).catch(function(e){try{console.error(e);}catch(x){}}).then(done);}
+  function celRun(c,done){
+    var to=ai,lix=-1,j=-1,fin=false;
+    if(c){acts.forEach(function(a,ix){if(lix>=0||(!c.rid&&ix!==c.leg))return;for(var q=c.rid?a.leg.p0:0;q<(c.rid?a.leg.p1:a.seq.length);q++){var z=a.seq[q];if(c.rid?z.t==='R'&&z.id===c.rid:z.t==='L'&&z.l===c.i+1){lix=ix;j=q;return;}}});}
+    function end(){if(fin)return;fin=true;var b=null;try{b=c&&W.Gate&&Gate.birthdayDue&&Gate.birthdayDue();}catch(e){}if(b)bdTrip(b,to,end2);else end2();}
+    function end2(){if(scEl)scEl.style.paddingBottom='';
+      if(shown>=0){leaving=false;useAct(to);if(fromAct!==shown){shown=-1;wq.length=0;pend=null;view();}}
+      done();}
+    pcLoad().then(function(G){
+      function news(){
+        try{var S=pcState(G),a=lix>=0?acts[lix]:null,q=a&&S.by[a.leg.id],here=acts[to],still=fromAct<0&&here.cur&&a&&to===lix&&here.cur>a.leg.p0&&here.cur<=a.leg.p1,n;
+          n=G.news(S,q?{card:q.cN&&!(q.full[0]&&q.full[1])?q.id:null,visa:q.vN?q.id:null}:null);
+          /* a Review is still waiting in this part of the line: the prize comes when Leo leaves it */
+          if(still&&(n.card||n.visa)){end();return;}
+          n.keep();var L=[];
+          if(n.card)L.push(function(k){G.card(n.card,pcOpt({fresh:1}),k);});
+          if(n.visa)L.push(function(k){G.visa(n.visa,pcOpt({state:S}),k);});
+          if(!L.length&&n.old)L.push(function(k){G.notice(S,pcOpt({}),k);});
+          (function nx(){var f=L.shift();if(f)f(nx);else end();})();
+        }catch(e){try{console.error(e);}catch(x){}end();}}
+      if(lix<0){news();return;}
+      celOn=true;if(lix!==ai){leaving=true;useAct(lix);wq.length=0;pend=null;view();wq.length=0;shown=lix;}
+      whenVisible(scEl,function(){setTimeout(function(){
+        if(!scEl||!scEl.isConnected){end();return;}
+        var ln=lens[j]||0,bar=D.querySelector('nav.tabbar'),bt=bar&&bar.offsetHeight?bar.getBoundingClientRect().top:0;bt=bt>W.innerHeight*.5?Math.max(0,W.innerHeight-bt):0;
+        syncScale();scEl.style.paddingBottom='300px';setProg(ln);trOp(1);if(zOK())zoomAt(ZR,ln);scEl.scrollTop=Math.max(0,pt(ln).y*scale-scEl.clientHeight*.36);
+        G.ticket(c,{ui:ul()||lang(),bottom:bt,stamp:function(){
+          try{if(navigator.vibrate)navigator.vibrate(35);var p=pt(ln);[0,180].forEach(function(dl){var ci=el('circle',{cx:p.x,cy:p.y,r:14,fill:'none',stroke:'#e8b923','stroke-width':5,opacity:0});mapEl.appendChild(ci);if(!ci.animate||reduced()||fxOff()){ci.remove();return;}var an=ci.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3.4)'}],{duration:900,delay:dl,easing:'ease-out'});ci.style.transformOrigin=p.x+'px '+p.y+'px';an.onfinish=function(){ci.remove();};});}catch(e){}}},news);
+      },90);});
+    }).catch(function(){end();});}
+  function endWel(){if(welDone)return;if(newsOk){newsOk=false;var ce=cel;cel=null;celRun(ce,endWel);return;}if(fromAct>=0){var fa=fromAct;fromAct=-1;try{xfer(fa,endWel);return;}catch(e){var xo=D.getElementById('bl-xfer');if(xo)xo.remove();}}if(gbOk()&&!reduced()&&!fromGameReturn&&!gbSeen&&!gbDay(true)){gbSeen=true;gbEnter(endWel);return;}welDone=true;wq.splice(0).forEach(function(f){setTimeout(f,fromGameReturn?60:120);});if(pend!==null){var q=pend;pend=null;var gq=pendG;pendG=false;setTimeout(function(){plate(q,gq);},220);}}
   var fxIn=false;try{var fv=localStorage.getItem('bl-tfx')||'';localStorage.removeItem('bl-tfx');fxIn=!fromGameReturn&&/^in:\d+$/.test(fv)&&Date.now()-(+fv.slice(3))<20000;if(!fromGameReturn&&!fxIn&&!localStorage.getItem('bl-gm-intro1'))fxIn=true;}catch(e){}
   if(fxIn&&!reduced()&&!fxOff()){try{localStorage.setItem('bl-gm-intro1','1');}catch(e){}fxRunV('in',endWel);return;}
   endWel();
@@ -1371,10 +1425,10 @@ var fxExit=null;
     ['gesturestart','gesturechange'].forEach(function(n){d.addEventListener(n,function(e){if(on())e.preventDefault();},{passive:false});});
     d.addEventListener('wheel',function(e){if(e.ctrlKey&&on())e.preventDefault();},{passive:false});})();
 /* one-line route: where the activity of a lesson is (London = Lesson Check, Ireland = Grammar, New York = Workbook in the calls of the exercise pages) */
-function oneAt(city,l){try{var k={London:'lc',Ireland:'gr','New York':'wb'}[city];if(!k||!W.BLOne||!(W.BL_ONE||BLOne.on(W.Gate&&(typeof Gate.profile==='function'?Gate.profile():Gate.profile))))return null;var w=BLOne.where(k,parseInt(l,10)||1);return w?{c:cityAt(w.leg.c,w.i),i:w.i}:null;}catch(e){return null;}}
+function oneAt(city,l){try{var k={London:'lc',Ireland:'gr','New York':'wb'}[city];if(!k||!W.BLOne||!(W.BL_ONE||BLOne.on(W.Gate&&(typeof Gate.profile==='function'?Gate.profile():Gate.profile))))return null;var w=BLOne.where(k,parseInt(l,10)||1);return w?{c:cityAt(w.leg.c,w.i),i:w.i,leg:w.leg.ix}:null;}catch(e){return null;}}
 W.Metro={mount:mount,geo:{lines:GEO,city:function(n){var i=cityIdx(n);return i<0?null:CITIES[i];}},exitFx:function(cb){if(fxExit)fxExit(cb);else cb();},gameOn:function(){try{return localStorage.getItem('bl-game')==='1';}catch(e){return false;}},
   /* station, line and flag of a lesson in a city's metro (matches map stn(sq.l-1) indexing, ignoring Review nodes) */
-  info:function(city,l){var w1=oneAt(city,l);if(w1)return {city:w1.c.city,line:w1.c.line,color:w1.c.color,ink:w1.c.ink,flagHTML:flagHTML(w1.c),station:stOf(w1.c,w1.i)};var ci=cityIdx(city);if(ci<0)return null;var found=Math.max(0,(parseInt(l,10)||1)-1),c=cityAt(CITIES[ci],found);
+  info:function(city,l){var w1=oneAt(city,l);if(w1)return {city:w1.c.city,line:w1.c.line,color:w1.c.color,ink:w1.c.ink,flagHTML:flagHTML(w1.c),station:stOf(w1.c,w1.i),one:{leg:w1.leg,i:w1.i}};var ci=cityIdx(city);if(ci<0)return null;var found=Math.max(0,(parseInt(l,10)||1)-1),c=cityAt(CITIES[ci],found);
     return {city:c.city,line:c.line,color:c.color,ink:c.ink,flagHTML:flagHTML(c),station:stOf(c,found)};},
   /* local photo file of that station (img/st/), and the city's landmark art as a fallback */
   scene:function(city,l){var w1=oneAt(city,l);if(w1){var n1=stOf(w1.c,w1.i),s1=stdOf(w1.c,n1,w1.i);return {photo:s1?(/^https:/.test(s1[0])?s1[0]:'img/st/'+s1[0]+'.jpg'):null,art:(ARTS[w1.c.art]||'').replace(/#fff/g,w1.c.ink==='#fff'?'#fff':'#1a1a1a').replace(/@C/g,w1.c.color),phrase:w1.c.phrase,tr:w1.c.tr};}var ci=cityIdx(city);if(ci<0)return null;var li=Math.max(0,(parseInt(l,10)||1)-1),c=cityAt(CITIES[ci],li),nm=stOf(c,li),sd=stdOf(c,nm,li);

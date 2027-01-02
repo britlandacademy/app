@@ -219,7 +219,7 @@ body.pl-st-deal .pl-asm.pl-in:nth-of-type(even){animation:plDR .58s cubic-bezier
 </header>
 <link rel="stylesheet" href="js/theme.css"><link rel="stylesheet" href="js/coin.css">
 <link rel="stylesheet" href="js/brand.css"><link rel="stylesheet" href="js/lead.css">
-<script>try{var t=localStorage.getItem("callan-theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(e){}</script>
+<script>try{var t=localStorage.getItem("callan-theme");if(t==="auto"){var h=new Date().getHours();t=h>=6&&h<18?"light":"dark";}document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(e){}</script>
 
 <style>
 .pl{max-width:760px;margin:0 auto;padding:0 16px 40px}

@@ -811,6 +811,7 @@
 '#bl-duo .tkc .tk-say{flex:1;min-width:0;background:#fff;color:#14203f;border-radius:14px;padding:8px 12px;font-weight:600;font-size:.8rem;line-height:1.3}#bl-duo .tkc .tk-say em{display:block;margin-top:6px;padding-top:6px;border-top:1px solid #d5dbe8;font-style:normal;font-weight:500;font-size:.72rem;color:#5a6b8c}'+
 '#bl-duo .tkc .sv{font-size:.8rem;color:#a9b6d6;margin:0;animation:tk-fade .9s ease-out 4.3s both}'+
 '#bl-duo .tkc .dz-row{width:100%;animation:tk-fade .9s ease-out 4.3s both}'+
+'.dz-doors{position:fixed;inset:0;z-index:2147483200;overflow:hidden;pointer-events:auto}.dz-doors i{position:absolute;top:0;bottom:0;width:50.2%;box-shadow:0 0 30px rgba(0,0,0,.4)}.dz-doors i::after{content:"";position:absolute;top:16%;bottom:44%;left:18%;right:18%;border-radius:14px;background:#1d3f8a;border:4px solid rgba(255,255,255,.85)}.dz-doors .l{left:0;border-right:3px solid #fff;animation:dz-dl .42s cubic-bezier(.4,0,.3,1) both}.dz-doors .r{right:0;border-left:3px solid #fff;animation:dz-dr .42s cubic-bezier(.4,0,.3,1) both}@keyframes dz-dl{from{transform:translateX(-102%)}}@keyframes dz-dr{from{transform:translateX(102%)}}'+
 '@keyframes tk-in{from{opacity:0;transform:translateY(120%)}to{opacity:1;transform:none}}'+
 '@keyframes tk-shake{0%,100%{transform:none}35%{transform:translateY(3px)}70%{transform:translateY(-1px)}}'+
 '@keyframes tk-stamp{0%{opacity:0;transform:rotate(-14deg) scale(2.6)}70%{opacity:1;transform:rotate(-4deg) scale(.92)}100%{opacity:1;transform:rotate(-4deg) scale(1)}}'+
@@ -1513,6 +1514,26 @@
     }
     function next(){if(over){gameOver();return;}idx++;if(idx>=total){if(game&&!rv&&wrongs.length&&!passMin){startReview();}else end();}else show();}
     var celeb=false; /* the celebration already has a roar, a fanfare and a sparkle: the star notes and the station chime stay quiet then */
+    function gameDay(passed){var si=o.station;if(!game||!passed)return;var k=si&&si.city&&si.station?si.city+'|'+si.station:null,hr=new Date().getHours(),td=new Date(),ds=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0'),clean=!noLives&&lives===3&&!rv;
+        gm(function(d){if(k){d.st=d.st||{};d.st[k]=1;}if(clean&&k)d.fl=1;if(hr<5)d.mn=1;d.gd=d.gd||[];if(d.gd.indexOf(ds)<0){d.gd.push(ds);if(d.gd.length>90)d.gd.shift();}});}
+    /* one-line route: the ticket is stamped on the map (js/postal.js), so the exercise goes straight there. Returns false when the blue end screen is the one to show. */
+    function mapEnd(){
+      try{
+        var inf=o.station,rp=W.Review&&W.Review.params&&W.Review.params();
+        if(!game||!inf||W.BL_COURSE||!W.BLOne||!(rp?rp.mix:inf.one)||(W.LevelTest&&W.LevelTest.stage&&W.LevelTest.stage())||D.getElementById('bl-metro'))return false;
+        var pct=total?right/total:0,pass=pct>=passMin,stars=pct>=.9?3:pct>=.6?2:(pct>0?1:0),l1=lvlInfo(xp0),l2=lvlInfo(xp0+sessXP);if(passMin>0&&!pass)stars=Math.min(stars,1);
+        gameDay(pass);
+        var c={t:0,station:inf.station,color:inf.color||'#14203f',ink:inf.ink||'#fff',right:right,total:total,xp:sessXP,stars:stars,pass:pass,level:l2.l>l1.l?l2.l:0,url:W.location.href};
+        if(rp){c.rid=rp.rid;c.rev=1;}else{c.leg=inf.one.leg;c.i=inf.one.i;}
+        foot.style.display='none';inn.style.pointerEvents='none';
+        if(pass){if(LEO.voice()&&!over)LEO.fx('celebra',.7);else roar();confetti();}else roar();
+        ['index.html','js/postal.js?v='+(W.BL_VERSION||'')].forEach(function(u){try{var k=D.createElement('link');k.rel='prefetch';k.href=u;D.head.appendChild(k);}catch(e){}});
+        Promise.all([waitPending(2500),new Promise(function(ok){setTimeout(ok,reduced()?300:1150);})]).then(function(){
+          var w=reduced()?0:430;c.net=failed?1:0;c.t=Date.now();try{sessionStorage.setItem('bl-cel',JSON.stringify(c));}catch(e){}
+          if(w){var d=el('div','dz-doors');['l','r'].forEach(function(x){var q=el('i',x);q.style.background=c.color;d.appendChild(q);});D.body.appendChild(d);sfx('trem-chega',{v:.25,dur:.6});}
+          setTimeout(goGameMap,w);});
+        return true;
+      }catch(e){return false;}}
     function popup(){
       var fly=avatarFly();
       if(!game)fanfare();else if(!over&&(total?right/total:0)>=passMin&&LEO.voice()){celeb=true;LEO.fx('celebra',.7);}else roar();
@@ -1528,8 +1549,7 @@
     function buildTicketPop(){
       var X=TKT[uix()===1?'pt':uix()===2?'es':'en'],pct=total?right/total:0,passed=pct>=passMin,stars=pct>=.9?3:pct>=.6?2:(pct>0?1:0);
       if(passMin>0&&!passed)stars=Math.min(stars,1);
-      (function(){var si=o.station;if(!game||!passed)return;var k=si&&si.city&&si.station?si.city+'|'+si.station:null,hr=new Date().getHours(),td=new Date(),ds=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0'),clean=!noLives&&lives===3&&!rv;
-        gm(function(d){if(k){d.st=d.st||{};d.st[k]=1;}if(clean&&k)d.fl=1;if(hr<5)d.mn=1;d.gd=d.gd||[];if(d.gd.indexOf(ds)<0){d.gd.push(ds);if(d.gd.length>90)d.gd.shift();}});})();
+      gameDay(passed);
       var nx=null;try{nx=o.next?o.next():null;}catch(e){}
       var ch=pickCh(),who=WHO[ch.id]||[ch.id,''],ctry=CTRY[ch.cc]||'',inf=o.station||{};
       var pop=el('div','dz-pop'),card=el('div','dz-card tkc');pop.setAttribute('role','alertdialog');pop.setAttribute('aria-label',X.done);
@@ -1604,6 +1624,7 @@
       if(rv){total=mainTotal;idx=total;if(rvOk===steps.length){sessXP+=20;xpAdd(20);if(hudXp)hudXp.textContent='+'+sessXP+' XP';if(game)gm(function(d){d.rv=1;});}}
       pending.push(xpSync());
       setBar(total);
+      if(game&&mapEnd()){state='end';fb.hidden=true;return;}
       if(game){inn.textContent='';fb.hidden=true;foot.className='dz-foot';foot.style.display='none';state='end';popup();return;}
       inn.textContent='';fb.hidden=true;foot.className='dz-foot';
       var w=el('div','dz-end');

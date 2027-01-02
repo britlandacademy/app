@@ -52,7 +52,7 @@ p{font-size:15px;line-height:1.5;color:var(--muted);margin:0}
 var r=document.documentElement,es=/\/espan(h)?ol(\/|$)/i.test(location.pathname),t='dark';
 try{t=localStorage.getItem('callan-theme')||'dark';}catch(e){}
 if(t==='auto')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
-r.setAttribute('data-theme',t==='light'?'light':'dark');
+if(t==='auto'){var h=new Date().getHours();t=h>=6&&h<18?'light':'dark';}r.setAttribute('data-theme',t==='light'?'light':'dark');
 if(es){
 r.setAttribute('data-lang','es');r.lang='es';
 document.title='404 · Britland Academy';
